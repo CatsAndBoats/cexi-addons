@@ -31,6 +31,11 @@ Browse them, read about one, install it, update it, and switch it on or off with
 - **Bundled.** VanaCore's own addons (its window, key binds, the free camera, the loading screen, send key, the API
   explorer and its examples) have a list of their own, each with what it says of itself and a switch. They come and
   update with VanaCore and are never on the site: here they are only switched on and off. Key binds is always on.
+- **Downloads.** Files VanaCore's own features use that aren't addons, such as Stone Relief's textures (/vana >
+  Mods > Stone Relief), each with a Download button. They come from CatsEyeXI's R2 (a manifest naming each zip with
+  its size and SHA-256) into VanaCore's folder (`textures\stone-relief`); each zip is checked against its SHA-256
+  before it's kept, and only what changed comes down again. Turning Stone Relief on in /vana without its textures
+  opens the store here (`/store downloads`). They show from the next game start.
 - **What it leaves alone.** VanaCore's own addons, and itself: the store ships and updates with VanaCore.
 - **Mouse, keys and controller**, the same window size and opacity settings as the Auction House, VanaMaps and Party
   Finder windows, kept per character.
@@ -46,6 +51,7 @@ Browse them, read about one, install it, update it, and switch it on or off with
 | `/store sort <order>` | `recommended`, `downloads`, `newest`, `updated` or `name` |
 | `/store scale <pct\|auto>` | The window's size, 60 to 250 |
 | `/store settings` | Size, opacity, controller |
+| `/store downloads` | The Downloads page (Stone Relief's textures) |
 
 ## Files
 

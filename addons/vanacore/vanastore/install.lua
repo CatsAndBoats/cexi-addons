@@ -214,6 +214,13 @@ return function (C)
         return hash:hex()
     end
 
+    -- inside a task: a file's SHA-256 (lowercase hex), VanaCore's where it can, or nil when it can't be read
+    -- (downloads.lua: a download's zips)
+    function I.sha256(path, job, size)
+        local got = engine_hashes() and hash_engine(path, job) or nil
+        return got or hash_lua(path, job, size)
+    end
+
     -- the download isn't the catalog's file: gone unopened, and said
     local function mismatch(a, job, path, got)
         tidy(path)

@@ -9,6 +9,7 @@ In game (/store works as well as /vanastore):
   /store sort <order>     recommended, downloads, newest, updated or name
   /store scale <pct|auto> the window's size, 60 to 250
   /store settings         size, opacity, controller
+  /store downloads        files VanaCore's features use (Stone Relief's textures)
   /store help             this list
 
 A sibling of the Auction House, VanaMaps and Party Finder windows (their drawing kit, ui.lua, and their controller
@@ -17,7 +18,9 @@ what is read, JetBrains Mono for figures, and the site's stepped pixel frame on 
 button only (look.lua).
 
 Installing: the catalog's file is downloaded, its SHA-256 compared with the catalog's before anything opens it, and
-VanaCore's own package installer does the rest (install.lua). Only an addon the site marks trusted, hosts itself and
+VanaCore's own package installer does the rest (install.lua). Downloads: files VanaCore's own features use that
+aren't addons (Stone Relief's textures), from CatsEyeXI's R2 into VanaCore's folder, each checked against its manifest's
+SHA-256 (downloads.lua). Only an addon the site marks trusted, hosts itself and
 gives a checksum for can be installed (catalog.lua).
 
 Settings: settings\addons\vanastore\<Character>\settings.json. What the store installed: settings\addons\vanastore\
@@ -27,7 +30,7 @@ cache\vanastore\ in VanaCore's folder.
 
 addon.name    = 'vanastore'
 addon.author  = 'Carver'
-addon.version = '0.2.0'
+addon.version = '0.3.0'
 addon.desc    = 'VanaStore: browse, install and update VanaCore addons from ffxiprivateservers.com.'
 addon.link    = 'https://ffxiprivateservers.com/addons'
 
@@ -49,9 +52,10 @@ local K = L.C
 local DEFAULTS = { scale = 0, opacity = 100, w = 1100, h = 760, view = 'all', sort = 'recommended' }
 local config = vana.settings.register({ scope = 'character', defaults = DEFAULTS })
 -- what the store installed on this PC (name -> { slug, version, sha256, at }): the same for every character.
--- (`origin` is a developer's: a copy of the site to test against; empty is ffxiprivateservers.com. `servers`: the name
+-- (`origin` is a developer's: a copy of the site to test against; empty is ffxiprivateservers.com. `dlorigin` the same for
+-- the Downloads page's files, empty is R2 (downloads.lua). `servers`: the name
 -- each server's lobby gave, by the address the game was started with, so the store knows it at the title screen.)
-local ledger = vana.settings.register({ name = 'installed', defaults = { installed = {}, origin = '', servers = {} } })
+local ledger = vana.settings.register({ name = 'installed', defaults = { installed = {}, origin = '', dlorigin = '', servers = {} } })
 
 -- what every part of the addon shares (views.lua)
 local C = {
@@ -94,6 +98,7 @@ function C.open(on)
         -- the catalog: asked for when the store is first opened, and again when it's opened ten minutes on
         if D.state ~= 'ready' or clock() - (D.fetch_at or -1e9) > 600 then D.fetch() end
         D.look(true)
+        if C.DL then C.DL.check(false) end -- (the Downloads' manifests: the rail counts what wants downloading)
     else
         st.settings_open = false
     end
@@ -155,7 +160,7 @@ function C.set_sort(by)
     return true
 end
 -- where the order's pill is: over a list of the site's addons
-local function sorting() return st.open and not st.settings_open and not st.detail and st.view ~= 'bundled' and D.state == 'ready' end
+local function sorting() return st.open and not st.settings_open and not st.detail and st.view ~= 'bundled' and st.view ~= 'downloads' and D.state == 'ready' end
 
 -- the catalog asked for again (the header's button)
 function C.refresh()
@@ -216,7 +221,7 @@ local function draw_legend(dl, x, y, w)
     PAD.legend(dl, x + (w - lw) / 2, y + S(14), items, 1)
 end
 
-local VIEWS = { 'all', 'installed', 'updates', 'bundled' }
+local VIEWS = { 'all', 'installed', 'updates', 'bundled', 'downloads' }
 local function pad_buttons()
     if st.sort_open then
         -- (the order's menu is up: ImGui shuts it at Cancel, and Y shuts it too)
@@ -498,6 +503,7 @@ vana.events.on('present', function ()
     U.anim.pad_shown = PAD.shown()
     L.no_tips = PAD.shown()
     C.I.tick()
+    C.DL.tick()
     if st.open then D.look() end
     if st.open or st.anim > 0 then draw_main(t, dt) end
     if st.confirm then draw_confirm(t, dt) end
@@ -516,6 +522,7 @@ local HELP = {
     '/store sort <order>: recommended, downloads, newest, updated or name',
     '/store scale <pct|auto>: the window\'s size, 60 to 250',
     '/store settings: size, opacity, controller',
+    '/store downloads: files VanaCore\'s features use (Stone Relief\'s textures)',
 }
 
 vana.events.on('command', function (e)
@@ -541,6 +548,11 @@ vana.events.on('command', function (e)
     elseif what == 'settings' then
         C.open(true)
         st.settings_open = true
+    elseif what == 'downloads' or what == 'download' then
+        -- (VanaCore's /vana opens it here: Mods > Stone Relief turned on without its textures)
+        C.open(true)
+        V.set_view('downloads', nil)
+        C.DL.check(true)
     elseif what == 'scale' or what == 'size' then
         local n = tonumber((rest:gsub('%%', '')))
         if rest:lower() == 'auto' then cfg.scale = 0
@@ -554,6 +566,14 @@ vana.events.on('command', function (e)
             if tonumber(args[i]) then frames = tonumber(args[i]) else names[args[i]:lower()] = true end
         end
         if next(names) == nil then say(PAD.describe()) else PAD.inject(names, frames) end
+    elseif what == 'dlorigin' then
+        -- a developer's: the Downloads page's files from a copy (http on this PC, or https); "default" is R2 again
+        ledger.data.dlorigin = (rest == '' or rest:lower() == 'default') and '' or rest
+        local now = C.DL.set_origin(ledger.data.dlorigin)
+        if ledger.data.dlorigin ~= '' and now ~= ledger.data.dlorigin:gsub('/+$', '') .. '/' then ledger.data.dlorigin = '' end
+        ledger:save()
+        C.DL.check(true)
+        say('downloads come from ' .. now)
     elseif what == 'origin' then
         -- a developer's: the store pointed at a copy of the site (https, or http on this PC); "default" puts it back
         ledger.data.origin = (rest == '' or rest:lower() == 'default') and '' or rest
@@ -584,9 +604,11 @@ vana.events.on('load', function ()
         st.grid_at = clock()
     end
     C.I = require('install')(C)
+    C.DL = require('downloads')(C)
+    C.DL.set_origin(ledger.data.dlorigin)
     V = require('views')(C)
     C.V = V
-    st.view = (cfg.view == 'installed' or cfg.view == 'updates' or cfg.view == 'bundled') and cfg.view or 'all'
+    st.view = (cfg.view == 'installed' or cfg.view == 'updates' or cfg.view == 'bundled' or cfg.view == 'downloads') and cfg.view or 'all'
 end)
 
 vana.events.on('unload', function ()

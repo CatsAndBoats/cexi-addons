@@ -386,6 +386,11 @@ return function (C)
         -- (VanaCore's own addons: not the site's, only switched on and off here)
         pressed, h = rail_item(dl, '##vs_r_bund', x, cy, w, 'Bundled', L.CP.box, st.view == 'bundled', counts.bundled)
         if pressed then set_view('bundled', st.compat) end
+        cy = cy + h + S(2)
+        -- (files VanaCore's own features use, not addons: downloads.lua; the count, those that want downloading)
+        local _, wanting = C.DL.counts()
+        pressed, h = rail_item(dl, '##vs_r_dl', x, cy, w, 'Downloads', L.CP.download, st.view == 'downloads', wanting > 0 and wanting or nil, wanting > 0)
+        if pressed then set_view('downloads', st.compat) end
         cy = cy + h + S(22)
         local here = D.here
         if here then
@@ -814,6 +819,7 @@ return function (C)
         local at = 0
         local query = st.query[1] or ''
         if st.view == 'bundled' then return bundled_page(dl, ox, oy, w) end
+        if st.view == 'downloads' then return C.DL.page(dl, ox, oy, w, st.query[1]) end
         if D.state ~= 'ready' then
             -- no catalog yet: on its way, or it couldn't be had
             if D.fetching then empty(dl, ox, oy + S(90), w - S(8), 'Looking for addons...', D.origin:gsub('^%a+://', ''))
