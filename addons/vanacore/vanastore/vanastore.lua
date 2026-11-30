@@ -10,6 +10,7 @@ In game (/store works as well as /vanastore):
   /store scale <pct|auto> the window's size, 60 to 250
   /store settings         size, opacity, controller
   /store downloads        files VanaCore's features use (Stone Relief's textures)
+  /store update           look for a newer VanaStore now (off | on: at each start; from <url> | default: a test copy)
   /store help             this list
 
 A sibling of the Auction House, VanaMaps and Party Finder windows (their drawing kit, ui.lua, and their controller
@@ -21,7 +22,9 @@ Installing: the catalog's file is downloaded, its SHA-256 compared with the cata
 VanaCore's own package installer does the rest (install.lua). Downloads: files VanaCore's own features use that
 aren't addons (Stone Relief's textures), from CatsEyeXI's R2 into VanaCore's folder, each checked against its manifest's
 SHA-256 (downloads.lua). Only an addon the site marks trusted, hosts itself and
-gives a checksum for can be installed (catalog.lua).
+gives a checksum for can be installed (catalog.lua). Itself: a while after it loads it looks for a newer VanaStore on
+CatsAndBoats/cexi-addons' releases, checks the download's size and SHA-256, and VanaCore puts it in place and loads it
+once the window is shut (updater.lua).
 
 Settings: settings\addons\vanastore\<Character>\settings.json. What the store installed: settings\addons\vanastore\
 installed.json. The catalog as last fetched: settings\addons\vanastore\catalog.json. Downloads and pictures:
@@ -30,7 +33,7 @@ cache\vanastore\ in VanaCore's folder.
 
 addon.name    = 'vanastore'
 addon.author  = 'Carver'
-addon.version = '0.3.0'
+addon.version = '0.4.0'
 addon.desc    = 'VanaStore: browse, install and update VanaCore addons from ffxiprivateservers.com.'
 addon.link    = 'https://ffxiprivateservers.com/addons'
 
@@ -55,7 +58,8 @@ local config = vana.settings.register({ scope = 'character', defaults = DEFAULTS
 -- (`origin` is a developer's: a copy of the site to test against; empty is ffxiprivateservers.com. `dlorigin` the same for
 -- the Downloads page's files, empty is R2 (downloads.lua). `servers`: the name
 -- each server's lobby gave, by the address the game was started with, so the store knows it at the title screen.)
-local ledger = vana.settings.register({ name = 'installed', defaults = { installed = {}, origin = '', dlorigin = '', servers = {} } })
+-- (`update`: the self-update's own, updater.lua: on, from, skip, pending.)
+local ledger = vana.settings.register({ name = 'installed', defaults = { installed = {}, origin = '', dlorigin = '', servers = {}, update = {} } })
 
 -- what every part of the addon shares (views.lua)
 local C = {
@@ -523,6 +527,7 @@ local HELP = {
     '/store scale <pct|auto>: the window\'s size, 60 to 250',
     '/store settings: size, opacity, controller',
     '/store downloads: files VanaCore\'s features use (Stone Relief\'s textures)',
+    '/store update: look for a newer VanaStore now (off | on: at each start)',
 }
 
 vana.events.on('command', function (e)
@@ -566,6 +571,8 @@ vana.events.on('command', function (e)
             if tonumber(args[i]) then frames = tonumber(args[i]) else names[args[i]:lower()] = true end
         end
         if next(names) == nil then say(PAD.describe()) else PAD.inject(names, frames) end
+    elseif what == 'update' or what == 'selfupdate' then
+        C.UP.command(rest)
     elseif what == 'dlorigin' then
         -- a developer's: the Downloads page's files from a copy (http on this PC, or https); "default" is R2 again
         ledger.data.dlorigin = (rest == '' or rest:lower() == 'default') and '' or rest
@@ -606,9 +613,11 @@ vana.events.on('load', function ()
     C.I = require('install')(C)
     C.DL = require('downloads')(C)
     C.DL.set_origin(ledger.data.dlorigin)
+    C.UP = require('updater')(C, ledger)
     V = require('views')(C)
     C.V = V
     st.view = (cfg.view == 'installed' or cfg.view == 'updates' or cfg.view == 'bundled' or cfg.view == 'downloads') and cfg.view or 'all'
+    C.UP.start()
 end)
 
 vana.events.on('unload', function ()

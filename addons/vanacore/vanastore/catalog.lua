@@ -16,7 +16,7 @@
 -- a download address on the site. Trusted or not: one the site hasn't reviewed is `unreviewed`, and the window asks
 -- before it is fetched. Never native code, never a file the site's virus scan hasn't passed, never one the site's
 -- review turned down, never the store itself
--- (it ships and updates with VanaCore, and isn't listed at all).
+-- (it ships with VanaCore and updates itself from GitHub, updater.lua, and isn't listed at all).
 local U = require('ui')
 
 local D = {
@@ -212,7 +212,7 @@ local function entry(raw)
     if slug == nil or not slug:match('^[%w_.%-]+$') then return nil, 'no slug' end
     local framework = text_of(raw.framework, 'unknown'):lower()
     local kind = D.FRAMEWORKS[framework]
-    -- (the store ships and updates with VanaCore: it never lists itself)
+    -- (the store ships with VanaCore and updates itself, updater.lua: it never lists itself)
     if slug:lower() == D.SELF or text_of(raw.packageName, ''):lower() == D.SELF then return nil, nil end
     -- (the package's own name is the folder it installs into: the same rule VanaCore holds a name to)
     local name = text_of(raw.packageName)

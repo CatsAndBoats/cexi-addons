@@ -312,7 +312,7 @@ return function (C)
         end
         if name == C.name and a.framework == 'vanacore' then
             tidy(path)
-            return refuse(job, "The store can't replace itself while it's open: install its update from /vana > Addons")
+            return refuse(job, "The store updates itself as it starts (/store update looks now)")
         end
         -- (a copy of that name in another framework's folder, which this install wouldn't touch: never a second one
         -- without the player having been told)

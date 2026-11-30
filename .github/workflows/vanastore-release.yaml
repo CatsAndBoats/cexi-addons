@@ -1,0 +1,91 @@
+name: VanaStore release
+
+# Publishes VanaStore's self-update on GitHub: when main has a VanaStore version (addon.version in
+# addons/vanacore/vanastore/vanastore.lua) with no release yet, the package goes up as release vanastore-v<version>
+# (vanastore-<version>.vcaddon), then vanastore.json (version, address, size, SHA-256) replaces the one on the rolling
+# release vanastore-latest. VanaStore reads that file as it loads and updates itself from it (updater.lua). See
+# .github/scripts/vanastore_release.py.
+#
+# Only a version bump releases: a push to main that changes VanaStore's files but not its version does nothing. The
+# release job runs in the "release" environment, so a reviewer approves it before every VanaStore in the field takes it.
+# Publish to R2 (publish-r2.yaml) is separate: run it for the same commit, or the launcher's copy stays on the old
+# version (launcher players then take the update from here at each start, until R2 has it).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - addons/vanacore/vanastore/**
+  workflow_dispatch:
+
+concurrency:
+  group: vanastore-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: New version?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.look.outputs.version }}
+      new: ${{ steps.look.outputs.new }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(python3 .github/scripts/vanastore_release.py --version)"
+          [[ "$version" =~ ^[0-9]+(\.[0-9]+){1,3}$ ]] || { echo "::error::addon.version is '$version'"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "vanastore-v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "VanaStore $version is released already"
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "VanaStore $version has no release yet"
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  release:
+    name: Release VanaStore ${{ needs.check.outputs.version }}
+    needs: check
+    if: needs.check.outputs.new == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Self-check
+        run: python3 .github/scripts/test_publish_r2.py
+
+      - name: Package
+        id: pack
+        run: python3 .github/scripts/vanastore_release.py --out dist --commit "$GITHUB_SHA"
+
+      # The package first, then the file that points at it: a VanaStore never reads an address that isn't there yet
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.pack.outputs.version }}
+          TAG: ${{ steps.pack.outputs.tag }}
+          PACKAGE: ${{ steps.pack.outputs.package }}
+        run: |
+          sha="$(python3 -c 'import json;print(json.load(open("dist/vanastore.json"))["sha256"])')"
+          gh release create "$TAG" "$PACKAGE" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+            --title "VanaStore $VERSION" \
+            --notes "VanaStore $VERSION, from $GITHUB_SHA. VanaStore installs this itself at its next start. SHA-256: $sha"
+          if ! gh release view vanastore-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create vanastore-latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "VanaStore: latest" \
+              --notes "vanastore.json here names the newest VanaStore package, for VanaStore's self-update. Its packages are the vanastore-v* releases."
+          fi
+          gh release upload vanastore-latest dist/vanastore.json --repo "$GITHUB_REPOSITORY" --clobber
+          echo "### VanaStore $VERSION released" >> "$GITHUB_STEP_SUMMARY"
+          echo "SHA-256 \`$sha\`" >> "$GITHUB_STEP_SUMMARY"

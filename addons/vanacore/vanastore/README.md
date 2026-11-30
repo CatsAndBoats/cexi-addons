@@ -36,7 +36,14 @@ Browse them, read about one, install it, update it, and switch it on or off with
   its size and SHA-256) into VanaCore's folder (`textures\stone-relief`); each zip is checked against its SHA-256
   before it's kept, and only what changed comes down again. Turning Stone Relief on in /vana without its textures
   opens the store here (`/store downloads`). They show from the next game start.
-- **What it leaves alone.** VanaCore's own addons, and itself: the store ships and updates with VanaCore.
+- **Updating itself.** A while after it loads, the store looks for a newer VanaStore on this repository's releases
+  (`vanastore.json` on the `vanastore-latest` release, which `.github/workflows/vanastore-release.yaml` publishes for
+  each new version). A newer one comes down in the background, is checked against that file's size and SHA-256, and
+  once the store's window is shut VanaCore puts it in place (the old folder kept in `backups\addons`) and loads it
+  again: the chat log says `updated to <version>`. If the new one doesn't load, VanaCore puts the old one back and the
+  store skips that version until a newer one. It needs a VanaCore with `vana.addons.package_update_self`; an older
+  one goes on with the VanaStore it has. `/store update off` stops it.
+- **What it leaves alone.** VanaCore's own addons; and it never lists itself, as it updates itself (above).
 - **Mouse, keys and controller**, the same window size and opacity settings as the Auction House, VanaMaps and Party
   Finder windows, kept per character.
 
@@ -52,6 +59,7 @@ Browse them, read about one, install it, update it, and switch it on or off with
 | `/store scale <pct\|auto>` | The window's size, 60 to 250 |
 | `/store settings` | Size, opacity, controller |
 | `/store downloads` | The Downloads page (Stone Relief's textures) |
+| `/store update` | Looks for a newer VanaStore now; `off` / `on` switch the look at each start; `from <url>` / `from default` points it at a copy of `vanastore.json` for testing |
 
 ## Files
 
