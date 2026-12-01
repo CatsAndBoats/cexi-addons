@@ -11,13 +11,13 @@
 -- The VanaRadio that loads after it says how it went (vana.addons.package_update_result), in the chat log and a toast.
 --
 -- A VanaCore without package_update_self has no self-update: VanaRadio says so in the log and goes on as it is.
--- /radio update looks now; /radio update off|on switches it (cfg.update.on); /radio update from <url>|default points it at
+-- /radio update looks now; /radio update off|on switches it (update.json's on); /radio update from <url>|default points it at
 -- a copy of vanaradio.json (http on this PC, or https) for testing. Settings has the same: a button and a switch.
 -- The same as VanaStore's updater.lua, whose rules these follow.
 local SHA = require('sha256')
 
 return function (C)
-    local U, cfg = C.U, C.cfg
+    local U = C.U
     local UP = {}
 
     local HOME = 'https://github.com/CatsAndBoats/cexi-addons/releases/download/vanaradio-latest/vanaradio.json'
@@ -29,7 +29,8 @@ return function (C)
 
     local function clock() return vana.time.clock() end
     local function log(text) vana.log('self-update: ' .. text) end
-    local function state() return cfg.update end
+    local function state() return C.update.data end -- (update.json: the same for every character)
+    local function save() C.update:save() end
 
     local function host_of(url) return type(url) == 'string' and url:match('^%a+://([^/:]+)') or nil end
     local function local_url(url)
@@ -137,7 +138,7 @@ return function (C)
         if info == nil then return fail(job, why) end
         job.version = info.version
         state().checked = os.time()
-        C.save()
+        save()
         if UP.compare(info.version, C.version) <= 0 then
             job.state = 'current'
             if forced then C.say('VanaRadio ' .. C.version .. ' is the newest') end
@@ -191,12 +192,12 @@ return function (C)
         while not idle() do coroutine.sleep(1) end
         state().pending = path
         state().pending_version = info.version
-        C.save()
+        save()
         local queued, bad = vana.addons.package_update_self(path)
         if not queued then
             state().pending, state().pending_version = '', ''
             skip(info.version) -- (VanaCore found something wrong with it: not downloaded again at every start)
-            C.save()
+            save()
             tidy(path)
             return fail(job, 'VanaCore could not install it: ' .. tostring(bad))
         end
@@ -244,7 +245,6 @@ return function (C)
 
     -- At load: how the last update went (said once), the package it came from tidied, and the first look in a while
     function UP.start()
-        if type(cfg.update) ~= 'table' then cfg.update = {} end
         local s = state()
         if s.on == nil then s.on = true end
         s.from = type(s.from) == 'string' and s.from or ''
@@ -272,7 +272,7 @@ return function (C)
             end
         end
         s.pending_version = ''
-        C.save()
+        save()
         if not UP.supported() then
             log("this VanaCore has no vana.addons.package_update_self, so VanaRadio doesn't update itself")
             return
@@ -295,7 +295,7 @@ return function (C)
             UP.check(true)
         elseif word == 'off' or word == 'on' then
             s.on = word == 'on'
-            C.save()
+            save()
             C.say('updating itself at start is ' .. word)
         elseif word == 'from' then
             -- a developer's: vanaradio.json from a copy (https, or http on this PC); 'default' is GitHub's again
@@ -303,7 +303,7 @@ return function (C)
             if url == '' or url:lower() == 'default' then s.from = ''
             elseif url:match('^https://') or local_url(url) then s.from = url
             else C.say('from: an https address, or http on this PC (127.0.0.1, localhost)') return end
-            C.save()
+            save()
             C.say('updates come from ' .. UP.source())
         else
             C.say('/radio update: look now; /radio update off|on; /radio update from <url>|default')

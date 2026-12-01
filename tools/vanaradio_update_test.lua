@@ -73,7 +73,9 @@ local function fresh(info, options)
     local C = {
         name = 'vanaradio', version = '1.0.0',
         U = { toast = function (...) world.toast = { ... } end },
-        cfg = { update = { on = true, from = '', skip = '', skip_core = '', pending = '', pending_version = '', checked = 0 } },
+        -- (the character's own settings have nothing of it: at load there may be no character yet)
+        cfg = {}, update = { data = { on = true, from = '', skip = '', skip_core = '', pending = '', pending_version = '', checked = 0 },
+            save = function () world.saved = (world.saved or 0) + 1 end },
         st = { open = false },
         save = function () world.saved = (world.saved or 0) + 1 end,
         say = function (t) world.said[#world.said + 1] = t end,
@@ -125,7 +127,7 @@ w.C.st.open = false
 w.run(50)
 check('handed to VanaCore', w.installed ~= nil and w.installed:find('vanaradio-1.1.0.vcaddon', 1, true) ~= nil, true)
 check('installing', w.UP.job.state, 'installing')
-check('remembered for the next start', w.C.cfg.update.pending_version, '1.1.0')
+check('remembered for the next start', w.C.update.data.pending_version, '1.1.0')
 
 -- the same or an older one: nothing
 w = fresh(copy(GOOD, { version = '1.0.0' }))
@@ -211,16 +213,17 @@ w = fresh(GOOD)
 w.UP.start()
 check('a first look is waiting', #w.tasks, 1)
 w = fresh(GOOD)
-w.C.cfg.update.on = false
+w.C.update.data.on = false
 w.UP.start()
 check('off: none', #(w.tasks or {}), 0)
 
 -- the commands
 w = fresh(GOOD)
 w.UP.command('off')
-check('off', w.C.cfg.update.on, false)
+check('off', w.C.update.data.on, false)
+check('and kept', w.saved, 1)
 w.UP.command('on')
-check('on', w.C.cfg.update.on, true)
+check('on', w.C.update.data.on, true)
 w.UP.command('from http://127.0.0.1:8000/vanaradio.json')
 check('a test copy on this PC', w.UP.source(), 'http://127.0.0.1:8000/vanaradio.json')
 w.UP.command('from http://example.com/x.json')

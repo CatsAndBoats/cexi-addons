@@ -4,22 +4,23 @@ The game's music as you like it, in a window opened with `/radio`.
 
 - **Play any song.** All 220 of the game's songs, by the part of the game they came with, with a search box and
   favourites. A song plays wherever you go until it is stopped, over battles, mounts and zone changes (both can be left
-  out in the settings). Next and previous, and after a song: the same again, the next, or any other.
-- **Swaps.** A table: *Add swap* adds a row for a zone, a kind of place (towns, fields, dungeons, everywhere else), the
-  silent ones of a kind, or every zone, and each row has a song for the day, the night, battle alone, battle in a party
-  and mounts, *Server* where it's left alone. Below it, the Mog House, fishing and defeat.
+  out in the settings). Next and previous, and after a song: loop it, go on in order, or randomise.
+- **Playlists.** Your own, under the favourites, to loop or shuffle (below).
+- **Swaps.** A table: *Add swap* adds a row for the zone you are in. A click on its place changes it to another zone, a kind
+  of place (towns, fields, dungeons, everywhere else), the silent ones of a kind, or every zone. Each row has a song for
+  the day, the night, battle alone, battle in a party and mounts, *Server* where it's left alone. The Mog House, fishing
+  and defeat are places too, with one song each, at the top of the table.
 - **Music for silent zones.** About half the game's zones have none: a row for silent zones (or silent towns, fields...)
   gives them music without touching the zones that have their own.
 - **The song dropdown** searches every song, and lists them by the part of the game they came with (and each Pivot
-  folder's by its parts), with *Server*, *Silence* and *Surprise me* (one of your favourites, another at each zone) at
+  folder's by its parts), with *Server*, *Silence* and *Surprise me* (a random favourite, another at each zone) at
   the top. Its play buttons let you listen first.
-- **Now playing.** What is heard, for what (the zone by day, a battle, a mount...) and why: the server's, your choice,
-  the radio.
+- **Now playing.** The song's name, its controls, and a bar to move along it. `/radio now` says why it is heard.
 - **The server's special songs come through.** A battlefield's or an event's song is heard in place of your swaps until
   it ends (a switch in the settings). Cutscenes keep their own music.
 - **Pivot folders.** Each folder in Pivot's root with music in it (`sound*\win\music\data\musicNNN.bgw`) is a group of its
-  own, `Pivot: <folder>`, listed by file. They're played from where they are, switched on in Pivot or not, so the game's own
-  song of the same number is still there to choose. They can be used in swaps as any other.
+  own, its songs under the part of the game they're of. They're played from where they are, switched on in Pivot or not, so
+  the game's own song of the same number is still there to choose. They can be used in swaps as any other.
 - **Moving through a song.** The bar under the song's name has its time and length, and can be dragged. **Pause** stops
   the song where it is, leaving the game's music as it is; play goes on from there. **Stop** is back to the place's music.
 - **Mini player.** Minimize, and only the song's name is left on the screen, with a small radio before it. A click opens the
@@ -124,5 +125,6 @@ A song set while the game is between zones is heard once you are in.
 | `songs.lua`, `zones.lua` | Titles, lengths, and the server's own songs by zone: `tools/make_vanaradio_data.py` |
 | `ui.lua`, `pad.lua` | The family's drawing kit and controller: `tools/make_ui.py` |
 | `settings\addons\vanaradio\<Character>\settings.json` | Everything chosen |
+| `settings\addons\vanaradio\update.json` | Updating itself: on or off, and a version not to try again, for every character |
 | `settings\addons\vanaradio\packs.json` | Each Pivot folder's number, so a choice of its song stays that song |
 | `settings\addons\vanaradio\session.json` | The server's songs as the addon was unloaded, for a reload in the middle of a zone |

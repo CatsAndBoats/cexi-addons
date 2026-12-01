@@ -252,6 +252,7 @@ return function (env)
         end
         for _, k in ipairs({ 'town', 'field', 'dungeon', 'other', 'solo', 'party', 'mount', 'chocobo' }) do s[k] = nil end
         c.silent, c.zones = nil, nil
+        c.update = nil -- (the update's own file has it, for every character)
     end
 
     function E.radio_covers(slot)

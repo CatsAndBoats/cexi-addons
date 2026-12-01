@@ -59,19 +59,21 @@ local DEFAULTS = {
     favs = {},   -- song -> true
     -- the player's playlists: { id, name, songs = { song, ... } } (engine.lua); pl_open: the ones opened in the list on the left
     playlists = {}, pl_next = 1, pl_open = {},
-    -- VanaRadio updating itself (updater.lua): on, from (a test copy of vanaradio.json), skip, pending, checked
-    update = { on = true, from = '', skip = '', skip_core = '', pending = '', pending_version = '', checked = 0 },
     unmute = 50, -- the Music Volume the speaker goes back to
     -- the mini player: where it is (shares of the screen; x its left or right edge, by align) and how it looks
     mini = { on = false, x = 0.02, y = 0.06, icon = true, color = '#FFFFFF', font = 'inter_semi', size = 18, shadow = true, align = 'left', timer = true },
 }
 local config = vana.settings.register({ scope = 'character', defaults = DEFAULTS, changed = function () if VANARADIO then VANARADIO.changed() end end })
 -- the server's songs as they were when the addon was last unloaded, for a reload in the middle of a zone
+-- VanaRadio updating itself (updater.lua): on, from (a test copy of vanaradio.json), skip, pending, checked. The same for every
+-- character: it's read as the addon loads, which can be before one is in
+local updates = vana.settings.register({ name = 'update',
+    defaults = { on = true, from = '', skip = '', skip_core = '', pending = '', pending_version = '', checked = 0 } })
 local session = vana.settings.register({ name = 'session', defaults = { at = 0, zone = 0, base = {}, server = {} } })
 
 local C = {
     U = U, G = G, PAD = PAD, SONGS = SONGS, ZONES = ZONES,
-    cfg = config.data, name = addon.name, version = addon.version,
+    cfg = config.data, update = updates, name = addon.name, version = addon.version,
     st = { open = false, anim = 0, query = { songs = { '' }, pick = { '' } }, pick = nil, zone = nil },
     zone_names = {}, rev = 0, alpha = 1,
 }

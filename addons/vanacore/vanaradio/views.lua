@@ -1003,11 +1003,11 @@ return function (C)
             C.UP.check(true)
         end
         ry = ry + S(38)
-        local upd = C.cfg.update
+        local upd = C.update.data
         local on = U.toggle(dl, '##vr_upauto', rx, ry + S(12), 'Update itself when the game starts', upd.on ~= false)
         if on ~= (upd.on ~= false) then
             upd.on = on
-            C.save()
+            C.update:save()
         end
 
         -- left, at the end
