@@ -12,14 +12,16 @@ In game (/vanaradio works as well as /radio):
   /radio on | off               VanaRadio's choices, or the server's own music everywhere
   /radio zone <name or number>  a song for the zone you are in; /radio zone clear takes it back
   /radio now                    what is playing, and why
+  /radio volume <0-100>         the game's Music Volume; /radio volume alone says it
+  /radio mini                   the mini player: the song's name on the screen in place of the window
   /radio scale <pct|auto>       the window's size, 60 to 250
   /radio settings               the settings
   /radio help                   this list
 
 How: the server names a zone's songs as you enter it (packet 0x00A) and changes them now and then (0x05F); VanaRadio puts
 your choices in as those packets reach the game, and sets the game's song itself, where the 0x05F's own handler does, when you
-change one in between. Nothing is sent to the server, and only you hear it. engine.lua has the rules; songs.lua and zones.lua are written by
-tools/make_vanaradio_data.py.
+change one in between. Nothing is sent to the server, and only you hear it. engine.lua has the rules; player.lua the place in a song and the
+Pivot folders' songs (packs.lua); mini.lua the mini player; songs.lua and zones.lua are written by tools/make_vanaradio_data.py.
 
 Settings: settings\addons\vanaradio\<Character>\settings.json.
 --]]
@@ -53,6 +55,9 @@ local DEFAULTS = {
     silent = {}, -- town, field, dungeon, other -> choice, where the server has no music
     zones = {},  -- zone -> { music, night, battle }
     favs = {},   -- song -> true
+    unmute = 50, -- the Music Volume the speaker goes back to
+    -- the mini player: where it is (shares of the screen; x its left or right edge, by align) and how it looks
+    mini = { on = false, x = 0.02, y = 0.06, icon = true, color = '#FFFFFF', font = 'inter_semi', size = 18, shadow = true, align = 'left', timer = true },
 }
 local config = vana.settings.register({ scope = 'character', defaults = DEFAULTS, changed = function () if VANARADIO then VANARADIO.changed() end end })
 -- the server's songs as they were when the addon was last unloaded, for a reload in the middle of a zone
@@ -99,6 +104,44 @@ local function read_music()
 end
 C.read_music = read_music
 
+-- The game's Music Volume (Config > Gameplay: its option 10, 0 to 100), read and set with the game's own calls, as its Config
+-- menu does: heard at once, and kept by the game with the character's other settings. nil while it can't be read.
+local VOLUME = { option = 10, get = nil, set = nil }
+local function find_volume()
+    local ffi = require('ffi')
+    local get = vana.memory.find('FFXiMain.dll', 0, '8B 0D ?? ?? ?? ?? 85 C9 74 0B 8B 44 24 04 50 E8 ?? ?? ?? ?? C3 83 C8 FF C3')
+    local set = vana.memory.find('FFXiMain.dll', 0, '8B 0D ?? ?? ?? ?? 85 C9 74 10 8B 44 24 08 8B 54 24 04 50 52 E8 ?? ?? ?? ?? C3 83 C8 FF C3')
+    if (get or 0) == 0 or (set or 0) == 0 then return end
+    VOLUME.get = ffi.cast('int32_t (__cdecl *)(int32_t)', get)
+    VOLUME.set = ffi.cast('int32_t (__cdecl *)(int32_t, int32_t)', set)
+end
+function C.volume()
+    if VOLUME.get == nil then return nil end
+    local v = tonumber(VOLUME.get(VOLUME.option))
+    return v ~= nil and v >= 0 and v <= 100 and v or nil
+end
+function C.set_volume(v)
+    local now = C.volume()
+    if now == nil then return false end
+    v = math.max(0, math.min(100, math.floor(v + 0.5)))
+    if v ~= now then
+        VOLUME.set(VOLUME.option, v)
+        C.rev = C.rev + 1
+    end
+    if v > 0 then cfg.unmute = v end
+    return true
+end
+function C.toggle_mute()
+    local now = C.volume()
+    if now == nil then return end
+    if now > 0 then
+        cfg.unmute = now
+        C.set_volume(0)
+    else
+        C.set_volume((cfg.unmute or 0) > 0 and cfg.unmute or 50)
+    end
+end
+
 local function u16(n) return string.char(n % 256, math.floor(n / 256) % 256) end
 local function word(data, at) return data:byte(at + 1) + data:byte(at + 2) * 256 end -- at: from 0
 
@@ -126,8 +169,12 @@ local E = require('engine')({
         return what == 'event' and status == EVENT_STATUS
     end,
     random = function (n) return math.random(n) end,
+    where = function () return C.PL and C.PL.where() end,
+    restart = function () if C.PL then C.PL.seek(0) end end,
 })
 C.E = E
+C.PL = require('player')(C)
+C.K = require('packs')(C)
 
 function C.save() C.rev = C.rev + 1 config:save() end
 -- another character's choices came in
@@ -147,11 +194,26 @@ end
 -------------------------------------------------------------------------------
 
 C.GROUPS = {
-    { id = 'original', name = 'The original game' }, { id = 'zilart', name = 'Rise of the Zilart' },
+    { id = 'original', name = 'Base Game' }, { id = 'zilart', name = 'Rise of the Zilart' },
     { id = 'promathia', name = 'Chains of Promathia' }, { id = 'urhgan', name = 'Treasures of Aht Urhgan' },
     { id = 'goddess', name = 'Wings of the Goddess' }, { id = 'addons', name = 'Add-on scenarios' },
     { id = 'adoulin', name = 'Seekers of Adoulin' }, { id = 'later', name = 'Later years' },
 }
+-- the groups, the Pivot folders' after the game's own
+function C.groups()
+    local out = {}
+    for _, g in ipairs(C.GROUPS) do out[#out + 1] = g end
+    for _, g in ipairs(C.K.list) do out[#out + 1] = g end
+    return out
+end
+-- the part of the game a song came with, or its Pivot folder
+function C.album(song)
+    local s = SONGS[song or -1]
+    if s == nil then return nil end
+    for _, g in ipairs(C.GROUPS) do if g.id == s[2] then return g.name end end
+    for _, g in ipairs(C.K.list) do if g.id == s[2] then return g.album end end
+    return nil
+end
 C.KINDS = { { 'town', 'Towns', 'city' }, { 'field', 'Fields', 'field' }, { 'dungeon', 'Dungeons', 'dungeon' }, { 'other', 'Everywhere else', 'globe' } }
 
 function C.title(song)
@@ -159,10 +221,19 @@ function C.title(song)
     local s = SONGS[song or -1]
     return s and s[1] or ('Song ' .. tostring(song))
 end
+-- "Later years - All Smiles"
+function C.full_title(song)
+    local album = C.album(song)
+    return album and (album .. ' - ' .. C.title(song)) or C.title(song)
+end
+function C.time_text(seconds)
+    seconds = math.max(0, seconds or 0)
+    return ('%d:%02d'):format(math.floor(seconds / 60), math.floor(seconds % 60))
+end
 function C.choice_name(choice)
     if choice == nil then return nil end
     if choice == E.MIX then return 'Surprise me' end
-    return C.title(choice)
+    return choice >= 1024 and C.full_title(choice) or C.title(choice)
 end
 
 function C.zone_name(id)
@@ -191,6 +262,14 @@ function C.find_song(text)
         if starts == nil and title:sub(1, #text) == text then starts = n end
         if part == nil and title:find(text, 1, true) then part = n end
     end
+    if starts == nil and part == nil then
+        -- a Pivot folder's, by its file
+        for _, g in ipairs(C.K.list) do
+            for _, n in ipairs(E.group_songs(g.id)) do
+                if SONGS[n][1]:lower():find(text, 1, true) or (g.album .. ' ' .. SONGS[n][1]):lower():find(text, 1, true) then return n end
+            end
+        end
+    end
     return starts or part
 end
 
@@ -209,6 +288,29 @@ function C.now()
     return song, slot, want == song and WHY[why] or 'the game\'s'
 end
 
+-- how far through the song heard is, and how long it is (seconds), and whether it can be moved; nil when it isn't known
+function C.progress()
+    local w = C.PL.where()
+    if w and w.song and w.playing and w.length > 0 then return math.min(w.at, w.length), w.length, C.PL.seek_ok end
+    local r = cfg.radio
+    if w == nil and r.on and cfg.enabled and r.song ~= 0 then return math.min(E.elapsed, E.length(r.song)), E.length(r.song), false end
+    return nil
+end
+function C.seek(share)
+    if C.PL.seek(share) then
+        E.jumped()
+        return true
+    end
+    return false
+end
+
+-- what a song is playing for, in words. (The game moves to another slot only when the song there is another, so with the same
+-- in both it goes on saying day at night.)
+function C.playing_for(slot)
+    if slot <= 1 and E.sent[0] == E.sent[1] then return 'Zone' end
+    return E.SLOT_NAME[slot]
+end
+
 -------------------------------------------------------------------------------
 -- What the window does
 -------------------------------------------------------------------------------
@@ -219,15 +321,33 @@ function C.open(on)
     st.open = on
     if on then
         st.focus_frames = 2
+        cfg.mini.on = false
+        C.scan()
     else
         C.close_picker()
         config:save()
     end
 end
 
+-- the window away, the song's name on the screen in its place
+function C.minimize()
+    C.open(false)
+    cfg.mini.on = true
+    C.save()
+end
+function C.scan()
+    if not C.PL.packs_ok then return end
+    local ok, err = pcall(C.K.scan)
+    if not ok then fail('packs', err) end
+end
+
 function C.play(song)
     if not E.play(song) then return false end
     C.save()
+    if song ~= 0 and C.volume() == 0 then
+        if st.open then U.toast('warn', 'The game\'s music is muted', 'Click the speaker at the top to hear it', 5, 'volume-xmark')
+        else say('the game\'s Music Volume is 0: /radio volume 50 to hear it') end
+    end
     return true
 end
 function C.stop()
@@ -305,6 +425,9 @@ local function pad_buttons()
         if cfg.radio.on then C.stop() else C.play(cfg.radio.song) end
     end
     if PAD.pressed('x') then C.step(1) end
+    -- the triggers: the volume
+    local louder = (PAD.repeating('r2') and 5 or 0) - (PAD.repeating('l2') and 5 or 0)
+    if louder ~= 0 and C.volume() then C.set_volume(C.volume() + louder) end
 end
 
 local function draw_legend(dl, x, y, w)
@@ -313,6 +436,7 @@ local function draw_legend(dl, x, y, w)
         items[#items + 1] = { 'l1 r1', 'Pages' }
         items[#items + 1] = { 'y', cfg.radio.on and 'Stop' or 'Play' }
         items[#items + 1] = { 'x', 'Next' }
+        if C.volume() then items[#items + 1] = { 'l2 r2', 'Volume' } end
     end
     items[#items + 1] = { 'rstick', 'Scroll' }
     local lw = PAD.legend(dl, -10000, -10000, items, 0)
@@ -400,6 +524,7 @@ end
 local ticked = 0
 vana.events.on('present', function ()
     local now = clock()
+    pcall(C.PL.frame)
     -- the music: four times a second is plenty
     if now - ticked >= 0.25 then
         local dt = math.min(1, now - ticked)
@@ -420,12 +545,15 @@ vana.events.on('present', function ()
     local dt = math.max(0.001, math.min(0.1, imgui.GetIO().DeltaTime or 0.016))
     st.anim = U.lerp(st.anim, st.open and 1 or 0, math.min(1, dt * (st.open and 9 or 14)))
     if st.anim < 0.02 and not st.open then st.anim = 0 end
-    if not (st.open or st.anim > 0 or #U.anim.toasts > 0) then return end
+    local mini = C.M ~= nil and C.M.visible()
+    if not (st.open or st.anim > 0 or mini or #U.anim.toasts > 0) then return end
     if not U.frame(dt, C.scale_now() / 100, t) then return end
+    if C.M then C.M.prepare() end
     PAD.frame(t, { id = 'vanaradio', capture = function () return st.open end })
     U.anim.pad_shown = PAD.shown()
     G.no_tips = PAD.shown()
     if st.open or st.anim > 0 then draw_main(t, dt) end
+    if mini then C.M.draw(dt) end
     pcall(G.draw_tip, dt)
     local okt, errt = pcall(U.draw_toasts, t)
     if not okt then fail('toasts', errt) end
@@ -486,6 +614,8 @@ local HELP = {
     '/radio mute: no music, until /radio stop',
     '/radio on, off: your choices, or the server\'s own music',
     '/radio zone <name or number>: a song for this zone; /radio zone clear: taken back',
+    '/radio volume <0-100>: the game\'s Music Volume',
+    '/radio mini: the song\'s name on the screen in place of the window',
     '/radio now: what is playing  |  /radio scale <pct or auto>  |  /radio settings',
 }
 
@@ -528,7 +658,19 @@ vana.events.on('command', function (e)
     elseif what == 'now' then
         local song, slot, why = C.now()
         if song == nil then say('nothing known to be playing yet: it will be at the next zone')
-        else say(C.title(song) .. (song ~= 0 and (' (' .. song .. ')') or '') .. ': ' .. E.SLOT_NAME[slot] .. ', ' .. why) end
+        else say(C.full_title(song) .. (song ~= 0 and song < 1024 and (' (' .. song .. ')') or '') .. ': ' .. C.playing_for(slot) .. ', ' .. why) end
+    elseif what == 'mini' or what == 'minimize' then
+        if cfg.mini.on and not st.open then C.open(true) else C.minimize() end
+    elseif what == 'volume' or what == 'vol' then
+        local n = tonumber((rest:gsub('%%', '')))
+        if C.volume() == nil then say('the game\'s Music Volume can\'t be read here')
+        else
+            if n then
+                C.set_volume(n)
+                config:save()
+            end
+            say('the game\'s Music Volume is ' .. tostring(C.volume()))
+        end
     elseif what == 'zone' then
         if E.zone == nil then say('the zone isn\'t known yet: try again after the next one') return true end
         if rest:lower() == 'clear' or rest:lower() == 'none' then
@@ -598,7 +740,13 @@ vana.events.on('load', function ()
     U.apply_theme(cfg.theme)
     PAD.setup('vanaradio', U)
     find_music()
+    local okv, errv = pcall(find_volume)
+    if not okv then fail('volume', errv) end
     if READ.songs == nil then vana.log('the game\'s songs weren\'t found in this FFXiMain.dll: a change waits for the server\'s next packet, what is playing is guessed, and cutscenes\' songs aren\'t seen') end
+    local okp, errp = pcall(C.PL.find)
+    if not okp then fail('player', errp) end
+    C.scan()
+    C.M = require('mini')(C)
     V = require('views')(C)
     C.V = V
     local ok, err = pcall(resume)
@@ -617,6 +765,7 @@ vana.events.on('unload', function ()
         session:save()
         pcall(E.restore)
     end
+    pcall(C.PL.release)
     pcall(PAD.teardown, 'vanaradio')
     pcall(U.release_textures)
 end)

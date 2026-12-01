@@ -11,6 +11,9 @@
 --   env.read()             the game's eight songs ([0..7]), the song playing and its slot; nil when they can't be read
 --   env.busy()             true while what the game has isn't to be judged (between zones, in an event)
 --   env.random(n)          1 to n
+--   env.where()            what is heard: { song (nil while it changes over), playing, at, length (seconds) }; nil, or no
+--                          such function, when it can't be told
+--   env.restart()          starts the song heard from its beginning
 return function (env)
     local E = {}
 
@@ -47,15 +50,31 @@ return function (env)
         return list
     end
 
-    local all_songs = nil
+    -- the game's own songs (a Pivot folder's have numbers of 1024 and up)
+    local all_songs, by_group = nil, {}
     function E.all_songs()
         if all_songs == nil then
             all_songs = {}
-            for id in pairs(env.songs) do all_songs[#all_songs + 1] = id end
+            for id in pairs(env.songs) do
+                if id < 1024 then all_songs[#all_songs + 1] = id end
+            end
             table.sort(all_songs)
         end
         return all_songs
     end
+    -- a group's songs: one of songs.lua's, or a Pivot folder
+    function E.group_songs(group)
+        if by_group[group] == nil then
+            local list = {}
+            for id, song in pairs(env.songs) do
+                if song[2] == group then list[#list + 1] = id end
+            end
+            table.sort(list)
+            by_group[group] = list
+        end
+        return by_group[group]
+    end
+    function E.songs_changed() all_songs, by_group = nil, {} end
 
     function E.kind(zone)
         local z = env.zones[zone or E.zone or -1]
@@ -267,6 +286,7 @@ return function (env)
         end
         r.on, r.song = true, song
         E.elapsed, E.preview = 0, nil
+        E.jumped()
         cfg().enabled = true
         E.apply()
         return true
@@ -291,10 +311,7 @@ return function (env)
             local list = E.favourites()
             if #list > 0 then return list end
         elseif from ~= 'all' then
-            local list = {}
-            for _, id in ipairs(E.all_songs()) do
-                if env.songs[id][2] == from then list[#list + 1] = id end
-            end
+            local list = E.group_songs(from)
             if #list > 0 then return list end
         end
         return E.all_songs()
@@ -324,11 +341,55 @@ return function (env)
         return n > 0 and n or 180
     end
 
-    -- Counts the radio's song while it is heard, and goes on to the next at its end when that's asked for. (The game's
-    -- songs go round for ever: once through is the length in songs.lua.)
-    function E.tick(dt)
+    -- how the song heard has gone: the song, where it was last look, whether it has been heard, since when it's silent
+    local T = {}
+    -- the place in the song was changed: going back isn't the song coming round again
+    -- (nor is the moment's silence its end: the next two seconds say nothing)
+    function E.jumped() T.at, T.jump = nil, env.clock() end
+
+    -- What is heard is followed: the radio goes on to the next song at the end of one (when that's asked for), and a song of
+    -- the player's choosing that doesn't come round by itself (some don't) is started again.
+    local function follow(w)
         local r = cfg().radio or {}
-        if not (r.on and cfg().enabled ~= false and (r.song or 0) ~= 0) or E.preview ~= nil or E.zone == nil then return end
+        if w.song == nil then return end -- changing over
+        if T.song ~= w.song then T = { song = w.song } end
+        local now = env.clock()
+        local ended, stopped = false, false
+        local settled = now - (T.jump or -1e9) > 2
+        if w.playing then
+            if T.at ~= nil and w.at < T.at - 3 then ended = true end
+            if w.length > 2 and w.at >= w.length - 0.35 then ended = true end
+            T.at, T.heard, T.silent = w.at, true, nil
+        elseif T.heard then
+            T.silent = T.silent or now
+            stopped = now - T.silent >= 0.5
+        end
+        if not settled then
+            ended, stopped, T.at, T.silent = false, false, nil, nil
+        end
+        local radio = r.on and cfg().enabled ~= false and (r.song or 0) ~= 0 and E.preview == nil and w.song == r.song
+        if radio and w.playing then E.elapsed = w.at end
+        if radio and (ended or stopped) and (r.mode == 'next' or r.mode == 'shuffle') then
+            E.next(1)
+            if r.song ~= w.song then return end
+        end
+        if stopped and w.song ~= 0 and not env.busy('event') then
+            local _, _, slot = env.read()
+            local song, why = nil, nil
+            if slot ~= nil and slot <= 7 then song, why = E.want(slot) end
+            T.heard, T.silent, T.at = nil, nil, nil -- (once, until it has been heard again)
+            if song == w.song and (why == 'radio' or why == 'choice' or why == 'preview') then env.restart() end
+        end
+    end
+
+    -- Without that, the radio's song is counted while it is the one playing. (The game's songs go round for ever: once
+    -- through is the length in songs.lua.)
+    function E.tick(dt)
+        if E.zone == nil then return end
+        local w = env.where and env.where() or nil
+        if w ~= nil then return follow(w) end
+        local r = cfg().radio or {}
+        if not (r.on and cfg().enabled ~= false and (r.song or 0) ~= 0) or E.preview ~= nil then return end
         local _, playing = env.read()
         if playing ~= nil and playing ~= r.song then return end
         E.elapsed = E.elapsed + dt

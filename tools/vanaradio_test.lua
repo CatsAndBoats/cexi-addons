@@ -285,5 +285,120 @@ w.zoning = false
 w.run(5)
 check('logged out: nothing sent', w.sends, 0)
 
+-- what is heard can be followed: the place in the song, its end, a song that stops by itself
+do
+    local real = make
+    local function followed(choices)
+        local w = nil
+        local heard = { song = nil, playing = true, at = 0, length = 100 }
+        local restarts = 0
+        make = function (env)
+            env.where = function () return heard end
+            env.restart = function () restarts = restarts + 1 heard.at, heard.playing = 0, true end
+            return real(env)
+        end
+        w = world(choices)
+        make = real
+        function w.restarts() return restarts end
+        w.heard = heard
+        return w
+    end
+    w = followed()
+    w.zone(SANDY, 107)
+    w.E.play(101)
+    w.run(1)
+    w.heard.song, w.heard.at = 101, 12
+    w.run(1)
+    check('the radio is where the song is', w.E.elapsed, 12)
+    w.run(3)
+    w.heard.at = 50
+    w.run(1)
+    w.cfg.radio.mode = 'next'
+    w.heard.at = 99.8
+    w.run(0.5)
+    check('the next at the end', w.cfg.radio.song, 102)
+    w.heard.song, w.heard.at = nil, 0
+    w.run(2)
+    check('not while it changes over', w.cfg.radio.song, 102)
+    w.heard.song, w.heard.at = 102, 60
+    w.run(1)
+    w.heard.at = 1
+    w.run(0.5)
+    check('the next when it comes round', w.cfg.radio.song, 103)
+    w.heard.song, w.heard.at = 103, 80
+    w.run(3)
+    w.E.jumped()
+    w.run(0.5)
+    w.heard.at = 5
+    w.run(3)
+    check('moved back by the player: not its end', w.cfg.radio.song, 103)
+    w.heard.at = 60
+    w.run(1)
+    w.E.jumped()
+    w.heard.playing = false
+    w.run(1.5)
+    w.heard.playing = true
+    w.run(2)
+    check('a silence as it is moved: not its end', w.cfg.radio.song, 103)
+    w.heard.playing = false
+    w.run(3)
+    check('the next when it stops', w.cfg.radio.song, 104)
+    w = followed({ swaps = { town = 152 } })
+    w.zone(SANDY, 107)
+    w.heard.song, w.heard.at = 152, 50
+    w.run(1)
+    w.heard.playing = false
+    w.run(3)
+    check('a choice that stops is started again', w.restarts(), 1)
+    w.heard.playing = false
+    w.run(10)
+    check('not again until it has been heard', w.restarts() <= 2, true)
+    w = followed()
+    w.zone(SANDY, 107)
+    w.heard.song = 107
+    w.run(1)
+    w.heard.playing = false
+    w.run(5)
+    check('the server\'s own is left', w.restarts(), 0)
+end
+
+-- a Pivot folder's songs: a group of their own, out of "all", and choices that outlive the folder
+do
+    songs[1 * 1024 + 109] = { 'music109 - Ronfaure', 'pivot:pack', 200, dir = 'x' }
+    songs[1 * 1024 + 300] = { 'music300', 'pivot:pack', 100, dir = 'x' }
+    w = world({ swaps = { town = 1133 }, favs = { [1133] = true } })
+    check('not among the game\'s own', #w.E.all_songs(), 220)
+    check('its group', #w.E.group_songs('pivot:pack'), 2)
+    w.zone(SANDY, 107)
+    check('as a swap', w.game[0], 1133)
+    check('as a favourite', w.E.favourites()[1], 1133)
+    w.cfg.radio.from = 'pivot:pack'
+    w.E.play(1133)
+    w.E.next(1)
+    check('next in the folder', w.cfg.radio.song, 1324)
+    w.E.next(1)
+    check('and round', w.cfg.radio.song, 1133)
+    w.run(3)
+    check('in the game', w.game[3], 1133)
+    songs[1133], songs[1324] = nil, nil
+    w.E.songs_changed()
+    w.run(3)
+    check('the folder gone: the server\'s', w.game[0], 107)
+    check('no such group: all of them', #w.E.playlist(), 220)
+end
+
+-- a song file's length
+do
+    local C = { SONGS = {}, E = {}, U = { clock = os.clock } }
+    vana = { settings = { register = function () return { data = { ids = {} } } end } }
+    local K = dofile(dir .. 'packs.lua')(C)
+    local function le(n) local s = '' for _ = 1, 4 do s = s .. string.char(n % 256) n = math.floor(n / 256) end return s end
+    local head = 'BGMStream\0\0\0' .. le(0) .. le(0) .. le(100) .. le(441000) .. le(1) .. le(44100 + 123) .. le(4294967296 - 123) .. le(0x30) .. '\127\16\2\16'
+    check('a song\'s length', K.length(head, 0), 160)
+    check('its rate in two large halves', K.length(head:sub(1, 32) .. le(4294967296 - 974892112) .. le(974936212) .. head:sub(41), 0), 160)
+    check('a .wav inside', K.length('RIFF' .. le(0) .. 'WAVEfmt ' .. le(16) .. '\1\0\2\0' .. le(44100) .. le(176400) .. le(0) .. le(0), 1764044), 10)
+    check('not a song', K.length(('x'):rep(48), 100), nil)
+end
+
 print(('%d checks, %d failed'):format(ran, failed))
 os.exit(failed == 0 and 0 or 1)

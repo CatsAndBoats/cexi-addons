@@ -15,9 +15,17 @@ The game's music as you like it, in a window opened with `/radio`.
   the radio.
 - **The server's special songs come through.** A battlefield's or an event's song is heard in place of your swaps until
   it ends (a switch in the settings). Cutscenes keep their own music.
+- **Pivot folders.** Each folder in Pivot's root with music in it (`sound*\win\music\data\musicNNN.bgw`) is a group of its
+  own, `Pivot: <folder>`, listed by file. They're played from where they are, switched on in Pivot or not, so the game's own
+  song of the same number is still there to choose. They can be used for swaps and zones as any other.
+- **Moving through a song.** The bar under the song's name has its time and length, and can be dragged.
+- **Mini player.** Minimize, and only the song's name is left on the screen, with a small radio before it. A click opens the
+  window again; Shift and a drag move it. Its icon, timer, shadow, alignment, font, size and colour are in the settings.
 - **Mouse, keys and controller**, the family's themes, sizes and opacity, kept per character.
+- **Volume.** The slider at the top is the game's own Music Volume (Config > Gameplay), and the speaker mutes it. At 0 the
+  window says so, as nothing would be heard. On a controller, the triggers.
 
-Only you hear it, and nothing is sent to the server. How loud it is, is the game's own Music Volume.
+Only you hear it, and nothing is sent to the server.
 
 ## Commands
 
@@ -34,6 +42,8 @@ Only you hear it, and nothing is sent to the server. How loud it is, is the game
 | `/radio on`, `/radio off` | Your choices, or the server's own music everywhere |
 | `/radio zone <name or number>` | A song for the zone you are in; `/radio zone clear` takes it back |
 | `/radio now` | What is playing, and why |
+| `/radio volume <0-100>` | The game's Music Volume |
+| `/radio mini` | The mini player in place of the window, and back |
 | `/radio scale <pct\|auto>` | The window's size, 60 to 250 |
 | `/radio settings` | The settings |
 
@@ -55,18 +65,32 @@ A choice made in between is written where the game's own `0x05F` handler writes 
 the song playing with that every frame and changes over by itself. Where that code isn't found (another FFXiMain.dll), a
 `0x05F` is handed to the game instead, which waits for the server's next packet: up to a minute in a quiet place.
 
+The volume is the game's option 10, read and set with the two calls its Config menu uses, and kept by the game.
+
 A cutscene sets songs with no packet. Those are seen by reading the eight back: left alone during it, then taken as the
 server's word.
 
-Two limits: the game doesn't say when a song ends, so *the next* and *any other* go by its length; and a song set while
-the game is between zones is heard once you are in.
+The place in a song is the game's own (its music object: the position, the file's blocks and rate). Moving stops the song and
+starts it again with the game's own calls, from the share of it the game keeps for that. A song that doesn't come round by
+itself, of your choosing, is started again the same way.
+
+A Pivot folder's song has a number of its own: the file's and 1024 for each folder before it. The game tells two songs apart
+by the whole number and names the file by its low ten bits, so while it changes over to one, and only then, the first of the
+folders it looks in is the pack's. Nothing is copied and Pivot's settings aren't touched. A `.bgw` with a `.wav` inside plays
+too, as it does in the game.
+
+Where one of those isn't found (another FFXiMain.dll), that part isn't offered: no Pivot groups, or a bar that doesn't move.
+A song set while the game is between zones is heard once you are in.
 
 ## Files
 
 | | |
 |---|---|
 | `engine.lua` | The rules, with no game in them: `luajit tools/vanaradio_test.lua` runs them alone |
+| `player.lua`, `packs.lua` | The place in a song and the Pivot folders' songs |
+| `mini.lua` | The mini player |
 | `songs.lua`, `zones.lua` | Titles, lengths, and the server's own songs by zone: `tools/make_vanaradio_data.py` |
 | `ui.lua`, `pad.lua` | The family's drawing kit and controller: `tools/make_ui.py` |
 | `settings\addons\vanaradio\<Character>\settings.json` | Everything chosen |
+| `settings\addons\vanaradio\packs.json` | Each Pivot folder's number, so a choice of its song stays that song |
 | `settings\addons\vanaradio\session.json` | The server's songs as the addon was unloaded, for a reload in the middle of a zone |
