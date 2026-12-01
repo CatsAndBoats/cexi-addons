@@ -1,0 +1,622 @@
+--[[
+vanaradio (VanaRadio): the game's music as you like it. Play any of its songs, swap the ones it plays (in towns, in the
+field, in dungeons, in battle, in your Mog House, mounted, fishing, defeated), and give music to the zones that have none.
+
+In game (/vanaradio works as well as /radio):
+  /radio                        the window on or off
+  /radio play <name or number>  plays a song wherever you go, until it is stopped
+  /radio stop                   back to the music of the place (and of your swaps)
+  /radio next | prev            the next song, the one before
+  /radio shuffle | repeat | order   what comes after a song
+  /radio mute                   no music at all, until /radio stop
+  /radio on | off               VanaRadio's choices, or the server's own music everywhere
+  /radio zone <name or number>  a song for the zone you are in; /radio zone clear takes it back
+  /radio now                    what is playing, and why
+  /radio scale <pct|auto>       the window's size, 60 to 250
+  /radio settings               the settings
+  /radio help                   this list
+
+How: the server names a zone's songs as you enter it (packet 0x00A) and changes them now and then (0x05F); VanaRadio puts
+your choices in as those packets reach the game, and sets the game's song itself, where the 0x05F's own handler does, when you
+change one in between. Nothing is sent to the server, and only you hear it. engine.lua has the rules; songs.lua and zones.lua are written by
+tools/make_vanaradio_data.py.
+
+Settings: settings\addons\vanaradio\<Character>\settings.json.
+--]]
+
+addon.name    = 'vanaradio'
+addon.author  = 'vekien'
+addon.version = '1.0.0'
+addon.desc    = 'VanaRadio: play any of the game\'s songs, swap its music, and give music to silent zones.'
+
+local imgui = vana.imgui
+if imgui == nil then
+    print('vanaradio needs a newer VanaCore.Core.dll (vana.imgui)')
+    return
+end
+
+local U = require('ui') -- the family's drawing kit (tools/make_ui.py)
+local P, F, T = U.P, U.fonts(), U.sizes()
+local S = U.S
+local G = require('gfx')
+local PAD = require('pad')
+local SONGS, ZONES = require('songs'), require('zones')
+
+-- A choice is a song's number, 0 for silence, or 'mix' (one of the favourites at each zone-in); none is the server's.
+-- (radio.mode: 'repeat', 'next' or 'shuffle'; radio.from: 'all', 'favs' or a group of songs.lua's)
+local DEFAULTS = {
+    scale = 0, opacity = 100, w = 960, h = 720, theme = 'bard', page = 'songs', group = 'all', filter = 'all',
+    enabled = true, -- VanaRadio's choices at all
+    respect = true, -- the server's special songs (a battle's, an event's) win over the swaps
+    radio = { on = false, song = 109, mode = 'repeat', from = 'all', battle = true, elsewhere = true },
+    swaps = {},  -- town, field, dungeon, other, solo, party, mount, chocobo, dead, mog, fishing -> choice
+    silent = {}, -- town, field, dungeon, other -> choice, where the server has no music
+    zones = {},  -- zone -> { music, night, battle }
+    favs = {},   -- song -> true
+}
+local config = vana.settings.register({ scope = 'character', defaults = DEFAULTS, changed = function () if VANARADIO then VANARADIO.changed() end end })
+-- the server's songs as they were when the addon was last unloaded, for a reload in the middle of a zone
+local session = vana.settings.register({ name = 'session', defaults = { at = 0, zone = 0, base = {}, server = {} } })
+
+local C = {
+    U = U, G = G, PAD = PAD, SONGS = SONGS, ZONES = ZONES,
+    cfg = config.data,
+    st = { open = false, anim = 0, query = { songs = { '' }, zones = { '' }, pick = { '' } }, pick = nil, zone = nil },
+    zone_names = {}, rev = 0, alpha = 1,
+}
+local cfg, st = C.cfg, C.st
+VANARADIO = C -- (this addon's own Lua state: for a test's eyes, through VanaCore's MCP)
+
+local function clock() return vana.time.clock() end
+local function say(text) vana.chat.write('[VanaRadio] ' .. text, 106) end
+local function fail(where, err) vana.log('vanaradio ' .. where .. ': ' .. tostring(err)) end
+C.say, C.fail = say, fail
+
+-------------------------------------------------------------------------------
+-- The game's own music: its eight songs, the one playing and its slot
+-------------------------------------------------------------------------------
+
+-- The game's handler of the music packet: word [packet+4] is the slot (under 8), word [packet+6] the song; the song playing
+-- is set to none (so the game looks again this frame), then songs[slot] = song. One byte past the two of the song playing is
+-- the slot it plays for.
+local READ = { pattern = '8B 4C 24 0C 66 8B 41 04 66 3D 08 00 73 1A 66 8B 49 06 25 FF FF 00 00 66 C7 05 ?? ?? ?? ?? FF FF 66 89 0C 45 ?? ?? ?? ?? B0 01 C3' }
+local function find_music()
+    local ok, at = pcall(vana.memory.find, 'FFXiMain.dll', 0, READ.pattern)
+    if not ok or at == nil or at == 0 then return end
+    local playing, songs = vana.memory.read_uint32(at + 26), vana.memory.read_uint32(at + 36)
+    -- (written to, so they must be FFXiMain's own)
+    local base, size = vana.memory.module('FFXiMain.dll')
+    local function inside(address) return base ~= nil and address >= base and address + 16 <= base + size end
+    if inside(playing) and inside(songs) then READ.playing, READ.songs = playing, songs end
+end
+local has = {}
+local function read_music()
+    if READ.songs == nil then return nil end
+    for slot = 0, 7 do has[slot] = vana.memory.read_uint16(READ.songs + slot * 2) end
+    local song = vana.memory.read_uint16(READ.playing)
+    if song == 0xFFFF then song = nil end
+    return has, song, vana.memory.read_uint8(READ.playing + 3)
+end
+C.read_music = read_music
+
+local function u16(n) return string.char(n % 256, math.floor(n / 256) % 256) end
+local function word(data, at) return data:byte(at + 1) + data:byte(at + 2) * 256 end -- at: from 0
+
+local function in_world()
+    local ok, id, zone, _, _, _, _, status = pcall(vana.game.self)
+    if not ok or id == nil then return false end
+    return true, zone, status
+end
+
+local EVENT_STATUS = 4
+local E = require('engine')({
+    songs = SONGS, zones = ZONES,
+    cfg = function () return config.data end,
+    clock = clock,
+    -- Set in the game at once: it compares the song playing with its slot's every frame and changes over by itself. (A packet
+    -- of ours would go in with the server's next, which in a quiet place is a minute away: only where the songs weren't found.)
+    send = function (slot, song)
+        if READ.songs ~= nil then vana.memory.write_uint16(READ.songs + slot * 2, song)
+        else vana.packets.inject(true, 0x05F, '\0\0\0\0' .. u16(slot) .. u16(song)) end
+    end,
+    read = read_music,
+    busy = function (what)
+        local here, _, status = in_world()
+        if not here or vana.game.zoning() then return true end
+        return what == 'event' and status == EVENT_STATUS
+    end,
+    random = function (n) return math.random(n) end,
+})
+C.E = E
+
+function C.save() C.rev = C.rev + 1 config:save() end
+-- another character's choices came in
+function C.changed()
+    U.apply_theme(cfg.theme)
+    C.rev = C.rev + 1
+    E.apply()
+end
+-- a choice was made: kept, and heard
+function C.keep()
+    C.save()
+    E.apply()
+end
+
+-------------------------------------------------------------------------------
+-- Names
+-------------------------------------------------------------------------------
+
+C.GROUPS = {
+    { id = 'original', name = 'The original game' }, { id = 'zilart', name = 'Rise of the Zilart' },
+    { id = 'promathia', name = 'Chains of Promathia' }, { id = 'urhgan', name = 'Treasures of Aht Urhgan' },
+    { id = 'goddess', name = 'Wings of the Goddess' }, { id = 'addons', name = 'Add-on scenarios' },
+    { id = 'adoulin', name = 'Seekers of Adoulin' }, { id = 'later', name = 'Later years' },
+}
+C.KINDS = { { 'town', 'Towns', 'city' }, { 'field', 'Fields', 'field' }, { 'dungeon', 'Dungeons', 'dungeon' }, { 'other', 'Everywhere else', 'globe' } }
+
+function C.title(song)
+    if song == 0 then return 'Silence' end
+    local s = SONGS[song or -1]
+    return s and s[1] or ('Song ' .. tostring(song))
+end
+function C.choice_name(choice)
+    if choice == nil then return nil end
+    if choice == E.MIX then return 'Surprise me' end
+    return C.title(choice)
+end
+
+function C.zone_name(id)
+    if id == nil then return '' end
+    local n = C.zone_names[id]
+    if n then return n end
+    -- the game's own name first (it has the apostrophes: "Chateau d'Oraguille"), then the table's
+    local ok, s = pcall(vana.ashita.string, 'zones.names', id)
+    n = ok and type(s) == 'string' and s ~= '' and vana.encoding.from_shift_jis(s) or nil
+    if n == nil or n == '' then n = ZONES[id] and ZONES[id][2] end
+    n = (n ~= nil and n ~= '') and n or ('Zone ' .. id)
+    C.zone_names[id] = n
+    return n
+end
+
+-- a song by what a player types: its number, its title, or the start or a part of it
+function C.find_song(text)
+    text = tostring(text or ''):lower():gsub('^%s+', ''):gsub('%s+$', '')
+    if text == '' then return nil end
+    local id = tonumber(text)
+    if id and SONGS[id] then return id end
+    local starts, part = nil, nil
+    for _, n in ipairs(E.all_songs()) do
+        local title = SONGS[n][1]:lower()
+        if title == text then return n end
+        if starts == nil and title:sub(1, #text) == text then starts = n end
+        if part == nil and title:find(text, 1, true) then part = n end
+    end
+    return starts or part
+end
+
+-- what is playing, its slot and why; nil while it isn't known
+local WHY = { preview = 'a preview', radio = 'the radio', special = 'the server\'s, for now', choice = 'your choice', server = 'the server\'s' }
+function C.now()
+    local _, song, slot = read_music()
+    if E.zone == nil then return nil end
+    if song == nil or slot == nil or slot > 7 then
+        local r = cfg.radio
+        if r.on and cfg.enabled then return r.song, 0, WHY.radio end
+        return nil
+    end
+    local want, why = E.want(slot)
+    -- (what plays isn't what was asked for: a cutscene's, or the change is on its way)
+    return song, slot, want == song and WHY[why] or 'the game\'s'
+end
+
+-------------------------------------------------------------------------------
+-- What the window does
+-------------------------------------------------------------------------------
+
+function C.open(on)
+    if on == nil then on = not st.open end
+    if on == st.open then return end
+    st.open = on
+    if on then
+        st.focus_frames = 2
+    else
+        C.close_picker()
+        config:save()
+    end
+end
+
+function C.play(song)
+    if not E.play(song) then return false end
+    C.save()
+    return true
+end
+function C.stop()
+    E.stop()
+    C.save()
+end
+function C.step(by)
+    E.next(by)
+    C.save()
+end
+function C.set_mode(mode)
+    cfg.radio.mode = mode
+    C.save()
+end
+function C.favourite(song)
+    cfg.favs[song] = not cfg.favs[song] or nil
+    C.save()
+end
+function C.enable(on)
+    cfg.enabled = on
+    C.keep()
+end
+
+-- Asks for a song: `on_pick(choice)` with a number, 0, E.MIX, or nil for the server's
+function C.pick(title, choice, on_pick, opts)
+    st.pick = { title = title, choice = choice, on_pick = on_pick, opts = opts or {} }
+    st.query.pick[1] = ''
+end
+function C.close_picker(choice, chosen)
+    local p = st.pick
+    st.pick = nil
+    if E.preview ~= nil then E.set_preview(nil) end
+    if p and chosen then
+        p.on_pick(choice)
+        C.keep()
+    end
+end
+
+function C.zone_choice(zone, field, choice)
+    local z = cfg.zones[zone] or {}
+    z[field] = choice
+    cfg.zones[zone] = next(z) ~= nil and z or nil
+end
+
+-------------------------------------------------------------------------------
+-- The window
+-------------------------------------------------------------------------------
+
+local W = { min_w = 820, min_h = 560 }
+local V = nil
+local PAGES = { { 'songs', 'Songs' }, { 'swaps', 'Swaps' }, { 'zones', 'Zones' }, { 'settings', 'Settings' } }
+C.PAGES = PAGES
+
+local function auto_scale()
+    local _, sh = vana.ui.screen()
+    return math.max(60, math.min(250, math.floor((sh or 1080) / 1080 * 100 / 5 + 0.5) * 5))
+end
+function C.scale_now() return (cfg.scale and cfg.scale > 0) and cfg.scale or auto_scale() end
+
+local function back()
+    if st.pick then C.close_picker()
+    else C.open(false) end
+end
+
+local function pad_buttons()
+    if PAD.pressed('cancel') then back() return end
+    if st.pick then return end
+    local turn = (PAD.pressed('r1') and 1 or 0) - (PAD.pressed('l1') and 1 or 0)
+    if turn ~= 0 then
+        local i = 1
+        for n, page in ipairs(PAGES) do if page[1] == cfg.page then i = n end end
+        cfg.page = PAGES[(i - 1 + turn) % #PAGES + 1][1]
+    end
+    if PAD.pressed('y') then
+        if cfg.radio.on then C.stop() else C.play(cfg.radio.song) end
+    end
+    if PAD.pressed('x') then C.step(1) end
+end
+
+local function draw_legend(dl, x, y, w)
+    local items = { { 'confirm', 'Select' }, { 'cancel', st.pick and 'Back' or 'Close' } }
+    if not st.pick then
+        items[#items + 1] = { 'l1 r1', 'Pages' }
+        items[#items + 1] = { 'y', cfg.radio.on and 'Stop' or 'Play' }
+        items[#items + 1] = { 'x', 'Next' }
+    end
+    items[#items + 1] = { 'rstick', 'Scroll' }
+    local lw = PAD.legend(dl, -10000, -10000, items, 0)
+    PAD.legend(dl, x + (w - lw) / 2, y + S(14), items, 1)
+end
+
+local function draw_main(t, dt)
+    local sw, sh = vana.ui.screen()
+    local legend_h = (PAD.shown() and st.pad_focused) and S(28) or 0
+    cfg.w = math.max(W.min_w, math.min(cfg.w, sw / U.scale() - 8))
+    cfg.h = math.max(W.min_h, math.min(cfg.h, sh / U.scale() - 8 - legend_h / U.scale()))
+    local w, h = math.floor(S(cfg.w)), math.floor(S(cfg.h) + legend_h)
+    imgui.SetNextWindowSize({ w, h }, U.ALWAYS)
+    imgui.SetNextWindowPos({ math.floor((sw - w) / 2), math.floor((sh - h) / 2) }, U.FIRST_USE_EVER)
+    if st.focus_frames and st.focus_frames > 0 then
+        imgui.SetNextWindowFocus()
+        st.focus_frames = st.focus_frames - 1
+    end
+    local fade = U.ease(st.anim)
+    C.alpha = fade * math.max(0.4, math.min(1, (cfg.opacity or 100) / 100))
+    U.set_window_alpha(C.alpha)
+    U.push_theme()
+    if imgui.Begin('##vanaradio', nil, U.WINDOW_FLAGS) then
+        -- drawn under pcall so an error can't skip End and the theme's pop
+        local drew, err = pcall(function ()
+            local dl = imgui.GetWindowDrawList()
+            local x, y = imgui.GetWindowPos()
+            local kx, ky = math.max(0, math.min(x, sw - w)), math.max(0, math.min(y, sh - h))
+            if (kx ~= x or ky ~= y) and not imgui.IsMouseDown(0) then imgui.SetWindowPos({ kx, ky }) end
+            y = y + (1 - fade) * S(14)
+            local mg = S(40)
+            dl:PushClipRect({ x - mg, y - mg }, { x + w + mg, y + h + mg }, false)
+            U.shadow(dl, x, y, w, h, S(16), fade)
+            dl:PopClipRect()
+            U.panel(dl, x, y, w, h, P.bg, 1, S(16), P.line)
+            st.pad_focused = imgui.IsWindowFocused(3)
+            C.pad_on = PAD.capturing() and st.pad_focused
+            if C.pad_on then
+                pad_buttons()
+                PAD.claim()
+            end
+            if PAD.shown() and st.pad_focused and imgui.SetNavCursorVisible then imgui.SetNavCursorVisible(true) end
+            -- the header's buttons are the mouse's: the controller has buttons of its own for them
+            local no_nav = C.pad_on and imgui.PushItemFlag ~= nil
+            if no_nav then imgui.PushItemFlag(2, true) end
+            local hy = V.header(dl, x, y, w, t)
+            hy = hy + V.now_bar(dl, x + S(16), y + hy, w - S(32), t)
+            if no_nav then imgui.PopItemFlag() end
+            local bx, by = x + S(16), y + hy + S(12)
+            local bw, bh = w - S(32), y + h - (y + hy + S(12)) - S(18) - legend_h
+            if legend_h > 0 then draw_legend(dl, x, y + h - legend_h - S(4), w) end
+            V.body(dl, bx, by, bw, bh, t, dt)
+            -- the corner that sizes the window
+            local gs = S(18)
+            imgui.SetCursorScreenPos({ x + w - gs, y + h - gs })
+            imgui.InvisibleButton('##vr_grip', { gs, gs })
+            local hot = imgui.IsItemHovered() or imgui.IsItemActive()
+            if hot then imgui.SetMouseCursor(6) end
+            if imgui.IsItemActive() then
+                local px, py = imgui.GetMousePos()
+                cfg.w = math.max(W.min_w, (px - x + S(4)) / U.scale())
+                cfg.h = math.max(W.min_h, (py - y + S(4) - legend_h) / U.scale())
+            end
+            for i = 1, 3 do
+                local o = S(4) * i
+                dl:AddLine({ x + w - S(5), y + h - S(5) - o }, { x + w - S(5) - o, y + h - S(5) }, U.u32(hot and P.accent or P.dim, hot and 0.9 or 0.5), 1)
+            end
+            if imgui.IsItemDeactivated() then config:save() end
+            if imgui.IsWindowFocused(3) and imgui.IsKeyPressed(U.KEY_ESCAPE) and not G.typing() then back() end
+        end)
+        if not drew then
+            fail('window', err)
+            st.errors = (st.errors or 0) + 1
+            if st.errors > 30 then
+                st.open = false
+                say('the window had a problem and was closed; see logs\\vanacore.log')
+            end
+        end
+    end
+    imgui.End()
+    U.pop_theme()
+    U.set_window_alpha(1)
+end
+
+local ticked = 0
+vana.events.on('present', function ()
+    local now = clock()
+    -- the music: four times a second is plenty
+    if now - ticked >= 0.25 then
+        local dt = math.min(1, now - ticked)
+        ticked = now
+        local ok, err = pcall(function ()
+            E.observe()
+            E.apply()
+            local was = cfg.radio.song
+            E.tick(dt)
+            if cfg.radio.song ~= was then C.rev = C.rev + 1 end
+        end)
+        if not ok and not st.engine_failed then
+            st.engine_failed = true
+            fail('engine', err)
+        end
+    end
+    local t = imgui.GetTime()
+    local dt = math.max(0.001, math.min(0.1, imgui.GetIO().DeltaTime or 0.016))
+    st.anim = U.lerp(st.anim, st.open and 1 or 0, math.min(1, dt * (st.open and 9 or 14)))
+    if st.anim < 0.02 and not st.open then st.anim = 0 end
+    if not (st.open or st.anim > 0 or #U.anim.toasts > 0) then return end
+    if not U.frame(dt, C.scale_now() / 100, t) then return end
+    PAD.frame(t, { id = 'vanaradio', capture = function () return st.open end })
+    U.anim.pad_shown = PAD.shown()
+    G.no_tips = PAD.shown()
+    if st.open or st.anim > 0 then draw_main(t, dt) end
+    pcall(G.draw_tip, dt)
+    local okt, errt = pcall(U.draw_toasts, t)
+    if not okt then fail('toasts', errt) end
+end)
+
+-------------------------------------------------------------------------------
+-- Packets
+-------------------------------------------------------------------------------
+
+-- 0x00A, the zone-in: the zone (dword) at 0x30, five songs (words) at 0x56. 0x05F: the slot (word) at 4, the song at 6.
+-- (what another addon has made of it is what is read: a song it took out stays out)
+local SONGS_AT = 0x56
+local function zone_in(data)
+    local five = {}
+    for i = 1, 5 do five[i] = word(data, SONGS_AT + (i - 1) * 2) end
+    return word(data, 0x30), five
+end
+
+vana.events.on('packet_in', function (e)
+    if e.id ~= 0x00A and e.id ~= 0x05F then return end
+    if e.injected or e.blocked then return end
+    local ok, err = pcall(function ()
+        local data = e.data_modified or e.data
+        if e.id == 0x00A then
+            if #data < 0x60 then return end
+            local zone, five = zone_in(data)
+            local out = E.zone_in(zone, five)
+            local bytes, changed = {}, false
+            for i = 1, 5 do
+                bytes[i] = u16(out[i])
+                if out[i] ~= five[i] then changed = true end
+            end
+            if changed then e.data_modified = data:sub(1, SONGS_AT) .. table.concat(bytes) .. data:sub(SONGS_AT + 11) end
+            C.rev = C.rev + 1
+        else
+            if #data < 8 then return end
+            local slot, song = word(data, 4), word(data, 6)
+            local want = E.music(slot, song)
+            if want ~= song then e.data_modified = data:sub(1, 6) .. u16(want) .. data:sub(9) end
+        end
+    end)
+    if not ok then fail('packet', err) end
+end)
+
+vana.events.on('logout', function ()
+    E.forget()
+    st.open, st.pick = false, nil
+end)
+
+-------------------------------------------------------------------------------
+-- Commands
+-------------------------------------------------------------------------------
+
+local HELP = {
+    '/radio: the window on or off (/vanaradio is the same)',
+    '/radio play <name or number>: a song wherever you go; /radio stop: back to the place\'s own',
+    '/radio next, prev, shuffle, repeat, order: what comes after',
+    '/radio mute: no music, until /radio stop',
+    '/radio on, off: your choices, or the server\'s own music',
+    '/radio zone <name or number>: a song for this zone; /radio zone clear: taken back',
+    '/radio now: what is playing  |  /radio scale <pct or auto>  |  /radio settings',
+}
+
+vana.events.on('command', function (e)
+    local args = {}
+    for part in e.command:gmatch('%S+') do args[#args + 1] = part end
+    local cmd = (args[1] or ''):lower()
+    if cmd ~= '/radio' and cmd ~= '/vanaradio' then return end
+    local what = (args[2] or 'toggle'):lower()
+    local rest = e.command:match('^%S+%s+%S+%s+(.-)%s*$') or ''
+    if what == 'help' then
+        for _, line in ipairs(HELP) do vana.chat.write(line, 106) end
+        return true
+    end
+    if not in_world() then
+        say('log a character in first')
+        return true
+    end
+    if what == 'toggle' then C.open()
+    elseif what == 'open' or what == 'show' then C.open(true)
+    elseif what == 'close' or what == 'hide' then C.open(false)
+    elseif what == 'play' then
+        local song = rest == '' and cfg.radio.song or C.find_song(rest)
+        if song == nil then say('no song matches "' .. rest .. '"') return true end
+        C.play(song)
+        say('playing ' .. C.title(song))
+    elseif what == 'stop' then
+        C.stop()
+        say('stopped: back to the music of the place')
+    elseif what == 'mute' or what == 'silence' then
+        C.play(0)
+        say('no music until /radio stop')
+    elseif what == 'next' or what == 'skip' then C.step(1) say('playing ' .. C.title(cfg.radio.song))
+    elseif what == 'prev' or what == 'previous' or what == 'back' then C.step(-1) say('playing ' .. C.title(cfg.radio.song))
+    elseif what == 'shuffle' then C.set_mode('shuffle') say('after a song: any other')
+    elseif what == 'repeat' then C.set_mode('repeat') say('after a song: the same again')
+    elseif what == 'order' then C.set_mode('next') say('after a song: the next on the list')
+    elseif what == 'on' then C.enable(true) say('on')
+    elseif what == 'off' then C.enable(false) say('off: the server\'s own music')
+    elseif what == 'now' then
+        local song, slot, why = C.now()
+        if song == nil then say('nothing known to be playing yet: it will be at the next zone')
+        else say(C.title(song) .. (song ~= 0 and (' (' .. song .. ')') or '') .. ': ' .. E.SLOT_NAME[slot] .. ', ' .. why) end
+    elseif what == 'zone' then
+        if E.zone == nil then say('the zone isn\'t known yet: try again after the next one') return true end
+        if rest:lower() == 'clear' or rest:lower() == 'none' then
+            C.zone_choice(E.zone, 'music', nil)
+            C.zone_choice(E.zone, 'night', nil)
+            C.keep()
+            say(C.zone_name(E.zone) .. ': the server\'s own music')
+            return true
+        end
+        local song = C.find_song(rest)
+        if song == nil then say(rest == '' and '/radio zone <song name or number>, or clear' or ('no song matches "' .. rest .. '"')) return true end
+        C.zone_choice(E.zone, 'music', song)
+        C.zone_choice(E.zone, 'night', nil)
+        C.keep()
+        say(C.zone_name(E.zone) .. ': ' .. C.title(song))
+    elseif what == 'settings' or what == 'config' then
+        C.open(true)
+        cfg.page = 'settings'
+    elseif what == 'scale' or what == 'size' then
+        local n = tonumber((rest:gsub('%%', '')))
+        if rest:lower() == 'auto' then cfg.scale = 0
+        elseif n then cfg.scale = math.max(60, math.min(250, math.floor(n + 0.5)))
+        else say('the size is ' .. C.scale_now() .. '%' .. (cfg.scale == 0 and ' (fits the screen)' or '')) return true end
+        config:save()
+    elseif what == 'pad' then
+        -- a controller's buttons, for a test without one: /radio pad down a
+        local names, frames = {}, nil
+        for i = 3, #args do
+            if tonumber(args[i]) then frames = tonumber(args[i]) else names[args[i]:lower()] = true end
+        end
+        if next(names) == nil then say(PAD.describe()) else PAD.inject(names, frames) end
+    else
+        for _, line in ipairs(HELP) do vana.chat.write(line, 106) end
+    end
+    return true
+end)
+
+-------------------------------------------------------------------------------
+-- Loading and unloading
+-------------------------------------------------------------------------------
+
+-- Loaded in the middle of a zone: the zone's songs are the last zone-in's. Those were changed on their way if an earlier run
+-- of the addon was there, which left the server's own in its session file.
+local function resume()
+    if not in_world() then return end
+    local data, at = vana.packets.last(true, 0x00A)
+    if data == nil or #data < 0x60 then return end
+    local zone, five = zone_in(data)
+    local base, server = {}, {}
+    for i = 1, 5 do base[i - 1] = five[i] end
+    local s = session.data
+    if math.abs((s.at or 0) - at) < 0.01 and s.zone == zone then
+        for slot = 0, 7 do base[slot], server[slot] = s.base[slot + 1], s.server[slot + 1] end
+    end
+    E.resume(zone, base, server, read_music())
+end
+
+-- (a login whose zone-in came before the last character's logout was seen)
+vana.events.on('login', function ()
+    if E.zone ~= nil then return end
+    local ok, err = pcall(resume)
+    if not ok then fail('resume', err) end
+end)
+
+vana.events.on('load', function ()
+    math.randomseed(os.time())
+    U.apply_theme(cfg.theme)
+    PAD.setup('vanaradio', U)
+    find_music()
+    if READ.songs == nil then vana.log('the game\'s songs weren\'t found in this FFXiMain.dll: a change waits for the server\'s next packet, what is playing is guessed, and cutscenes\' songs aren\'t seen') end
+    V = require('views')(C)
+    C.V = V
+    local ok, err = pcall(resume)
+    if not ok then fail('resume', err) end
+end)
+
+vana.events.on('unload', function ()
+    if E.zone ~= nil then
+        local _, at = vana.packets.last(true, 0x00A)
+        local s = session.data
+        s.at, s.zone, s.base, s.server = at or 0, E.zone, {}, {}
+        for slot = 0, 7 do
+            s.base[slot + 1] = E.base[slot] or 0
+            s.server[slot + 1] = E.server[slot] or 0
+        end
+        session:save()
+        pcall(E.restore)
+    end
+    pcall(PAD.teardown, 'vanaradio')
+    pcall(U.release_textures)
+end)
