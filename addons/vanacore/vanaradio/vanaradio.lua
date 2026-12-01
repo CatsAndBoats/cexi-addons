@@ -57,6 +57,8 @@ local DEFAULTS = {
     rows = {},
     swaps = {},  -- (settings of an earlier VanaRadio: now rows)
     favs = {},   -- song -> true
+    -- the player's playlists: { id, name, songs = { song, ... } } (engine.lua); pl_open: the ones opened in the list on the left
+    playlists = {}, pl_next = 1, pl_open = {},
     -- VanaRadio updating itself (updater.lua): on, from (a test copy of vanaradio.json), skip, pending, checked
     update = { on = true, from = '', skip = '', skip_core = '', pending = '', pending_version = '', checked = 0 },
     unmute = 50, -- the Music Volume the speaker goes back to
@@ -368,9 +370,16 @@ function C.scan()
     if not ok then fail('packs', err) end
 end
 
-function C.play(song)
+-- (`list`: the playlist it is played as part of, and so the playlist heard as a whole; none: a song of its own)
+function C.play(song, list)
     local p = C.PL.paused
-    if not E.play(song) then return false end
+    if not E.pl(list or '') then list = nil end
+    local before = cfg.radio.list
+    cfg.radio.list = list
+    if not E.play(song) then
+        cfg.radio.list = before
+        return false
+    end
     C.save()
     -- (the paused song asked for again: from its beginning)
     if p and p.song == song then C.PL.seek(0) end
@@ -408,6 +417,35 @@ function C.step(by)
 end
 function C.set_mode(mode)
     cfg.radio.mode = mode
+    C.save()
+end
+-- Playlists: made (with a song, or empty), a song in or out of one, one played, one deleted
+function C.pl_new(name, song)
+    local id = E.pl_new(name, song)
+    if id == nil then return nil end
+    cfg.pl_open[id] = true
+    C.save()
+    return id
+end
+function C.pl_toggle(id, song)
+    local p = E.pl(id)
+    if p == nil then return end
+    local added = E.pl_toggle(id, song)
+    C.save()
+    if st.open then U.toast('ok', added and 'Added to ' .. p.name or 'Taken out of ' .. p.name, C.title(song), 3, 'circle-check') end
+end
+function C.pl_play(id, song)
+    if not E.pl_play(id, song) then return false end
+    C.save()
+    return true
+end
+function C.pl_delete(id)
+    if not E.pl_delete(id) then return end
+    if cfg.group == 'pl:' .. id then cfg.group = 'favs' end
+    C.save()
+end
+function C.pl_open(id, on)
+    cfg.pl_open[id] = on or nil
     C.save()
 end
 function C.favourite(song)
@@ -490,7 +528,7 @@ local function pad_buttons()
         cfg.page = PAGES[(i - 1 + turn) % #PAGES + 1][1]
     end
     if PAD.pressed('y') then
-        if cfg.radio.on and cfg.enabled then C.toggle_pause() else C.play(cfg.radio.song) end
+        if cfg.radio.on and cfg.enabled then C.toggle_pause() else C.play(cfg.radio.song, cfg.radio.list) end
     end
     if PAD.pressed('x') then C.step(1) end
     -- the triggers: the volume
@@ -650,6 +688,7 @@ vana.events.on('packet_in', function (e)
         if e.id == 0x00A then
             if #data < 0x60 then return end
             local zone, five = zone_in(data)
+            if C.PL and zone ~= E.zone then C.PL.zoned() end
             local out = E.zone_in(zone, five)
             local bytes, changed = {}, false
             for i = 1, 5 do
@@ -688,6 +727,7 @@ local HELP = {
     '/radio volume <0-100>: the game\'s Music Volume',
     '/radio mini: the song\'s name on the screen in place of the window',
     '/radio now: what is playing  |  /radio scale <pct or auto>  |  /radio settings',
+    '/radio playlist <name>: plays a playlist (/radio playlist alone lists them)',
     '/radio update: look for a newer VanaRadio (/radio update off, on: whether it looks by itself at start)',
 }
 
@@ -762,6 +802,19 @@ vana.events.on('command', function (e)
         if song == nil then say(rest == '' and '/radio zone <song name or number>, or clear' or ('no song matches "' .. rest .. '"')) return true end
         C.set_row(E.zone, { day = song, night = song })
         say(C.zone_name(E.zone) .. ': ' .. C.title(song))
+    elseif what == 'playlist' or what == 'playlists' then
+        local key = rest:lower()
+        local found = nil
+        for _, p in ipairs(E.playlists()) do
+            if p.name:lower() == key then found = p end
+        end
+        if key == '' then
+            local names = {}
+            for _, p in ipairs(E.playlists()) do names[#names + 1] = p.name .. ' (' .. #E.pl_songs(p.id) .. ')' end
+            say(#names == 0 and 'no playlists yet: add a song to one with the list button beside it' or ('playlists: ' .. table.concat(names, ', ')))
+        elseif found == nil then say('no playlist called ' .. rest)
+        elseif C.pl_play(found.id) then say('playing ' .. found.name .. ': ' .. C.title(cfg.radio.song))
+        else say(found.name .. ' has no songs yet') end
     elseif what == 'update' or what == 'selfupdate' then
         C.UP.command(rest)
     elseif what == 'settings' or what == 'config' then

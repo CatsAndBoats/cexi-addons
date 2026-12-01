@@ -51,6 +51,65 @@ return function (env)
         return list
     end
 
+    -- The player's playlists: { id, name, songs = { song, ... } }, in the order made; a song once in each
+    function E.playlists() return cfg().playlists or {} end
+    function E.pl(id)
+        for i, p in ipairs(E.playlists()) do
+            if p.id == id then return p, i end
+        end
+        return nil
+    end
+    -- the songs of a playlist that are still known (a Pivot folder may have gone), in its order
+    function E.pl_songs(id)
+        local p = E.pl(id)
+        local out = {}
+        for _, song in ipairs(p and p.songs or {}) do
+            if env.songs[song] then out[#out + 1] = song end
+        end
+        return out
+    end
+    function E.pl_has(id, song)
+        local p = E.pl(id)
+        for _, s in ipairs(p and p.songs or {}) do
+            if s == song then return true end
+        end
+        return false
+    end
+    -- a playlist made (with a song in it, if one is given): its id, or nil when the name is empty
+    function E.pl_new(name, song)
+        name = tostring(name or ''):gsub('^%s+', ''):gsub('%s+$', '')
+        if name == '' then return nil end
+        local c = cfg()
+        c.playlists = c.playlists or {}
+        c.pl_next = (c.pl_next or 1)
+        local id = 'p' .. c.pl_next
+        c.pl_next = c.pl_next + 1
+        c.playlists[#c.playlists + 1] = { id = id, name = name:sub(1, 40), songs = song ~= nil and env.songs[song] and { song } or {} }
+        return id
+    end
+    -- a song in a playlist, or out of it when it was in: true when it is in now
+    function E.pl_toggle(id, song)
+        local p = E.pl(id)
+        if p == nil or env.songs[song] == nil then return false end
+        for i, s in ipairs(p.songs) do
+            if s == song then
+                table.remove(p.songs, i)
+                return false
+            end
+        end
+        p.songs[#p.songs + 1] = song
+        return true
+    end
+    function E.pl_delete(id)
+        local _, i = E.pl(id)
+        if i == nil then return false end
+        table.remove(cfg().playlists, i)
+        local r = cfg().radio
+        if r.list == id then r.list = nil end
+        if cfg().pl_open then cfg().pl_open[id] = nil end
+        return true
+    end
+
     -- the game's own songs (a Pivot folder's have numbers of 1024 and up)
     local all_songs, by_group = nil, {}
     function E.all_songs()
@@ -65,6 +124,8 @@ return function (env)
     end
     -- a group's songs: one of songs.lua's, a Pivot folder (song.pack), or a part of one
     function E.group_songs(group)
+        -- (a playlist's, in its own order, as it is now)
+        if group:sub(1, 3) == 'pl:' then return E.pl_songs(group:sub(4)) end
         if by_group[group] == nil then
             local list = {}
             for id, song in pairs(env.songs) do
@@ -149,6 +210,7 @@ return function (env)
     -- Settings of an earlier VanaRadio as rows: swaps by kind of place (and silent ones), and zones' own choices
     function E.migrate(c)
         c.rows = c.rows or {}
+        c.playlists, c.pl_open, c.pl_next = c.playlists or {}, c.pl_open or {}, c.pl_next or 1
         local function row(where)
             local r = find_row(c.rows, where)
             if r == nil then
@@ -358,6 +420,18 @@ return function (env)
         return true
     end
 
+    -- a playlist played, from one of its songs (the first, or any one while shuffled); its songs go on after it: In order loops it,
+    -- Randomise shuffles it, and the same song again is changed to loop it
+    function E.pl_play(id, song)
+        local list = E.pl_songs(id)
+        if #list == 0 then return false end
+        local r = cfg().radio
+        if song == nil then song = r.mode == 'shuffle' and list[env.random(#list)] or list[1] end
+        r.list = id
+        if r.mode == 'repeat' then r.mode = 'next' end
+        return E.play(song)
+    end
+
     function E.stop()
         cfg().radio.on = false
         E.elapsed, E.preview = 0, nil
@@ -374,6 +448,12 @@ return function (env)
     -- the songs Next goes through: a part of the game's, the favourites, or all of them
     function E.playlist()
         local from = cfg().radio.from or 'all'
+        -- (a playlist heard as a whole: its songs, in its order)
+        local listed = cfg().radio.list
+        if listed ~= nil then
+            local list = E.pl_songs(listed)
+            if #list > 0 then return list end
+        end
         if from == 'favs' then
             local list = E.favourites()
             if #list > 0 then return list end

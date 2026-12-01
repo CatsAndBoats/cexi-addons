@@ -50,6 +50,7 @@ Only you hear it, and nothing is sent to the server.
 | `/radio mini` | The mini player in place of the window, and back |
 | `/radio scale <pct\|auto>` | The window's size, 60 to 250 |
 | `/radio settings` | The settings |
+| `/radio playlist [name]` | Plays a playlist; alone, lists them |
 | `/radio update` | Looks for a newer VanaRadio now; `off` / `on` switch the look at each start; `from <url>` / `from default` points it at a copy of `vanaradio.json` for testing |
 
 ## Updating itself
@@ -64,6 +65,16 @@ same. A VanaCore without `vana.addons.package_update_self` goes on with the Vana
 A version bump on `main` (`addon.version` in `vanaradio.lua`) publishes the release:
 `.github/workflows/vanaradio-release.yaml`, built by `.github/scripts/vanastore_release.py --name vanaradio`.
 `luajit tools/vanaradio_update_test.lua` runs the updater against stand-ins for GitHub.
+
+## Playlists
+
+Under *Favourites* on the Songs page is *Playlists*. The + beside a song (and beside the star at the top) opens a dropdown
+of your playlists: click one to put the song in it (or, when it's there already, take it out), or type a name and press
+Enter, or click *New playlist*, to start one with that song. A playlist is a branch in the list on the left: the arrow
+opens it on its songs (click one to play the playlist from there), the name shows it in the panel (*Play*, and *Delete*,
+which asks *Sure?* with a second click), and the play button plays it. While a playlist is playing the loop and shuffle
+button reads *Loop Song*, *Loop Playlist* and *Shuffle Playlist*; playing a song from anywhere else goes back to the
+usual *Loop*, *In Order* and *Randomise*.
 
 ## Which song wins
 
@@ -108,7 +119,7 @@ A song set while the game is between zones is heard once you are in.
 |---|---|
 | `engine.lua` | The rules, with no game in them: `luajit tools/vanaradio_test.lua` runs them alone |
 | `updater.lua`, `sha256.lua` | VanaRadio updating itself from this repository's releases (below) |
-| `player.lua`, `packs.lua` | The place in a song and the Pivot folders' songs |
+| `player.lua`, `packs.lua` | The place in a song, where a song starts (files that share an id, too: `luajit tools/vanaradio_player_test.lua`), and the Pivot folders' songs |
 | `mini.lua` | The mini player |
 | `songs.lua`, `zones.lua` | Titles, lengths, and the server's own songs by zone: `tools/make_vanaradio_data.py` |
 | `ui.lua`, `pad.lua` | The family's drawing kit and controller: `tools/make_ui.py` |

@@ -15,6 +15,7 @@ G.CP = {
     volume = 0xF028, moon = 0xF186, sun = 0xF185, globe = 0xF0AC, pin = 0xF3C5, search = 0xF002, gear = 0xF013, xmark = 0xF00D,
     check = 0xF00C, rotate = 0xF2F9, chev_right = 0xF054, chev_down = 0xF078, dice = 0xF522, info = 0xF05A, pen = 0xF304,
     pause = 0xF04C, minimize = 0xF2D1, folder = 0xF07B, server = 0xF233, list = 0xF03A,
+    plus = 0xF067, trash = 0xF2ED, circle_plus = 0xF055, circle_minus = 0xF056,
 }
 
 local glyphs = { str = {}, mid = {}, scale = nil }

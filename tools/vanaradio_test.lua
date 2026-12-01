@@ -502,5 +502,57 @@ do
     check('the old gone', c.swaps.town == nil and c.zones == nil, true)
 end
 
+-- playlists
+do
+    w = world()
+    local id = w.E.pl_new('  Chill  ', 109)
+    check('a playlist made', id ~= nil and w.E.pl(id).name, 'Chill')
+    check('an empty name makes none', w.E.pl_new('   '), nil)
+    check('a song added', w.E.pl_toggle(id, 152), true)
+    check('a third', w.E.pl_toggle(id, 110), true)
+    check('an unknown song is not added', w.E.pl_toggle(id, 99999), false)
+    check('in it', w.E.pl_has(id, 152), true)
+    check('its songs, in order', table.concat(w.E.group_songs('pl:' .. id), ','), '109,152,110')
+    check('taken out by the same toggle', w.E.pl_toggle(id, 152), false)
+    check('now two', table.concat(w.E.group_songs('pl:' .. id), ','), '109,110')
+    w.E.pl_toggle(id, 152)
+    -- played as a whole: from the first song, the same song again changed to going through it
+    check('plays', w.E.pl_play(id), true)
+    check('from the first', w.cfg.radio.song, 109)
+    check('the playlist is the one heard', w.cfg.radio.list, id)
+    check('same-again becomes in order', w.cfg.radio.mode, 'next')
+    w.E.next(1)
+    check('then its second', w.cfg.radio.song, 110)
+    w.E.next(1)
+    check('and its third', w.cfg.radio.song, 152)
+    w.E.next(1)
+    check('and round again: looped', w.cfg.radio.song, 109)
+    -- shuffled: only its songs
+    w.cfg.radio.mode = 'shuffle'
+    local seen = {}
+    for _ = 1, 30 do
+        w.E.next(1)
+        seen[w.cfg.radio.song] = true
+    end
+    local only = true
+    for song in pairs(seen) do if song ~= 109 and song ~= 110 and song ~= 152 then only = false end end
+    check('shuffled within the playlist', only, true)
+    -- from one of its songs
+    w.cfg.radio.mode = 'next'
+    w.E.pl_play(id, 110)
+    w.E.next(1)
+    check('from the song asked for', w.cfg.radio.song, 152)
+    -- a playlist with nothing playable plays nothing
+    local empty = w.E.pl_new('Empty')
+    check('nothing in it, nothing played', w.E.pl_play(empty), false)
+    -- deleted: gone, and no longer the one heard
+    check('deleted', w.E.pl_delete(id), true)
+    check('gone', w.E.pl(id), nil)
+    check('no longer heard', w.cfg.radio.list, nil)
+    w.E.next(1)
+    check('Next goes through the songs again', w.cfg.radio.song ~= nil, true)
+    check('deleting what is not there', w.E.pl_delete(id), false)
+end
+
 print(('%d checks, %d failed'):format(ran, failed))
 os.exit(failed == 0 and 0 or 1)

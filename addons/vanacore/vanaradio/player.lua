@@ -87,8 +87,112 @@ return function (C)
         put = dir
     end
 
+    -------------------------------------------------------------------------------
+    -- Where a song starts
+    -------------------------------------------------------------------------------
+
+    -- The game keeps where each song was left and goes on from there when it comes back, as the zone's music does after a
+    -- battle. It files that under the id inside the song's file (14h of its header), as the song stops: after the next one
+    -- was asked for. Pivot folders' files often have one id between them, so a song that stops leaves its place to the next.
+    -- So where a song starts is set here (A.from, which the game takes over the place it kept) while the game changes over:
+    --   a song picked to play   its beginning
+    --   a song with another's id in its file   where it was left itself since the zone-in, or its beginning
+    --   any other               the game's own doing
+    local START = 0.000001 -- (the beginning: none at all is "not set")
+    local want = nil       -- the song picked: { song, seen (the game was changing to it), opened (when) }
+    local mine = nil       -- what was set here: { song, share, opened }
+    local ids = {}         -- song -> the id inside its file (false: can't be told)
+    local places = {}      -- song -> the share of it it was left at
+    local settled = { song = nil, at = 0 }
+
+    local function clear_left(id)
+        local at = A.left and mem.read_uint32(A.left) or 0
+        if at ~= 0 and id and id >= 0 and id < 1024 then mem.write_int32(at + id * 4, 0) end
+    end
+    -- the id inside a song's file: a Pivot folder's is read, the game's own is seen once the song plays
+    local function file_id(song)
+        if ids[song] == nil then
+            local s = C.SONGS[song]
+            if s == nil or s.dir == nil then return nil end
+            ids[song] = false
+            local f = io.open(('%s\\music%03d.bgw'):format(s.dir, bit.band(song, 0x3FF)), 'rb')
+            if f then
+                local head = f:read(0x18) or ''
+                f:close()
+                if #head >= 0x18 and head:sub(1, 9) == 'BGMStream' then
+                    local a, b, c, d = head:byte(0x15, 0x18)
+                    ids[song] = a + b * 256 + c * 65536 + d * 16777216
+                end
+            end
+        end
+        return ids[song] or nil
+    end
+    local function wrong_id(song)
+        local id = file_id(song)
+        return id ~= nil and id < 1024 and id ~= bit.band(song, 0x3FF)
+    end
+
+    function PL.fresh(song)
+        if song == nil or song <= 0 then return end
+        clear_left(bit.band(song, 0x3FF))
+        clear_left(file_id(song))
+        want = { song = song }
+    end
+    -- another zone: every song from its beginning again
+    function PL.zoned() places = {} end
+
+    -- (a start set here that wasn't used: a song that comes later mustn't take it)
+    local function unset()
+        if mine == nil then return end
+        if math.abs(mem.read_float(A.from) - mine.share) < 0.0000005 then mem.write_float(A.from, 0) end
+        mine = nil
+    end
+    local function watch_start()
+        if A.from == nil or A.asked == nil then return end
+        local asked, opened = mem.read_int32(A.asked), mem.read_int32(A.asked - 4)
+        local now = C.U.clock()
+        if mine and mine.song ~= asked then unset() end
+        if asked ~= opened then
+            settled.song = nil
+            if want and want.seen and want.song ~= asked then want = nil end
+            if asked <= 0 or asked >= 65535 then return end
+            local share = nil
+            if want and want.song == asked then
+                want.seen = true
+                share = START
+            elseif wrong_id(asked) then
+                share = math.max(START, places[asked] or 0)
+            end
+            if share and mem.read_float(A.from) == 0 then
+                mem.write_float(A.from, share)
+                mine = { song = asked, share = share }
+            end
+            return
+        end
+        if want and want.song == asked then
+            want.opened = want.opened or now
+            if now - want.opened > 2 then want = nil end
+        elseif want and want.seen then
+            want = nil
+        end
+        if mine then
+            mine.opened = mine.opened or now
+            if now - mine.opened > 2 then unset() end
+        end
+        -- the song playing, once it has for a second: the id in its file, and how far through it is
+        if settled.song ~= asked then settled.song, settled.at = asked, now end
+        if asked > 0 and now - settled.at > 1 and A.music then
+            local m = mem.read_uint32(A.music)
+            local id = m ~= 0 and mem.read_int32(m + 0x94) or -1
+            if asked < 1024 and id >= 0 then ids[asked] = id end
+            local here = PL.where()
+            if here and here.playing and here.song == asked and here.length > 0 then places[asked] = math.min(0.99, here.at / here.length) end
+        end
+    end
+
     -- every frame: a change takes half a second at least before the file is opened
     function PL.frame()
+        watch_start()
         if not PL.packs_ok then return end
         local asked, opened = mem.read_int32(A.asked), mem.read_int32(A.asked - 4)
         if asked >= 1024 and asked < 65535 and asked ~= opened then
@@ -100,15 +204,8 @@ return function (C)
     end
 
     function PL.release()
+        if A.from then unset() end
         if PL.packs_ok then PL.put(nil) end
-    end
-
-    -- A song asked for from the start: the game keeps where each song was left (the low ten bits of its number) and goes on
-    -- from there when it comes back, as the zone's music does after a battle. A song picked to play starts at 0:00.
-    function PL.fresh(song)
-        if A.left == nil or song == nil or song <= 0 then return end
-        local at = mem.read_uint32(A.left)
-        if at ~= 0 then mem.write_int32(at + bit.band(song, 0x3FF) * 4, 0) end
     end
 
     -------------------------------------------------------------------------------
@@ -125,6 +222,7 @@ return function (C)
         local s = C.SONGS[asked]
         if asked >= 1024 and (s == nil or not PL.packs_ok) then return false end
         A.stop(-1)
+        mine = nil -- (the start is the seek's now)
         mem.write_float(A.from, math.max(0.000001, math.min(0.995, share)))
         if s and s.dir then PL.put(s.dir) end
         A.play(asked)
