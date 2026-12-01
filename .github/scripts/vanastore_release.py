@@ -1,7 +1,9 @@
-"""Builds VanaStore's self-update release, for .github/workflows/vanastore-release.yaml.
+"""Builds a VanaCore addon's self-update release (VanaStore's, or with --name, VanaRadio's), for .github/workflows/vanastore-release.yaml
+and vanaradio-release.yaml.
 
     vanastore_release.py --out dist        writes dist/vanastore-<version>.vcaddon and dist/vanastore.json
     vanastore_release.py --version         prints the version addons/vanacore/vanastore/vanastore.lua says
+    vanastore_release.py --name vanaradio ...   the same for VanaRadio: vanaradio-<version>.vcaddon, vanaradio.json, tag vanaradio-latest
 
 VanaStore (addons/vanacore/vanastore) checks for a newer copy of itself as it loads: it reads vanastore.json from this
 repository's rolling release (tag vanastore-latest), and when the version there is newer than its own it downloads the
@@ -30,9 +32,9 @@ import zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import publish_r2  # noqa: E402  (its file checks: what the launcher's build may hold, a package may too)
 
-NAME = "vanastore"
+NAME = "vanastore"  # (set by --name: the addon this run builds)
+TITLES = {"vanastore": "VanaStore", "vanaradio": "VanaRadio"}
 REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "CatsAndBoats/cexi-addons")
-TAG_LATEST = "vanastore-latest"
 FIXED_DATE = (2020, 1, 1, 0, 0, 0)
 VERSION_RE = re.compile(r"^\d+(\.\d+){1,3}$")
 
@@ -60,7 +62,7 @@ def build(source, out, commit=""):
     addon = publish_r2.Addon(NAME, folder)
     problems = publish_r2.check(addon)
     if problems:
-        raise SystemExit("VanaStore can't be packaged:\n  " + "\n  ".join(problems))
+        raise SystemExit(f"{TITLES.get(NAME, NAME)} can't be packaged:\n  " + "\n  ".join(problems))
     h = header(folder)
     version = h.get("version", "")
     if not VERSION_RE.match(version):
@@ -70,7 +72,7 @@ def build(source, out, commit=""):
         "kind": "vanacore",
         "name": NAME,
         "version": version,
-        "title": "VanaStore",
+        "title": TITLES.get(NAME, NAME),
         "author": h.get("author", ""),
         "description": h.get("desc", ""),
         "homepage": h.get("link", ""),
@@ -107,10 +109,13 @@ def build(source, out, commit=""):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", help="the folder to write the package and vanastore.json to")
-    ap.add_argument("--version", action="store_true", help="print VanaStore's version and stop")
+    ap.add_argument("--name", default="vanastore", choices=sorted(TITLES), help="the addon to build (default vanastore)")
+    ap.add_argument("--version", action="store_true", help="print the addon's version and stop")
     ap.add_argument("--commit", default=os.environ.get("GITHUB_SHA", ""), help="the commit it's built from")
     ap.add_argument("--source", default=publish_r2.SOURCE, help="addons/vanacore (default: this repository's)")
     args = ap.parse_args(argv)
+    global NAME
+    NAME = args.name
     if args.version:
         print(header(os.path.join(args.source, NAME)).get("version", ""))
         return 0

@@ -57,6 +57,8 @@ local DEFAULTS = {
     rows = {},
     swaps = {},  -- (settings of an earlier VanaRadio: now rows)
     favs = {},   -- song -> true
+    -- VanaRadio updating itself (updater.lua): on, from (a test copy of vanaradio.json), skip, pending, checked
+    update = { on = true, from = '', skip = '', skip_core = '', pending = '', pending_version = '', checked = 0 },
     unmute = 50, -- the Music Volume the speaker goes back to
     -- the mini player: where it is (shares of the screen; x its left or right edge, by align) and how it looks
     mini = { on = false, x = 0.02, y = 0.06, icon = true, color = '#FFFFFF', font = 'inter_semi', size = 18, shadow = true, align = 'left', timer = true },
@@ -67,7 +69,7 @@ local session = vana.settings.register({ name = 'session', defaults = { at = 0, 
 
 local C = {
     U = U, G = G, PAD = PAD, SONGS = SONGS, ZONES = ZONES,
-    cfg = config.data,
+    cfg = config.data, name = addon.name, version = addon.version,
     st = { open = false, anim = 0, query = { songs = { '' }, pick = { '' } }, pick = nil, zone = nil },
     zone_names = {}, rev = 0, alpha = 1,
 }
@@ -686,6 +688,7 @@ local HELP = {
     '/radio volume <0-100>: the game\'s Music Volume',
     '/radio mini: the song\'s name on the screen in place of the window',
     '/radio now: what is playing  |  /radio scale <pct or auto>  |  /radio settings',
+    '/radio update: look for a newer VanaRadio (/radio update off, on: whether it looks by itself at start)',
 }
 
 vana.events.on('command', function (e)
@@ -759,6 +762,8 @@ vana.events.on('command', function (e)
         if song == nil then say(rest == '' and '/radio zone <song name or number>, or clear' or ('no song matches "' .. rest .. '"')) return true end
         C.set_row(E.zone, { day = song, night = song })
         say(C.zone_name(E.zone) .. ': ' .. C.title(song))
+    elseif what == 'update' or what == 'selfupdate' then
+        C.UP.command(rest)
     elseif what == 'settings' or what == 'config' then
         C.open(true)
         cfg.page = 'settings'
@@ -822,8 +827,11 @@ vana.events.on('load', function ()
     C.M = require('mini')(C)
     E.migrate(cfg)
     if cfg.page == 'zones' then cfg.page = 'swaps' end -- (the Zones page is gone: its rows are in the Swaps table)
+    C.UP = require('updater')(C)
     V = require('views')(C)
     C.V = V
+    local oku, erru = pcall(C.UP.start)
+    if not oku then fail('update', erru) end
     local ok, err = pcall(resume)
     if not ok then fail('resume', err) end
 end)

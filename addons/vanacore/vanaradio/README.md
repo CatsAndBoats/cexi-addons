@@ -50,6 +50,20 @@ Only you hear it, and nothing is sent to the server.
 | `/radio mini` | The mini player in place of the window, and back |
 | `/radio scale <pct\|auto>` | The window's size, 60 to 250 |
 | `/radio settings` | The settings |
+| `/radio update` | Looks for a newer VanaRadio now; `off` / `on` switch the look at each start; `from <url>` / `from default` points it at a copy of `vanaradio.json` for testing |
+
+## Updating itself
+
+A little after it loads, VanaRadio looks, in the background, for a newer VanaRadio on this repository's releases
+(`vanaradio.json` on the `vanaradio-latest` release, GitHub only). A newer version's package comes down, is checked
+against the file's size and SHA-256, and once the window is shut VanaCore puts it in place and loads it again. If the
+new one doesn't load, VanaCore puts the old one back and VanaRadio leaves that version alone until a newer one.
+Settings > Updates has a *Check for updates* button and a switch for the look at each start; `/radio update off` is the
+same. A VanaCore without `vana.addons.package_update_self` goes on with the VanaRadio it has.
+
+A version bump on `main` (`addon.version` in `vanaradio.lua`) publishes the release:
+`.github/workflows/vanaradio-release.yaml`, built by `.github/scripts/vanastore_release.py --name vanaradio`.
+`luajit tools/vanaradio_update_test.lua` runs the updater against stand-ins for GitHub.
 
 ## Which song wins
 
@@ -93,6 +107,7 @@ A song set while the game is between zones is heard once you are in.
 | | |
 |---|---|
 | `engine.lua` | The rules, with no game in them: `luajit tools/vanaradio_test.lua` runs them alone |
+| `updater.lua`, `sha256.lua` | VanaRadio updating itself from this repository's releases (below) |
 | `player.lua`, `packs.lua` | The place in a song and the Pivot folders' songs |
 | `mini.lua` | The mini player |
 | `songs.lua`, `zones.lua` | Titles, lengths, and the server's own songs by zone: `tools/make_vanaradio_data.py` |

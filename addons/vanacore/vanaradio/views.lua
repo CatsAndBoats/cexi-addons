@@ -810,6 +810,29 @@ return function (C)
             ry = ry + S(15)
         end
 
+        -- right, at the end: VanaRadio's own updates
+        ry = U.section(dl, rx, ry + S(14), col, 'UPDATES', 'arrows-rotate')
+        U.text_mid(dl, rx, ry + S(8), 'VanaRadio ' .. C.version, P.text, F.semi, T.small)
+        local line, kind = C.UP.status()
+        local tone = kind == 'ok' and P.ok or (kind == 'warn' and P.warn or (kind == 'busy' and P.cyan or P.faint))
+        ry = ry + S(22)
+        for _, l in ipairs(U.wrap(line, F.text, T.tiny, col)) do
+            U.text(dl, rx, ry, l, tone, F.text, T.tiny)
+            ry = ry + S(15)
+        end
+        ry = ry + S(6)
+        local busy = C.UP.busy()
+        if U.button(dl, '##vr_upd', rx, ry, S(168), S(32), busy and 'Looking...' or 'Check for updates', P.accent, 'ghost', 'arrows-rotate', F.semi, T.small) and not busy then
+            C.UP.check(true)
+        end
+        ry = ry + S(38)
+        local upd = C.cfg.update
+        local on = U.toggle(dl, '##vr_upauto', rx, ry + S(12), 'Update itself when the game starts', upd.on ~= false)
+        if on ~= (upd.on ~= false) then
+            upd.on = on
+            C.save()
+        end
+
         -- left, at the end
         ly = U.section(dl, lx, ly + S(46), col, 'GOOD TO KNOW', 'circle-info')
         for _, text in ipairs({
@@ -825,7 +848,7 @@ return function (C)
             ly = ly + S(5)
         end
     end
-    local SETTINGS = { { units = 580, draw = settings_body } }
+    local SETTINGS = { { units = 720, draw = settings_body } }
     local function settings_page(dl, x, y, w, h) list('##vr_settings', x, y, w, h, SETTINGS) end
 
     ---------------------------------------------------------------------------
