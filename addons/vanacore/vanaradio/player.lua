@@ -36,6 +36,8 @@ return function (C)
         -- where the next song starts (a float, its share of the song; 0 the beginning, and 0 again once used)
         A.from = global(find('D9 05 ?? ?? ?? ?? D8 1D ?? ?? ?? ?? DF E0 25 00 41 00 00 75 2A DB 43 18 D8 0D'), 2)
         -- the folders songs are looked for in: sixteen names of 108h bytes, 4 into what this points at
+        -- the places songs were left at, to go on from when they're heard again: mov edx,[the table]; mov eax,[edx+song*4]
+        A.left = global(find('8B 15 ?? ?? ?? ?? 8B 04 82 89 85 98 00 00 00 89 85 88 00 00 00 89 85 B0 00 00 00'), 2)
         A.folders = global(find('A1 ?? ?? ?? ?? 83 EC 40 53 8D 58 04 55 56 80 3B 00 0F 84 ?? ?? ?? ?? 8B 74 24 50 68 04 01 00 00 81 E6 FF 03 00 00'), 1)
         PL.seek_ok = A.music ~= nil and A.asked ~= nil and A.play ~= nil and A.stop ~= nil and A.from ~= nil
         PL.packs_ok = A.asked ~= nil and A.folders ~= nil and PL.first_folder() ~= nil
@@ -101,6 +103,14 @@ return function (C)
         if PL.packs_ok then PL.put(nil) end
     end
 
+    -- A song asked for from the start: the game keeps where each song was left (the low ten bits of its number) and goes on
+    -- from there when it comes back, as the zone's music does after a battle. A song picked to play starts at 0:00.
+    function PL.fresh(song)
+        if A.left == nil or song == nil or song <= 0 then return end
+        local at = mem.read_uint32(A.left)
+        if at ~= 0 then mem.write_int32(at + bit.band(song, 0x3FF) * 4, 0) end
+    end
+
     -------------------------------------------------------------------------------
     -- Going to a place in the song
     -------------------------------------------------------------------------------
@@ -109,6 +119,7 @@ return function (C)
     -- is changing over to another song.
     function PL.seek(share)
         if not PL.seek_ok then return false end
+        PL.paused = nil
         local asked, opened = mem.read_int32(A.asked), mem.read_int32(A.asked - 4)
         if asked ~= opened or asked <= 0 or mem.read_uint32(A.change) ~= 0 then return false end
         local s = C.SONGS[asked]
@@ -119,6 +130,35 @@ return function (C)
         A.play(asked)
         if s and s.dir then PL.put(nil) end
         return true
+    end
+
+    -------------------------------------------------------------------------------
+    -- Pause: the song stopped where it is, the game's songs left as they are; going on starts it there again
+    -------------------------------------------------------------------------------
+
+    PL.paused = nil -- { song, share, length, at (when) }
+    function PL.pause()
+        if not PL.seek_ok or PL.paused then return false end
+        local w = PL.where()
+        if w == nil or w.song == nil or w.song <= 0 or not w.playing or w.length <= 0 then return false end
+        PL.paused = { song = w.song, share = math.min(0.99, w.at / w.length), length = w.length, at = C.U.clock() }
+        A.stop(-1)
+        return true
+    end
+    function PL.resume()
+        local p = PL.paused
+        if p == nil then return false end
+        return PL.seek(p.share)
+    end
+    -- (every frame) another song asked for, or the game started it again by itself: paused no more
+    function PL.watch_pause()
+        local p = PL.paused
+        if p == nil or A.asked == nil then return end
+        if mem.read_int32(A.asked) ~= p.song then PL.paused = nil return end
+        if C.U.clock() - p.at > 2 then
+            local w = PL.where()
+            if w and w.playing then PL.paused = nil end
+        end
     end
 
     return PL

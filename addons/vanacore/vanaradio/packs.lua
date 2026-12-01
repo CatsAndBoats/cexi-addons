@@ -1,5 +1,5 @@
 -- The songs in the Pivot folders ([pivot] rootfolder in vanacore.ini): each folder there with sound*\win\music\data\
--- musicNNN.bgw files is a group of its own. They're played from where they are, switched on in Pivot or not, so the game's
+-- musicNNN.bgw files is a group of its own, split as the game's own songs are (Base Game, Rise of the Zilart...). They're played from where they are, switched on in Pivot or not, so the game's
 -- own songs of the same numbers are still there to choose.
 --
 -- A pack's songs are numbered 1024 times the pack's own number and the file's. A pack keeps its number (packs.json), so a
@@ -7,6 +7,13 @@
 return function (C)
     local K = { list = {}, at = -1e9 }
     local FOLDERS = { 'sound', 'sound2', 'sound3', 'sound4', 'sound5', 'sound6', 'sound7', 'sound8', 'sound9' }
+    -- the part of the game a file's folder holds (as tools/make_vanaradio_data.py has it), for a number the game hasn't
+    local KIND = { sound2 = 'zilart', sound3 = 'promathia', sound4 = 'urhgan', sound5 = 'goddess', sound6 = 'addons', sound9 = 'adoulin' }
+    local function kind_of(folder, number)
+        local own = C.SONGS[number]
+        if own then return own[2] end
+        return KIND[folder] or ((number >= 101 and number <= 254) and 'original' or 'later')
+    end
     local MOST = 60 -- (a song's number is sixteen bits)
     local store = vana.settings.register({ name = 'packs', defaults = { ids = {} } })
     local heads = {} -- a file -> its length in seconds, or false for one that isn't a song
@@ -107,7 +114,7 @@ return function (C)
                         if number and number >= 1 and number <= 1023 and found[number] == nil then
                             local length = length_of(dir .. '\\' .. file)
                             if length then
-                                found[number] = { name = file:sub(1, -5), dir = dir, length = length }
+                                found[number] = { name = file:sub(1, -5), dir = dir, length = length, kind = kind_of(folder, number) }
                                 n = n + 1
                             end
                         end
@@ -116,12 +123,20 @@ return function (C)
             end
             local id = n > 0 and number_of(place.name) or nil
             if id then
-                local group = 'pivot:' .. place.name
-                K.list[#K.list + 1] = { id = group, name = 'Pivot: ' .. place.name, album = place.name, count = n }
+                -- the folder, and under it a group for each part of the game it has songs of, in the game's order
+                local pack = 'pivot:' .. place.name
+                local counts = {}
                 for number, song in pairs(found) do
                     local own = C.SONGS[number]
-                    C.SONGS[id * 1024 + number] = { own and (song.name .. ' - ' .. own[1]) or song.name, group, song.length, dir = song.dir }
+                    local sub = pack .. ':' .. song.kind
+                    counts[song.kind] = (counts[song.kind] or 0) + 1
+                    C.SONGS[id * 1024 + number] = { own and (song.name .. ' - ' .. own[1]) or song.name, sub, song.length, dir = song.dir, pack = pack, kind = song.kind }
                 end
+                local subs = {}
+                for _, g in ipairs(C.GROUPS) do
+                    if counts[g.id] then subs[#subs + 1] = { id = pack .. ':' .. g.id, name = g.name, full = place.name .. ': ' .. g.name, count = counts[g.id] } end
+                end
+                K.list[#K.list + 1] = { id = pack, name = 'Pivot: ' .. place.name, album = place.name, count = n, subs = subs }
             end
         end
         table.sort(K.list, function (a, b) return a.name:lower() < b.name:lower() end)

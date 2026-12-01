@@ -51,6 +51,7 @@ return function (C)
             local at, length = C.progress()
             if at then title = title .. '   ' .. C.time_text(at) .. ' / ' .. C.time_text(length) end
         end
+        if C.PL.paused then title = title .. '   (paused)' end
         return title
     end
 

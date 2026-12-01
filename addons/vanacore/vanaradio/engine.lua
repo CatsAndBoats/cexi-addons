@@ -14,6 +14,8 @@
 --   env.where()            what is heard: { song (nil while it changes over), playing, at, length (seconds) }; nil, or no
 --                          such function, when it can't be told
 --   env.restart()          starts the song heard from its beginning
+--   env.fresh(song)        the song, when next heard, from its beginning (not where it was left)
+--   env.paused()           true while the player has paused the song: it isn't over, and it's left alone
 return function (env)
     local E = {}
 
@@ -21,7 +23,6 @@ return function (env)
     E.SLOT_NAME = { [0] = 'Zone, by day', 'Zone, by night', 'Battle', 'Party battle', 'Mount', 'Defeat', 'Mog House', 'Fishing' }
     -- what the game has for the last three before the server says otherwise (defeat's comes back at every zone-in)
     local DEFAULT = { [DEAD] = 111, [MOG] = 126, [FISH] = 0 }
-    local CHOCOBO_SONG = 212
     E.MIX = 'mix' -- a choice: one of the favourites, another at each zone-in
 
     -- zone nil: not known yet, and nothing is done
@@ -62,12 +63,12 @@ return function (env)
         end
         return all_songs
     end
-    -- a group's songs: one of songs.lua's, or a Pivot folder
+    -- a group's songs: one of songs.lua's, a Pivot folder (song.pack), or a part of one
     function E.group_songs(group)
         if by_group[group] == nil then
             local list = {}
             for id, song in pairs(env.songs) do
-                if song[2] == group then list[#list + 1] = id end
+                if song[2] == group or song.pack == group then list[#list + 1] = id end
             end
             table.sort(list)
             by_group[group] = list
@@ -96,35 +97,99 @@ return function (env)
         return known(choice) and choice or nil
     end
 
+    -- The player's swaps: rows of { where, day, night, solo, party, mount }, a choice or nil (the server's) in each. `where`
+    -- is a zone's number, 'town', 'field', 'dungeon' or 'other' (every zone of that kind), 'silent:' and one of those (every
+    -- such zone the server gives no music to; 'silent:all' all of them), or 'all'. The closest row with a choice wins.
+    E.FIELD = { [DAY] = 'day', [NIGHT] = 'night', [SOLO] = 'solo', [PARTY] = 'party', [MOUNT] = 'mount' }
+    -- the places that are one song's own, by the slot of that song
+    E.SPECIAL = { [MOG] = 'mog', [FISH] = 'fishing', [DEAD] = 'dead' }
+    local function find_row(rows, where)
+        for i, r in ipairs(rows or {}) do
+            if r.where == where then return r, i end
+        end
+        return nil
+    end
+    function E.row(where) return find_row(cfg().rows, where) end
+    function E.is_special(where)
+        for _, w in pairs(E.SPECIAL) do if w == where then return true end end
+        return false
+    end
+
+    -- the rows that apply here, the closest first
+    function E.order(slot, zone)
+        zone = zone or E.zone
+        local kind = E.kind(zone)
+        local silent = (E.server[slot] or 0) == 0
+        return { zone, silent and ('silent:' .. kind) or false, kind, silent and 'silent:all' or false, 'all' }
+    end
+
     -- the player's choice for a slot, before the radio and the server's special songs
     local function choice_for(slot)
         local c = cfg()
-        local z = (c.zones or {})[E.zone]
-        local swaps, silent = c.swaps or {}, c.silent or {}
-        if slot == DAY or slot == NIGHT then
-            local v = z and (slot == NIGHT and z.night or nil)
-            if v ~= nil then return resolve(v, 'night') end
-            v = z and z.music
-            if v ~= nil then return resolve(v, 'field') end
-            local kind = E.kind()
-            if (E.server[slot] or 0) == 0 then return resolve(silent[kind], 'field') end
-            return resolve(swaps[kind], 'field')
+        local field = E.FIELD[slot]
+        if field then
+            -- (no mount song: another addon has taken mount music out, and it stays out)
+            if slot == MOUNT and (E.server[slot] or 0) == 0 then return nil end
+            for _, where in ipairs(E.order(slot)) do
+                local r = where and find_row(c.rows, where)
+                if r and r[field] ~= nil then
+                    -- (a mix is one song by day and by night)
+                    return resolve(r[field], tostring(where) .. ':' .. (slot <= NIGHT and 'zone' or field))
+                end
+            end
+            return nil
         end
-        if slot == SOLO or slot == PARTY then
-            if z and z.battle ~= nil then return resolve(z.battle, 'battle') end
-            if slot == SOLO then return resolve(swaps.solo, 'solo') end
-            return resolve(swaps.party, 'party')
-        end
-        if slot == MOUNT then
-            -- (0 here: another addon has taken mount music out, and it stays out)
-            if (E.server[slot] or 0) == 0 then return nil end
-            if E.server[slot] == CHOCOBO_SONG then return resolve(swaps.chocobo, 'chocobo') end
-            return resolve(swaps.mount, 'mount')
-        end
-        if slot == DEAD then return resolve(swaps.dead, 'dead') end
-        if slot == MOG then return resolve(swaps.mog, 'mog') end
-        if slot == FISH then return resolve(swaps.fishing, 'fishing') end
+        -- (the Mog House, fishing and being defeated: rows of their own, with a `song`)
+        local where = E.SPECIAL[slot]
+        local r = where and find_row(c.rows, where)
+        if r and r.song ~= nil then return resolve(r.song, where) end
         return nil
+    end
+
+    -- Settings of an earlier VanaRadio as rows: swaps by kind of place (and silent ones), and zones' own choices
+    function E.migrate(c)
+        c.rows = c.rows or {}
+        local function row(where)
+            local r = find_row(c.rows, where)
+            if r == nil then
+                r = { where = where }
+                c.rows[#c.rows + 1] = r
+            end
+            return r
+        end
+        local s, silent, zones = c.swaps or {}, c.silent or {}, c.zones or {}
+        for _, where in pairs(E.SPECIAL) do
+            if s[where] ~= nil then
+                row(where).song = s[where]
+                s[where] = nil
+            end
+        end
+        for _, kind in ipairs({ 'town', 'field', 'dungeon', 'other' }) do
+            if s[kind] ~= nil then
+                local r = row(kind)
+                r.day, r.night = s[kind], s[kind]
+            end
+            if silent[kind] ~= nil then
+                local r = row('silent:' .. kind)
+                r.day, r.night = silent[kind], silent[kind]
+            end
+        end
+        local mount = s.mount ~= nil and s.mount or s.chocobo
+        if s.solo ~= nil or s.party ~= nil or mount ~= nil then
+            local r = row('all')
+            r.solo, r.party, r.mount = s.solo, s.party, mount
+        end
+        for zone, z in pairs(zones) do
+            local id = tonumber(zone)
+            if id and type(z) == 'table' then
+                local r = row(id)
+                r.day = z.music
+                if z.night ~= nil then r.night = z.night else r.night = z.music end
+                r.solo, r.party = z.battle, z.battle
+            end
+        end
+        for _, k in ipairs({ 'town', 'field', 'dungeon', 'other', 'solo', 'party', 'mount', 'chocobo' }) do s[k] = nil end
+        c.silent, c.zones = nil, nil
     end
 
     function E.radio_covers(slot)
@@ -287,6 +352,7 @@ return function (env)
         r.on, r.song = true, song
         E.elapsed, E.preview = 0, nil
         E.jumped()
+        if env.fresh then env.fresh(song) end
         cfg().enabled = true
         E.apply()
         return true
@@ -300,6 +366,7 @@ return function (env)
 
     function E.set_preview(song)
         if song ~= nil and not known(song) then return end
+        if song ~= nil and env.fresh then env.fresh(song) end
         E.preview = song
         E.apply()
     end
@@ -352,6 +419,7 @@ return function (env)
     local function follow(w)
         local r = cfg().radio or {}
         if w.song == nil then return end -- changing over
+        if env.paused and env.paused() then T.silent, T.heard = nil, nil return end
         if T.song ~= w.song then T = { song = w.song } end
         local now = env.clock()
         local ended, stopped = false, false
@@ -390,6 +458,7 @@ return function (env)
         if w ~= nil then return follow(w) end
         local r = cfg().radio or {}
         if not (r.on and cfg().enabled ~= false and (r.song or 0) ~= 0) or E.preview ~= nil then return end
+        if env.paused and env.paused() then return end
         local _, playing = env.read()
         if playing ~= nil and playing ~= r.song then return end
         E.elapsed = E.elapsed + dt

@@ -5,6 +5,7 @@ field, in dungeons, in battle, in your Mog House, mounted, fishing, defeated), a
 In game (/vanaradio works as well as /radio):
   /radio                        the window on or off
   /radio play <name or number>  plays a song wherever you go, until it is stopped
+  /radio pause                  pauses the song, or goes on with it
   /radio stop                   back to the music of the place (and of your swaps)
   /radio next | prev            the next song, the one before
   /radio shuffle | repeat | order   what comes after a song
@@ -47,13 +48,14 @@ local SONGS, ZONES = require('songs'), require('zones')
 -- A choice is a song's number, 0 for silence, or 'mix' (one of the favourites at each zone-in); none is the server's.
 -- (radio.mode: 'repeat', 'next' or 'shuffle'; radio.from: 'all', 'favs' or a group of songs.lua's)
 local DEFAULTS = {
-    scale = 0, opacity = 100, w = 960, h = 720, theme = 'bard', page = 'songs', group = 'all', filter = 'all',
+    scale = 0, opacity = 100, w = 960, h = 720, theme = 'bard', page = 'songs', group = 'all',
     enabled = true, -- VanaRadio's choices at all
     respect = true, -- the server's special songs (a battle's, an event's) win over the swaps
     radio = { on = false, song = 109, mode = 'repeat', from = 'all', battle = true, elsewhere = true },
-    swaps = {},  -- town, field, dungeon, other, solo, party, mount, chocobo, dead, mog, fishing -> choice
-    silent = {}, -- town, field, dungeon, other -> choice, where the server has no music
-    zones = {},  -- zone -> { music, night, battle }
+    -- the swaps: { where, day, night, solo, party, mount } (engine.lua's E.order: a zone, a kind of place, the silent ones, or
+    -- every zone), a choice or nothing (the server's) in each
+    rows = {},
+    swaps = {},  -- (settings of an earlier VanaRadio: now rows)
     favs = {},   -- song -> true
     unmute = 50, -- the Music Volume the speaker goes back to
     -- the mini player: where it is (shares of the screen; x its left or right edge, by align) and how it looks
@@ -66,7 +68,7 @@ local session = vana.settings.register({ name = 'session', defaults = { at = 0, 
 local C = {
     U = U, G = G, PAD = PAD, SONGS = SONGS, ZONES = ZONES,
     cfg = config.data,
-    st = { open = false, anim = 0, query = { songs = { '' }, zones = { '' }, pick = { '' } }, pick = nil, zone = nil },
+    st = { open = false, anim = 0, query = { songs = { '' }, pick = { '' } }, pick = nil, zone = nil },
     zone_names = {}, rev = 0, alpha = 1,
 }
 local cfg, st = C.cfg, C.st
@@ -171,6 +173,8 @@ local E = require('engine')({
     random = function (n) return math.random(n) end,
     where = function () return C.PL and C.PL.where() end,
     restart = function () if C.PL then C.PL.seek(0) end end,
+    fresh = function (song) if C.PL then C.PL.fresh(song) end end,
+    paused = function () return C.PL ~= nil and C.PL.paused ~= nil end,
 })
 C.E = E
 C.PL = require('player')(C)
@@ -179,6 +183,7 @@ C.K = require('packs')(C)
 function C.save() C.rev = C.rev + 1 config:save() end
 -- another character's choices came in
 function C.changed()
+    E.migrate(cfg)
     U.apply_theme(cfg.theme)
     C.rev = C.rev + 1
     E.apply()
@@ -203,15 +208,28 @@ C.GROUPS = {
 function C.groups()
     local out = {}
     for _, g in ipairs(C.GROUPS) do out[#out + 1] = g end
-    for _, g in ipairs(C.K.list) do out[#out + 1] = g end
+    for _, g in ipairs(C.K.list) do
+        out[#out + 1] = g
+        for _, sub in ipairs(g.subs or {}) do out[#out + 1] = { id = sub.id, name = sub.full } end
+    end
     return out
 end
 -- the part of the game a song came with, or its Pivot folder
 function C.album(song)
     local s = SONGS[song or -1]
     if s == nil then return nil end
+    if s.pack then
+        for _, g in ipairs(C.K.list) do if g.id == s.pack then return g.album end end
+        return nil
+    end
     for _, g in ipairs(C.GROUPS) do if g.id == s[2] then return g.name end end
-    for _, g in ipairs(C.K.list) do if g.id == s[2] then return g.album end end
+    return nil
+end
+-- the part of the game a song is of (a Pivot folder's too)
+function C.kind_name(song)
+    local s = SONGS[song or -1]
+    local kind = s and (s.kind or s[2])
+    for _, g in ipairs(C.GROUPS) do if g.id == kind then return g.name end end
     return nil
 end
 C.KINDS = { { 'town', 'Towns', 'city' }, { 'field', 'Fields', 'field' }, { 'dungeon', 'Dungeons', 'dungeon' }, { 'other', 'Everywhere else', 'globe' } }
@@ -220,6 +238,11 @@ function C.title(song)
     if song == 0 then return 'Silence' end
     local s = SONGS[song or -1]
     return s and s[1] or ('Song ' .. tostring(song))
+end
+-- the song's own name alone: a Pivot file's without its file name ("music107 - The Kingdom of San d'Oria": the kingdom)
+function C.song_name(song)
+    local title = C.title(song)
+    return title:match('^music%d+ %- (.+)$') or title
 end
 -- "Later years - All Smiles"
 function C.full_title(song)
@@ -290,6 +313,8 @@ end
 
 -- how far through the song heard is, and how long it is (seconds), and whether it can be moved; nil when it isn't known
 function C.progress()
+    local p = C.PL.paused
+    if p then return p.share * p.length, p.length, true end
     local w = C.PL.where()
     if w and w.song and w.playing and w.length > 0 then return math.min(w.at, w.length), w.length, C.PL.seek_ok end
     local r = cfg.radio
@@ -324,7 +349,7 @@ function C.open(on)
         cfg.mini.on = false
         C.scan()
     else
-        C.close_picker()
+        if V then V.close_dd() end
         config:save()
     end
 end
@@ -342,8 +367,11 @@ function C.scan()
 end
 
 function C.play(song)
+    local p = C.PL.paused
     if not E.play(song) then return false end
     C.save()
+    -- (the paused song asked for again: from its beginning)
+    if p and p.song == song then C.PL.seek(0) end
     if song ~= 0 and C.volume() == 0 then
         if st.open then U.toast('warn', 'The game\'s music is muted', 'Click the speaker at the top to hear it', 5, 'volume-xmark')
         else say('the game\'s Music Volume is 0: /radio volume 50 to hear it') end
@@ -351,8 +379,26 @@ function C.play(song)
     return true
 end
 function C.stop()
+    local p = C.PL.paused
+    C.PL.paused = nil
     E.stop()
     C.save()
+    -- (where the place's own song is the one paused, it goes on: nothing else would start it)
+    if p then C.PL.seek(p.share) end
+end
+function C.pause()
+    return C.PL.pause()
+end
+function C.resume()
+    if C.PL.resume() then
+        E.jumped()
+        return true
+    end
+    return false
+end
+function C.toggle_pause()
+    if C.PL.paused then return C.resume() end
+    return C.pause()
 end
 function C.step(by)
     E.next(by)
@@ -371,25 +417,45 @@ function C.enable(on)
     C.keep()
 end
 
--- Asks for a song: `on_pick(choice)` with a number, 0, E.MIX, or nil for the server's
-function C.pick(title, choice, on_pick, opts)
-    st.pick = { title = title, choice = choice, on_pick = on_pick, opts = opts or {} }
-    st.query.pick[1] = ''
+-- The swaps' rows: one added (or, there already, shown), one taken out, fields of one set
+function C.add_row(where)
+    if E.row(where) == nil then
+        cfg.rows[#cfg.rows + 1] = { where = where }
+        C.save()
+    end
+    st.flash, st.flash_at = where, U.clock()
 end
-function C.close_picker(choice, chosen)
-    local p = st.pick
-    st.pick = nil
-    if E.preview ~= nil then E.set_preview(nil) end
-    if p and chosen then
-        p.on_pick(choice)
+-- a row moved to another place (one that has a row already is shown instead)
+function C.move_row(r, where)
+    if where == r.where then return end
+    if E.row(where) then
+        st.flash, st.flash_at = where, U.clock()
+        U.toast('warn', 'That place has a row', 'It\'s shown in the table', 3, 'circle-info')
+        return
+    end
+    -- (a special place keeps one song, the others a song for each part of the day: what was chosen doesn't carry over)
+    if (E.is_special(r.where) ~= E.is_special(where)) then
+        for k in pairs(r) do if k ~= 'where' then r[k] = nil end end
+    end
+    r.where = where
+    C.keep()
+    st.flash, st.flash_at = where, U.clock()
+end
+function C.remove_row(where)
+    local _, i = E.row(where)
+    if i then
+        table.remove(cfg.rows, i)
         C.keep()
     end
 end
-
-function C.zone_choice(zone, field, choice)
-    local z = cfg.zones[zone] or {}
-    z[field] = choice
-    cfg.zones[zone] = next(z) ~= nil and z or nil
+function C.set_row(where, fields)
+    local r = E.row(where)
+    if r == nil then
+        r = { where = where }
+        cfg.rows[#cfg.rows + 1] = r
+    end
+    for k, v in pairs(fields) do r[k] = v end
+    C.keep()
 end
 
 -------------------------------------------------------------------------------
@@ -398,7 +464,7 @@ end
 
 local W = { min_w = 820, min_h = 560 }
 local V = nil
-local PAGES = { { 'songs', 'Songs' }, { 'swaps', 'Swaps' }, { 'zones', 'Zones' }, { 'settings', 'Settings' } }
+local PAGES = { { 'songs', 'Songs' }, { 'swaps', 'Swaps' }, { 'settings', 'Settings' } }
 C.PAGES = PAGES
 
 local function auto_scale()
@@ -408,13 +474,13 @@ end
 function C.scale_now() return (cfg.scale and cfg.scale > 0) and cfg.scale or auto_scale() end
 
 local function back()
-    if st.pick then C.close_picker()
+    if st.dd then V.close_dd()
     else C.open(false) end
 end
 
 local function pad_buttons()
     if PAD.pressed('cancel') then back() return end
-    if st.pick then return end
+    if st.dd then return end
     local turn = (PAD.pressed('r1') and 1 or 0) - (PAD.pressed('l1') and 1 or 0)
     if turn ~= 0 then
         local i = 1
@@ -422,7 +488,7 @@ local function pad_buttons()
         cfg.page = PAGES[(i - 1 + turn) % #PAGES + 1][1]
     end
     if PAD.pressed('y') then
-        if cfg.radio.on then C.stop() else C.play(cfg.radio.song) end
+        if cfg.radio.on and cfg.enabled then C.toggle_pause() else C.play(cfg.radio.song) end
     end
     if PAD.pressed('x') then C.step(1) end
     -- the triggers: the volume
@@ -431,8 +497,8 @@ local function pad_buttons()
 end
 
 local function draw_legend(dl, x, y, w)
-    local items = { { 'confirm', 'Select' }, { 'cancel', st.pick and 'Back' or 'Close' } }
-    if not st.pick then
+    local items = { { 'confirm', 'Select' }, { 'cancel', st.dd and 'Back' or 'Close' } }
+    if not st.dd then
         items[#items + 1] = { 'l1 r1', 'Pages' }
         items[#items + 1] = { 'y', cfg.radio.on and 'Stop' or 'Play' }
         items[#items + 1] = { 'x', 'Next' }
@@ -525,6 +591,7 @@ local ticked = 0
 vana.events.on('present', function ()
     local now = clock()
     pcall(C.PL.frame)
+    pcall(C.PL.watch_pause)
     -- the music: four times a second is plenty
     if now - ticked >= 0.25 then
         local dt = math.min(1, now - ticked)
@@ -553,6 +620,7 @@ vana.events.on('present', function ()
     U.anim.pad_shown = PAD.shown()
     G.no_tips = PAD.shown()
     if st.open or st.anim > 0 then draw_main(t, dt) end
+    if st.dd and V then V.dropdown(t, dt) end
     if mini then C.M.draw(dt) end
     pcall(G.draw_tip, dt)
     local okt, errt = pcall(U.draw_toasts, t)
@@ -600,7 +668,7 @@ end)
 
 vana.events.on('logout', function ()
     E.forget()
-    st.open, st.pick = false, nil
+    st.open, st.dd = false, nil
 end)
 
 -------------------------------------------------------------------------------
@@ -610,6 +678,7 @@ end)
 local HELP = {
     '/radio: the window on or off (/vanaradio is the same)',
     '/radio play <name or number>: a song wherever you go; /radio stop: back to the place\'s own',
+    '/radio pause: pauses the song, or goes on with it',
     '/radio next, prev, shuffle, repeat, order: what comes after',
     '/radio mute: no music, until /radio stop',
     '/radio on, off: your choices, or the server\'s own music',
@@ -642,6 +711,14 @@ vana.events.on('command', function (e)
         if song == nil then say('no song matches "' .. rest .. '"') return true end
         C.play(song)
         say('playing ' .. C.title(song))
+    elseif what == 'pause' or what == 'resume' then
+        if C.PL.paused then
+            if C.resume() then say('going on') end
+        elseif C.pause() then
+            say('paused: /radio pause again to go on')
+        else
+            say('nothing to pause')
+        end
     elseif what == 'stop' then
         C.stop()
         say('stopped: back to the music of the place')
@@ -674,17 +751,13 @@ vana.events.on('command', function (e)
     elseif what == 'zone' then
         if E.zone == nil then say('the zone isn\'t known yet: try again after the next one') return true end
         if rest:lower() == 'clear' or rest:lower() == 'none' then
-            C.zone_choice(E.zone, 'music', nil)
-            C.zone_choice(E.zone, 'night', nil)
-            C.keep()
+            C.remove_row(E.zone)
             say(C.zone_name(E.zone) .. ': the server\'s own music')
             return true
         end
         local song = C.find_song(rest)
         if song == nil then say(rest == '' and '/radio zone <song name or number>, or clear' or ('no song matches "' .. rest .. '"')) return true end
-        C.zone_choice(E.zone, 'music', song)
-        C.zone_choice(E.zone, 'night', nil)
-        C.keep()
+        C.set_row(E.zone, { day = song, night = song })
         say(C.zone_name(E.zone) .. ': ' .. C.title(song))
     elseif what == 'settings' or what == 'config' then
         C.open(true)
@@ -747,6 +820,8 @@ vana.events.on('load', function ()
     if not okp then fail('player', errp) end
     C.scan()
     C.M = require('mini')(C)
+    E.migrate(cfg)
+    if cfg.page == 'zones' then cfg.page = 'swaps' end -- (the Zones page is gone: its rows are in the Swaps table)
     V = require('views')(C)
     C.V = V
     local ok, err = pcall(resume)
@@ -765,6 +840,7 @@ vana.events.on('unload', function ()
         session:save()
         pcall(E.restore)
     end
+    if C.PL.paused then pcall(C.PL.resume) end
     pcall(C.PL.release)
     pcall(PAD.teardown, 'vanaradio')
     pcall(U.release_textures)

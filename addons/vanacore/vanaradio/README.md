@@ -5,20 +5,23 @@ The game's music as you like it, in a window opened with `/radio`.
 - **Play any song.** All 220 of the game's songs, by the part of the game they came with, with a search box and
   favourites. A song plays wherever you go until it is stopped, over battles, mounts and zone changes (both can be left
   out in the settings). Next and previous, and after a song: the same again, the next, or any other.
-- **Swap songs.** A song of your own for towns, fields, dungeons and everywhere else, for battles alone and in a party,
-  and for your Mog House, fishing, chocobos, other mounts and defeat.
-- **Music for silent zones.** About half the game's zones have none. Choose a song for all the silent towns, fields or
-  dungeons at once, or zone by zone (with another for the night and for battles there).
-- **A choice** can also be *Silence*, or *Surprise me*: one of your favourites, another at each zone. The picker's play
-  buttons let you listen first.
+- **Swaps.** A table: *Add swap* adds a row for a zone, a kind of place (towns, fields, dungeons, everywhere else), the
+  silent ones of a kind, or every zone, and each row has a song for the day, the night, battle alone, battle in a party
+  and mounts, *Server* where it's left alone. Below it, the Mog House, fishing and defeat.
+- **Music for silent zones.** About half the game's zones have none: a row for silent zones (or silent towns, fields...)
+  gives them music without touching the zones that have their own.
+- **The song dropdown** searches every song, and lists them by the part of the game they came with (and each Pivot
+  folder's by its parts), with *Server*, *Silence* and *Surprise me* (one of your favourites, another at each zone) at
+  the top. Its play buttons let you listen first.
 - **Now playing.** What is heard, for what (the zone by day, a battle, a mount...) and why: the server's, your choice,
   the radio.
 - **The server's special songs come through.** A battlefield's or an event's song is heard in place of your swaps until
   it ends (a switch in the settings). Cutscenes keep their own music.
 - **Pivot folders.** Each folder in Pivot's root with music in it (`sound*\win\music\data\musicNNN.bgw`) is a group of its
   own, `Pivot: <folder>`, listed by file. They're played from where they are, switched on in Pivot or not, so the game's own
-  song of the same number is still there to choose. They can be used for swaps and zones as any other.
-- **Moving through a song.** The bar under the song's name has its time and length, and can be dragged.
+  song of the same number is still there to choose. They can be used in swaps as any other.
+- **Moving through a song.** The bar under the song's name has its time and length, and can be dragged. **Pause** stops
+  the song where it is, leaving the game's music as it is; play goes on from there. **Stop** is back to the place's music.
 - **Mini player.** Minimize, and only the song's name is left on the screen, with a small radio before it. A click opens the
   window again; Shift and a drag move it. Its icon, timer, shadow, alignment, font, size and colour are in the settings.
 - **Mouse, keys and controller**, the family's themes, sizes and opacity, kept per character.
@@ -35,12 +38,13 @@ Only you hear it, and nothing is sent to the server.
 |---|---|
 | `/radio` | The window on or off |
 | `/radio play <name or number>` | A song wherever you go |
+| `/radio pause` | Pauses the song, or goes on with it |
 | `/radio stop` | Back to the music of the place, and your swaps |
 | `/radio next`, `/radio prev` | The next song, the one before |
-| `/radio repeat`, `order`, `shuffle` | After a song: the same, the next, any other |
+| `/radio repeat`, `order`, `shuffle` | After a song: loop, in order, randomise |
 | `/radio mute` | No music, until `/radio stop` |
 | `/radio on`, `/radio off` | Your choices, or the server's own music everywhere |
-| `/radio zone <name or number>` | A song for the zone you are in; `/radio zone clear` takes it back |
+| `/radio zone <name or number>` | A swap row for the zone you are in, that song by day and night; `/radio zone clear` takes the row out |
 | `/radio now` | What is playing, and why |
 | `/radio volume <0-100>` | The game's Music Volume |
 | `/radio mini` | The mini player in place of the window, and back |
@@ -51,9 +55,11 @@ Only you hear it, and nothing is sent to the server.
 
 1. The radio, where it is heard.
 2. The server's special song, unless the settings say otherwise.
-3. The zone's own choice (at night its night song, if it has one).
-4. The choice for that kind of place: one for zones with music, one for zones without.
-5. The server's.
+3. The closest swap row with a song in that column: the zone's, then its silent kind's (where the server has no music),
+   its kind's, every silent zone's, every zone's.
+4. The server's.
+
+All of it only while VanaRadio is on (the power button).
 
 ## How it works
 
