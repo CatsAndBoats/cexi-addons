@@ -627,7 +627,7 @@ return function (C)
     -- Custom: your own folders of music, as a tree (custom.lua)
     ---------------------------------------------------------------------------
 
-    local CUSTOM = { path = { '' }, rows = nil, key = nil }
+    local CUSTOM = { rows = nil, key = nil }
     local function bytes_text(n)
         if n >= 1073741824 then return ('%.1f GB'):format(n / 1073741824) end
         return ('%d MB'):format(math.floor(n / 1048576 + 0.5))
@@ -717,20 +717,10 @@ return function (C)
             list('##vr_custom', x, y, w, h, { nothing(CU.why or 'Songs of your own can\'t be played here') })
             return
         end
-        -- the bar: Add folder (Windows' dialog), or a path typed in; Rescan
-        local bh = S(36)
-        local add_w, go_w, re_w = S(140), S(70), S(112)
-        if U.button(dl, '##vr_cadd', x, y, add_w, bh, 'Add Folder', P.accent, 'solid', 'plus', F.semi, T.small) then C.add_folder() end
-        local fx = x + add_w + S(10)
-        local fw = w - add_w - go_w - re_w - S(30)
-        imgui.SetCursorScreenPos({ fx, y + S(1) })
-        local _, _, submitted = G.field('##vr_cpath', 'Or paste a folder\'s path here', CUSTOM.path, fw, T.small, 260)
-        local typed = (CUSTOM.path[1] or ''):gsub('^%s+', ''):gsub('%s+$', '')
-        local go = U.button(dl, '##vr_cgo', fx + fw + S(10), y, go_w, bh, 'Add', P.accent, 'ghost', nil, F.semi, T.small)
-        if (go or submitted) and typed ~= '' then
-            if C.add_folder(typed) then CUSTOM.path[1] = '' end
-        end
-        if U.button(dl, '##vr_cre', x + w - re_w, y, re_w, bh, 'Rescan', P.accent, 'ghost', 'arrows-rotate', F.semi, T.small) then
+        -- the bar: Add Folder (Windows' dialog) and Rescan, the same size (a path typed in: /radio custom add <folder>)
+        local bh, bw = S(36), S(140)
+        if U.button(dl, '##vr_cadd', x, y, bw, bh, 'Add Folder', P.accent, 'solid', 'plus', F.semi, T.small) then C.add_folder() end
+        if U.button(dl, '##vr_cre', x + bw + S(10), y, bw, bh, 'Rescan', P.accent, 'ghost', 'arrows-rotate', F.semi, T.small) then
             CU.rescan()
             U.toast('ok', 'Looked again', 'Your folders\' songs are up to date', 3, 'circle-check')
         end
@@ -738,7 +728,7 @@ return function (C)
         local ly = y + bh + S(18)
         local songs = 0
         for _, node in ipairs(CU.tree) do songs = songs + node.count end
-        local bytes, made = CU.usage()
+        local bytes, made, spare = CU.usage()
         local info = #CU.tree .. (#CU.tree == 1 and ' folder' or ' folders') .. '  ·  ' .. songs .. (songs == 1 and ' song' or ' songs')
         if made > 0 then info = info .. '  ·  ' .. made .. ' ready to play (' .. bytes_text(bytes) .. ')' end
         local doing = CU.working_on()
@@ -747,12 +737,15 @@ return function (C)
             info = info .. '  ·  getting ' .. C.title(doing) .. ' ready ' .. math.floor((share or 0) * 100) .. '%'
             if CU.waiting() > 1 then info = info .. ' (' .. (CU.waiting() - 1) .. ' more)' end
         end
-        local cw = S(128)
+        -- Clear Cache: the converted files of songs nothing uses (a swap, a playlist, the favourites)
+        local label = 'Clear Cache (' .. bytes_text(spare) .. ')'
+        local cw = math.max(S(128), U.measure(label, F.semi, T.tiny) + S(44))
         U.text_mid(dl, x + S(2), ly, U.fit(info, F.text, T.small, w - cw - S(16)), doing and P.cyan or P.dim, F.text, T.small)
-        if made > 0 then
+        if spare > 0 then
             local sure = st.cu_clear ~= nil and U.clock() - st.cu_clear < 4
             if not sure then st.cu_clear = nil end
-            if U.button(dl, '##vr_cclear', x + w - cw, ly - S(14), cw, S(28), sure and 'Sure?' or 'Free space', P.danger, sure and 'solid' or 'ghost', 'trash-can', F.semi, T.tiny) then
+            local pressed, over = U.button(dl, '##vr_cclear', x + w - cw, ly - S(14), cw, S(28), sure and 'Sure?' or label, P.danger, sure and 'solid' or 'ghost', 'trash-can', F.semi, T.tiny)
+            if pressed then
                 if sure then
                     st.cu_clear = nil
                     CU.clear()
@@ -760,7 +753,9 @@ return function (C)
                     st.cu_clear = U.clock()
                 end
             end
-            if sure then G.tip('Click again: the files made to play your songs are deleted, and made again when next played') end
+            if over then
+                G.tip(sure and 'Click again to delete them' or 'This deletes BGW converted files that are not being used in a swap, playlist or your favourites.')
+            end
         end
         local key = C.rev
         if CUSTOM.key ~= key then

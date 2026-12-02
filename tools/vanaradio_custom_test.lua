@@ -196,8 +196,15 @@ check(C.E.want(0) == new, 'the swap heard once it\'s ready')
 local song2 = nil
 for id, s in pairs(C.SONGS) do if s.custom and not s.ready and s[1] ~= 'fake' then song2 = id end end
 check(song2 == nil, 'every song but the broken one ready now')
+C.cfg.favs[ids.music108] = true
+local _, _, spare, nspare = CU.usage()
+check(nspare > 0 and spare > 0, 'Clear Cache would free ' .. tostring(nspare) .. ' files (' .. tostring(spare) .. ' bytes)')
 C.CU.clear()
-check(not C.SONGS[ids.Odd].ready and not exists(made(ids.Odd)), 'Free space: the files made deleted')
+check(not C.SONGS[ids.Odd].ready and not exists(made(ids.Odd)), 'Clear Cache: a song nothing uses deleted')
+check(C.SONGS[new].ready and exists(made(new)), 'a swap\'s song kept')
+check(C.SONGS[ids.music108].ready and exists(made(ids.music108)), 'a favourite kept')
+check(select(4, CU.usage()) == 0, 'and nothing left to clear')
+C.cfg.favs[ids.music108] = nil
 check(C.E.play(ids.Odd) == true and C.cfg.radio.song ~= ids.Odd, 'played when not ready: it waits')
 run()
 check(C.cfg.radio.on and C.cfg.radio.song == ids.Odd, 'and plays once it is')

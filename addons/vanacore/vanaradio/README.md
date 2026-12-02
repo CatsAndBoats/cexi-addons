@@ -21,7 +21,7 @@ The game's music as you like it, in a window opened with `/radio`.
 - **Pivot folders.** Each folder in Pivot's root with music in it (`sound*\win\music\data\musicNNN.bgw`) is a group of its
   own, its songs under the part of the game they're of. They're played from where they are, switched on in Pivot or not, so
   the game's own song of the same number is still there to choose. They can be used in swaps as any other.
-- **Your own music (the Custom page).** *Add Folder* (or a path pasted in) adds a folder of `.mp3`, `.ogg`, `.wav`,
+- **Your own music (the Custom page).** *Add Folder* (Windows' folder dialog; `/radio custom add <folder>` for a path) adds a folder of `.mp3`, `.ogg`, `.wav`,
   `.flac`, `.m4a`, `.wma` or the game's own `.bgw`, and the folders in it, listed as a tree. Its songs are songs like any
   other: played, listened to, starred, put in playlists, and chosen in the swaps (zones, battle, mounts...), each folder a
   group in the song dropdown and on the Songs page. *Rescan* looks at the folders again; *Remove* takes one out (its files
@@ -134,8 +134,8 @@ Pivot folder is (from the same numbers: `packs.json`), and each of its songs, th
 Only the songs used are made ready: played or listened to, and every one a swap, a playlist or the favourites has (as they're
 chosen, and at each start). It's done a little each frame (4 ms), and kept. Until a swap's song is ready that swap is the
 server's music, and a song played or listened to starts once it is ("Getting it ready" while it waits). A `.wav` is about ten
-times an `.mp3`'s size: the Custom page says how much the made files take up, and *Free space* deletes them (each is made
-again when next used). A file changed since it was made is made again. A file Windows can't read says *Can't be played*.
+times an `.mp3`'s size: the Custom page says how much the made files take up, and *Clear Cache* deletes those of songs no
+swap, playlist or favourite uses (each is made again when next played). A file changed since it was made is made again. A file Windows can't read says *Can't be played*.
 
 A folder's songs keep their numbers (`custom.json`), so the swaps and playlists that have them still do after a rescan, and
 after the folder is removed and added again. Up to 1023 songs a folder, eight folders deep.

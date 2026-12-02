@@ -587,23 +587,49 @@ return function (C)
         CU.rebuild()
     end
 
-    -- the files made ready taken away (they're made again when next used)
-    function CU.clear()
+    -- the songs the player's choices use (song -> true): the swaps, the radio's song, the favourites and the playlists'.
+    -- (want_used makes these ready again at every save, so a clear keeps them.)
+    -- Also the same songs as a list, in that order (the swaps' first).
+    function CU.used()
+        local c, set, list = C.cfg, {}, {}
+        local function use(song)
+            if type(song) == 'number' and song >= 1024 and not set[song] then set[song] = true list[#list + 1] = song end
+        end
+        for _, r in ipairs(c.rows or {}) do
+            use(r.day) use(r.night) use(r.solo) use(r.party) use(r.mount) use(r.song)
+        end
+        use(c.radio and c.radio.song)
+        for id in pairs(c.favs or {}) do use(id) end
+        for _, p in ipairs(c.playlists or {}) do for _, id in ipairs(p.songs or {}) do use(id) end end
+        return set, list
+    end
+
+    -- the made files nothing uses, with what they hold: f, t, id (the song playing or heard is kept too)
+    local function unused()
+        local used, out = CU.used(), {}
         local playing = C.PL.where and C.PL.where()
+        if playing and playing.song then used[playing.song] = true end
+        if C.E and C.E.preview then used[C.E.preview] = true end
         for _, f in ipairs(store.data.folders) do
             for _, t in pairs(f.tracks) do
                 local id = f.id * 1024 + t.n
-                if not (playing and playing.song == id) and t.made then
-                    os.remove(cache_file(f, t.n))
-                    t.made, t.bytes = nil, nil
-                end
+                if t.made and not used[id] then out[#out + 1] = { f = f, t = t, id = id } end
             end
+        end
+        return out
+    end
+
+    -- Clear Cache: the made files of songs nothing uses deleted (they're made again when next played)
+    function CU.clear()
+        for _, u in ipairs(unused()) do
+            os.remove(cache_file(u.f, u.t.n))
+            u.t.made, u.t.bytes = nil, nil
         end
         store:save()
         CU.rebuild()
     end
 
-    -- how much the files made ready take up (bytes), and how many
+    -- how much the files made ready take up (bytes), and how many; then how much of it Clear Cache would free, and how many
     function CU.usage()
         local bytes, n = 0, 0
         for _, f in ipairs(store.data.folders) do
@@ -611,7 +637,9 @@ return function (C)
                 if t.made and t.bytes then bytes, n = bytes + t.bytes, n + 1 end
             end
         end
-        return bytes, n
+        local free, fn = 0, 0
+        for _, u in ipairs(unused()) do free, fn = free + (u.t.bytes or 0), fn + 1 end
+        return bytes, n, free, fn
     end
 
     function CU.is_open(id) return store.data.open[id] == true end
@@ -661,14 +689,11 @@ return function (C)
 
     -- every custom song the player's choices use, made ready
     function CU.want_used()
-        local c = C.cfg
-        local function want(song) if type(song) == 'number' and song >= 1024 and C.SONGS[song] and C.SONGS[song].custom and not C.SONGS[song].ready then CU.need(song) end end
-        for _, r in ipairs(c.rows or {}) do
-            want(r.day) want(r.night) want(r.solo) want(r.party) want(r.mount) want(r.song)
+        local _, list = CU.used()
+        for _, song in ipairs(list) do
+            local s = C.SONGS[song]
+            if s and s.custom and not s.ready then CU.need(song) end
         end
-        want(c.radio and c.radio.song)
-        for id in pairs(c.favs or {}) do want(id) end
-        for _, p in ipairs(c.playlists or {}) do for _, id in ipairs(p.songs or {}) do want(id) end end
     end
 
     function CU.cancel_folder(f)
