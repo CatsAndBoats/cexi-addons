@@ -17,6 +17,7 @@ In game (/vanaradio works as well as /radio):
   /radio mini                   the mini player: the song's name on the screen in place of the window
   /radio scale <pct|auto>       the window's size, 60 to 250
   /radio settings               the settings
+  /radio custom add [folder]    a folder of your own music (the Custom page; custom.lua, vorbis.lua for .ogg)
   /radio help                   this list
 
 How: the server names a zone's songs as you enter it (packet 0x00A) and changes them now and then (0x05F); VanaRadio puts
@@ -181,12 +182,19 @@ local E = require('engine')({
     restart = function () if C.PL then C.PL.seek(0) end end,
     fresh = function (song) if C.PL then C.PL.fresh(song) end end,
     paused = function () return C.PL ~= nil and C.PL.paused ~= nil end,
+    need = function (song, fn) if C.CU then C.CU.need(song, fn) end end,
 })
 C.E = E
 C.PL = require('player')(C)
 C.K = require('packs')(C)
+C.CU = require('custom')(C)
 
-function C.save() C.rev = C.rev + 1 config:save() end
+function C.save()
+    C.rev = C.rev + 1
+    config:save()
+    -- (a song of your own folders newly chosen: made ready)
+    if C.CU.ok then pcall(C.CU.want_used) end
+end
 -- another character's choices came in
 function C.changed()
     E.migrate(cfg)
@@ -234,6 +242,12 @@ end
 -- the part of the game a song is of (a Pivot folder's too)
 function C.kind_name(song)
     local s = SONGS[song or -1]
+    -- (one of your own folders': how it's getting on, else the folder under it)
+    if s and s.custom then
+        local note = C.CU.note(song)
+        if note then return note end
+        return (s.folder or '') ~= '' and (s.folder:match('([^\\]+)$')) or nil
+    end
     local kind = s and (s.kind or s[2])
     for _, g in ipairs(C.GROUPS) do if g.id == kind then return g.name end end
     return nil
@@ -372,12 +386,40 @@ function C.scan()
     if not ok then fail('packs', err) end
 end
 
+-- A folder of your own music: Windows' folder dialog with none given. Says how it went.
+function C.add_folder(path)
+    if not C.CU.ok then
+        U.toast('warn', 'Not here', C.CU.why or 'Songs of your own can\'t be played', 6, 'triangle-exclamation')
+        return false
+    end
+    if path == nil then
+        local okp, picked = pcall(C.CU.pick_folder)
+        if not okp then fail('folder dialog', picked) end
+        if not okp or picked == nil then return false end
+        path = picked
+    end
+    local ok, added, more = pcall(C.CU.add, path)
+    if not ok then
+        fail('custom add', added)
+        added, more = nil, 'That folder couldn\'t be read'
+    end
+    if not added then
+        if st.open then U.toast('warn', 'Not added', more, 6, 'triangle-exclamation') else say(more) end
+        return false
+    end
+    local text = more == 0 and 'No .mp3, .ogg, .wav or .bgw in it (yet): Rescan once there are'
+        or (more .. (more == 1 and ' song' or ' songs') .. ', ready to choose anywhere')
+    if st.open then U.toast(more == 0 and 'warn' or 'ok', 'Folder added', text, 5, 'circle-check') else say('added ' .. path .. ': ' .. text) end
+    return true
+end
+
 -- (`list`: the playlist it is played as part of, and so the playlist heard as a whole; none: a song of its own)
 function C.play(song, list)
     local p = C.PL.paused
     if not E.pl(list or '') then list = nil end
     local before = cfg.radio.list
     cfg.radio.list = list
+    if E.waiting(song) and st.open then U.toast('info', 'Getting it ready', C.title(song) .. ' plays in a moment', 3, 'hourglass-half') end
     if not E.play(song) then
         cfg.radio.list = before
         return false
@@ -506,7 +548,7 @@ end
 
 local W = { min_w = 820, min_h = 560 }
 local V = nil
-local PAGES = { { 'songs', 'Songs' }, { 'swaps', 'Swaps' }, { 'settings', 'Settings' } }
+local PAGES = { { 'songs', 'Songs' }, { 'swaps', 'Swaps' }, { 'custom', 'Custom' }, { 'settings', 'Settings' } }
 C.PAGES = PAGES
 
 local function auto_scale()
@@ -634,6 +676,11 @@ vana.events.on('present', function ()
     local now = clock()
     pcall(C.PL.frame)
     pcall(C.PL.watch_pause)
+    local okc, errc = pcall(C.CU.frame)
+    if not okc and not st.custom_failed then
+        st.custom_failed = true
+        fail('custom', errc)
+    end
     -- the music: four times a second is plenty
     if now - ticked >= 0.25 then
         local dt = math.min(1, now - ticked)
@@ -730,6 +777,7 @@ local HELP = {
     '/radio mini: the song\'s name on the screen in place of the window',
     '/radio now: what is playing  |  /radio scale <pct or auto>  |  /radio settings',
     '/radio playlist <name>: plays a playlist (/radio playlist alone lists them)',
+    '/radio custom add <folder>: a folder of your own music (also: /radio custom rescan, /radio custom list)',
     '/radio update: look for a newer VanaRadio (/radio update off, on: whether it looks by itself at start)',
 }
 
@@ -817,6 +865,19 @@ vana.events.on('command', function (e)
         elseif found == nil then say('no playlist called ' .. rest)
         elseif C.pl_play(found.id) then say('playing ' .. found.name .. ': ' .. C.title(cfg.radio.song))
         else say(found.name .. ' has no songs yet') end
+    elseif what == 'custom' or what == 'folder' then
+        local sub, path = rest:match('^(%S*)%s*(.-)$')
+        sub = (sub or ''):lower()
+        if not C.CU.ok then say(C.CU.why or 'songs of your own can\'t be played here')
+        elseif sub == 'add' then C.add_folder(path ~= '' and path or nil)
+        elseif sub == 'rescan' then
+            C.CU.rescan()
+            say('looked at your folders again')
+        else
+            local lines = {}
+            for _, node in ipairs(C.CU.tree) do lines[#lines + 1] = node.path .. ' (' .. node.count .. ')' end
+            say(#lines == 0 and 'no folders of your own: /radio custom add <folder>' or ('your folders: ' .. table.concat(lines, ', ')))
+        end
     elseif what == 'update' or what == 'selfupdate' then
         C.UP.command(rest)
     elseif what == 'settings' or what == 'config' then
@@ -878,6 +939,11 @@ vana.events.on('load', function ()
     if READ.songs == nil then vana.log('the game\'s songs weren\'t found in this FFXiMain.dll: a change waits for the server\'s next packet, what is playing is guessed, and cutscenes\' songs aren\'t seen') end
     local okp, errp = pcall(C.PL.find)
     if not okp then fail('player', errp) end
+    local okc, errc = pcall(C.CU.start)
+    if not okc then
+        C.CU.ok = false
+        fail('custom', errc)
+    end
     C.scan()
     C.M = require('mini')(C)
     E.migrate(cfg)
@@ -905,6 +971,7 @@ vana.events.on('unload', function ()
     end
     if C.PL.paused then pcall(C.PL.resume) end
     pcall(C.PL.release)
+    pcall(C.CU.release)
     pcall(PAD.teardown, 'vanaradio')
     pcall(U.release_textures)
 end)

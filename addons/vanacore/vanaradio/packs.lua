@@ -5,7 +5,7 @@
 -- A pack's songs are numbered 1024 times the pack's own number and the file's. A pack keeps its number (packs.json), so a
 -- choice of its song is the same one next time; one that has gone is as a choice never made.
 return function (C)
-    local K = { list = {}, at = -1e9 }
+    local K = { list = {}, pivot = {}, at = -1e9 }
     local FOLDERS = { 'sound', 'sound2', 'sound3', 'sound4', 'sound5', 'sound6', 'sound7', 'sound8', 'sound9' }
     -- the part of the game a file's folder holds (as tools/make_vanaradio_data.py has it), for a number the game hasn't
     local KIND = { sound2 = 'zilart', sound3 = 'promathia', sound4 = 'urhgan', sound5 = 'goddess', sound6 = 'addons', sound9 = 'adoulin' }
@@ -82,6 +82,7 @@ return function (C)
     end
 
     local function number_of(name)
+        -- (Pivot folders by their names, custom folders as 'custom:<path>')
         local id = store.data.ids[name]
         if id ~= nil then return id end
         local used = {}
@@ -95,15 +96,24 @@ return function (C)
         end
         return nil
     end
+    K.number_of = number_of -- (custom.lua's folders have numbers from the same 60: a song's number is one or the other's)
+
+    -- the groups: the Pivot folders' and custom.lua's, by name
+    function K.merge()
+        K.list = {}
+        for _, g in ipairs(K.pivot) do K.list[#K.list + 1] = g end
+        for _, g in ipairs(C.CU and C.CU.list or {}) do K.list[#K.list + 1] = g end
+        table.sort(K.list, function (a, b) return a.name:lower() < b.name:lower() end)
+    end
 
     -- Looks again: the packs in K.list ({ id, name, count }), their songs in C.SONGS. Quick enough for every opening of the
     -- window; a file's header is read once.
     function K.scan()
         K.at = C.U.clock()
         local before = {}
-        for id in pairs(C.SONGS) do if id >= 1024 then before[#before + 1] = id end end
+        for id, s in pairs(C.SONGS) do if id >= 1024 and not s.custom then before[#before + 1] = id end end
         for _, id in ipairs(before) do C.SONGS[id] = nil end
-        K.list = {}
+        K.pivot = {}
         for _, place in ipairs(candidates()) do
             local found, n = {}, 0
             for _, folder in ipairs(FOLDERS) do
@@ -136,10 +146,10 @@ return function (C)
                 for _, g in ipairs(C.GROUPS) do
                     if counts[g.id] then subs[#subs + 1] = { id = pack .. ':' .. g.id, name = g.name, full = place.name .. ': ' .. g.name, count = counts[g.id] } end
                 end
-                K.list[#K.list + 1] = { id = pack, name = 'Pivot: ' .. place.name, album = place.name, count = n, subs = subs }
+                K.pivot[#K.pivot + 1] = { id = pack, name = 'Pivot: ' .. place.name, album = place.name, count = n, subs = subs }
             end
         end
-        table.sort(K.list, function (a, b) return a.name:lower() < b.name:lower() end)
+        K.merge()
         C.E.songs_changed()
         C.rev = C.rev + 1
     end
