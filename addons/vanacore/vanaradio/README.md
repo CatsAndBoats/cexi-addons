@@ -21,6 +21,11 @@ The game's music as you like it, in a window opened with `/radio`.
 - **Pivot folders.** Each folder in Pivot's root with music in it (`sound*\win\music\data\musicNNN.bgw`) is a group of its
   own, its songs under the part of the game they're of. They're played from where they are, switched on in Pivot or not, so
   the game's own song of the same number is still there to choose. They can be used in swaps as any other.
+- **Your own music (the Custom page).** *Add Folder* (Windows' folder dialog; `/radio custom add <folder>` for a path) adds a folder of `.mp3`, `.ogg`, `.wav`,
+  `.flac`, `.m4a`, `.wma` or the game's own `.bgw`, and the folders in it, listed as a tree. Its songs are songs like any
+  other: played, listened to, starred, put in playlists, and chosen in the swaps (zones, battle, mounts...), each folder a
+  group in the song dropdown and on the Songs page. *Rescan* looks at the folders again; *Remove* takes one out (its files
+  stay where they are). Below.
 - **Moving through a song.** The bar under the song's name has its time and length, and can be dragged. **Pause** stops
   the song where it is, leaving the game's music as it is; play goes on from there. **Stop** is back to the place's music.
 - **Mini player.** Minimize, and only the song's name is left on the screen, with a small radio before it. A click opens the
@@ -52,6 +57,7 @@ Only you hear it, and nothing is sent to the server.
 | `/radio scale <pct\|auto>` | The window's size, 60 to 250 |
 | `/radio settings` | The settings |
 | `/radio playlist [name]` | Plays a playlist; alone, lists them |
+| `/radio custom add [folder]` | A folder of your own music (Windows' folder dialog with none given); `/radio custom rescan` looks at them again, `/radio custom` lists them |
 | `/radio update` | Looks for a newer VanaRadio now; `off` / `on` switch the look at each start; `from <url>` / `from default` points it at a copy of `vanaradio.json` for testing |
 
 ## Updating itself
@@ -114,6 +120,27 @@ too, as it does in the game.
 Where one of those isn't found (another FFXiMain.dll), that part isn't offered: no Pivot groups, or a bar that doesn't move.
 A song set while the game is between zones is heard once you are in.
 
+## Your own music
+
+The game plays only its own `.bgw` (or a `.wav` inside one), named `musicNNN.bgw`. So a folder of your own is numbered as a
+Pivot folder is (from the same numbers: `packs.json`), and each of its songs, the first time it is used, is made into a
+`musicNNN.bgw` in `settings\addons\vanaradio\tracks\<the folder's number>`, played from there as a Pivot folder's is:
+
+- a `.bgw`, or a 16-bit stereo 44.1 kHz `.wav`, is copied;
+- an `.mp3`, `.flac`, `.m4a`, `.wma` or any other `.wav` is made a 16-bit stereo 44.1 kHz `.wav` by Windows' own Media
+  Foundation;
+- an `.ogg` (Ogg Vorbis, which Windows doesn't read) by `vorbis.lua`, a Vorbis decoder in LuaJIT.
+
+Only the songs used are made ready: played or listened to, and every one a swap, a playlist or the favourites has (as they're
+chosen, and at each start). It's done a little each frame (4 ms), and kept. Until a swap's song is ready that swap is the
+server's music, and a song played or listened to starts once it is ("Getting it ready" while it waits). A `.wav` is about ten
+times an `.mp3`'s size: the Custom page says how much the made files take up, and *Clear Cache* deletes those of songs no
+swap, playlist or favourite uses (each is made again when next played). A file changed since it was made is made again. A file Windows can't read says *Can't be played*.
+
+A folder's songs keep their numbers (`custom.json`), so the swaps and playlists that have them still do after a rescan, and
+after the folder is removed and added again. Up to 1023 songs a folder, eight folders deep.
+`luajit tools/vanaradio_custom_test.lua` runs `custom.lua` and `vorbis.lua` against stand-ins for VanaCore (32-bit LuaJIT).
+
 ## Files
 
 | | |
@@ -121,10 +148,13 @@ A song set while the game is between zones is heard once you are in.
 | `engine.lua` | The rules, with no game in them: `luajit tools/vanaradio_test.lua` runs them alone |
 | `updater.lua`, `sha256.lua` | VanaRadio updating itself from this repository's releases (below) |
 | `player.lua`, `packs.lua` | The place in a song, where a song starts (files that share an id, too: `luajit tools/vanaradio_player_test.lua`), and the Pivot folders' songs |
+| `custom.lua`, `vorbis.lua` | Your own folders of music, and Ogg Vorbis decoded (above) |
 | `mini.lua` | The mini player |
 | `songs.lua`, `zones.lua` | Titles, lengths, and the server's own songs by zone: `tools/make_vanaradio_data.py` |
 | `ui.lua`, `pad.lua` | The family's drawing kit and controller: `tools/make_ui.py` |
 | `settings\addons\vanaradio\<Character>\settings.json` | Everything chosen |
 | `settings\addons\vanaradio\update.json` | Updating itself: on or off, and a version not to try again, for every character |
 | `settings\addons\vanaradio\packs.json` | Each Pivot folder's number, so a choice of its song stays that song |
+| `settings\addons\vanaradio\custom.json` | Your own folders, their songs' numbers and lengths, and the folders open in the tree |
+| `settings\addons\vanaradio\tracks\` | Your own songs made ready for the game |
 | `settings\addons\vanaradio\session.json` | The server's songs as the addon was unloaded, for a reload in the middle of a zone |

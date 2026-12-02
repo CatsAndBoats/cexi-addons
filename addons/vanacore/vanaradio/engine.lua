@@ -16,6 +16,8 @@
 --   env.restart()          starts the song heard from its beginning
 --   env.fresh(song)        the song, when next heard, from its beginning (not where it was left)
 --   env.paused()           true while the player has paused the song: it isn't over, and it's left alone
+--   env.need(song, fn)     a song of the player's own (song.ready false) is wanted: it's made ready, and fn (if any) is
+--                          done once it is. Till then it is as no choice at all.
 return function (env)
     local E = {}
 
@@ -36,7 +38,24 @@ return function (env)
     local zoned_at = -1e9
 
     local function cfg() return env.cfg() end
-    local function known(song) return type(song) == 'number' and (song == 0 or env.songs[song] ~= nil) end
+    -- a song that can be heard now (one of the player's own once it is ready: asked for, when it isn't)
+    local function known(song)
+        if type(song) ~= 'number' then return false end
+        if song == 0 then return true end
+        local s = env.songs[song]
+        if s == nil then return false end
+        if s.ready == false then
+            if env.need then env.need(song) end
+            return false
+        end
+        return true
+    end
+    -- one of the player's own songs, not ready yet
+    local function waiting(song)
+        local s = type(song) == 'number' and env.songs[song] or nil
+        return s ~= nil and s.ready == false and env.need ~= nil
+    end
+    E.waiting = waiting
 
     ---------------------------------------------------------------------------
     -- Choices
@@ -149,7 +168,8 @@ return function (env)
         if choice == nil then return nil end
         if choice == E.MIX then
             if picks[what] == nil then
-                local list = E.favourites()
+                local list = {}
+                for _, id in ipairs(E.favourites()) do if known(id) then list[#list + 1] = id end end
                 if #list == 0 then list = E.all_songs() end
                 picks[what] = list[env.random(#list)]
             end
@@ -406,6 +426,11 @@ return function (env)
     ---------------------------------------------------------------------------
 
     function E.play(song, keep_history)
+        -- (one of the player's own: played once it's ready)
+        if waiting(song) then
+            env.need(song, function () E.play(song, keep_history) end)
+            return true
+        end
         if not known(song) then return false end
         local r = cfg().radio
         if not keep_history and r.on and r.song ~= nil and r.song ~= song then
@@ -439,7 +464,13 @@ return function (env)
         E.apply()
     end
 
+    E.preview_wanted = nil -- (a song of the player's own to listen to, once it's ready)
     function E.set_preview(song)
+        E.preview_wanted = song
+        if waiting(song) then
+            env.need(song, function () if E.preview_wanted == song then E.set_preview(song) end end)
+            return
+        end
         if song ~= nil and not known(song) then return end
         if song ~= nil and env.fresh then env.fresh(song) end
         E.preview = song

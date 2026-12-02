@@ -324,7 +324,7 @@ return function (C)
             local tx = x + S(40)
             if opts.preview then
                 imgui.SetCursorScreenPos({ x + S(4), y + S(2) })
-                local heard = E.preview == id
+                local heard = E.preview == id or E.preview_wanted == id
                 local tapped, over, phv = U.hit('##' .. opts.prefix .. 'p' .. id, S(30), bh - S(4), S(8))
                 G.icon(dl, x + S(19), mid, heard and CP.stop or CP.play, heard and P.cyan or mix(P.dim, P.text, phv), T.small)
                 if over then G.tip(heard and 'Stop listening' or 'Listen') end
@@ -586,7 +586,8 @@ return function (C)
                 -- the folder: a heading that lists all its songs, its parts under it
                 rows[#rows + 1] = rail_row({ id = g.id, name = g.album, icon = CP.folder, heading = true }, g.count)
                 for _, sub in ipairs(g.subs or {}) do
-                    rows[#rows + 1] = rail_row({ id = sub.id, name = sub.name, icon = CP.list, indent = true }, sub.count)
+                    -- (a custom folder's own songs are the heading's: its folders under it are listed)
+                    if not sub.root then rows[#rows + 1] = rail_row({ id = sub.id, name = sub.name, icon = CP.list, indent = true }, sub.count) end
                 end
             end
             L.rail = rows
@@ -596,7 +597,7 @@ return function (C)
         local lx, lw = x + rail + S(14), w - rail - S(14)
         if search(dl, '##vr_search', 'Search songs by title or number', st.query.songs, lx, y, lw) then st.songs_top = true end
         local text = words(st.query.songs)
-        local key = cfg.group .. '|' .. text .. '|' .. ((cfg.group == 'favs' or cfg.group:sub(1, 6) == 'pivot:' or cfg.group:sub(1, 3) == 'pl:') and C.rev or 0)
+        local key = cfg.group .. '|' .. text .. '|' .. ((cfg.group == 'favs' or cfg.group:sub(1, 6) == 'pivot:' or cfg.group:sub(1, 7) == 'custom:' or cfg.group:sub(1, 3) == 'pl:') and C.rev or 0)
         if L.songs_key ~= key then
             local rows = {}
             local pl = cfg.group:sub(1, 3) == 'pl:' and E.pl(cfg.group:sub(4)) or nil
@@ -623,6 +624,148 @@ return function (C)
     end
 
     ---------------------------------------------------------------------------
+    -- Custom: your own folders of music, as a tree (custom.lua)
+    ---------------------------------------------------------------------------
+
+    local CUSTOM = { rows = nil, key = nil }
+    local function bytes_text(n)
+        if n >= 1073741824 then return ('%.1f GB'):format(n / 1073741824) end
+        return ('%d MB'):format(math.floor(n / 1048576 + 0.5))
+    end
+
+    -- a folder: its arrow opens it; the top one has its path and a Remove button
+    local function tree_row(node, depth, top)
+        return { units = top and 46 or 32, draw = function (dl, x, y, w, h)
+            local ind = S(20) * depth
+            local rh = h - S(4)
+            local mid = y + rh / 2
+            local open = C.CU.is_open(node.id)
+            local bw, bh = S(104), S(30)
+            local right_w = top and (bw + S(16)) or 0
+            imgui.SetCursorScreenPos({ x + ind, y })
+            local pressed, over, hv = U.hit('##vr_cn_' .. node.id, w - ind - right_w, rh, S(8))
+            if top then U.panel(dl, x, y, w, rh, P.glass, 0.9, S(10), P.line) end
+            dl:AddRectFilled({ x + ind, y }, { x + w, y + rh }, u32(P.card, (top and 0.25 or 0.35) + 0.3 * hv), S(8))
+            G.icon(dl, x + ind + S(14), mid, open and CP.chev_down or CP.chev_right, mix(P.faint, P.text, hv), T.tiny)
+            G.icon(dl, x + ind + S(36), mid, CP.folder, top and GOLD or P.accent2, top and T.body or T.small)
+            local tx = x + ind + S(56)
+            local count = node.count .. (node.count == 1 and ' song' or ' songs')
+            local room = w - ind - S(56) - right_w - S(12)
+            if top then
+                U.text_mid(dl, tx, y + rh * 0.34, U.fit(node.name, F.semi, T.body, room), P.text, F.semi, T.body)
+                local sub = node.missing and ('Not found: ' .. node.path .. '  (Rescan once it\'s back)') or (count .. '  ·  ' .. node.path)
+                U.text_mid(dl, tx, y + rh * 0.72, U.fit(sub, F.text, T.tiny, room), node.missing and P.warn or P.faint, F.text, T.tiny)
+                local sure = st.cu_sure ~= nil and st.cu_sure.id == node.id and U.clock() - st.cu_sure.at < 4
+                if st.cu_sure ~= nil and st.cu_sure.id == node.id and not sure then st.cu_sure = nil end
+                local rx = x + w - S(10) - bw
+                if U.button(dl, '##vr_cdel' .. node.id, rx, y + (rh - bh) / 2, bw, bh, sure and 'Sure?' or 'Remove', P.danger, sure and 'solid' or 'ghost', 'trash-can', F.semi, T.small) then
+                    if sure then
+                        st.cu_sure = nil
+                        C.CU.remove(node.f)
+                    else
+                        st.cu_sure = { id = node.id, at = U.clock() }
+                    end
+                end
+                if sure then G.tip('Click again to take the folder out of VanaRadio (its files stay where they are)') end
+            else
+                U.text_mid(dl, tx, mid, U.fit(node.name, F.semi, T.small, room - S(90)), P.text, F.semi, T.small)
+                U.text_mid(dl, x + w - S(12) - U.measure(count, F.text, T.tiny), mid, count, P.faint, F.text, T.tiny)
+            end
+            if over then G.tip(open and 'Close' or 'Open') end
+            if pressed then C.CU.toggle_open(node.id) end
+        end }
+    end
+
+    -- a song in the tree: a song's row, moved in under its folder
+    local function tree_song(id, depth)
+        local heard = function (n2) return cfg.radio.on and cfg.enabled and cfg.radio.song == n2 end
+        local row = song_row(id, { prefix = 'vr_cu', preview = true, click = function (n2) C.play(n2) end, on = heard })
+        local ind = S(20) * depth
+        return { units = row.units, draw = function (dl, x, y, w, h) row.draw(dl, x + ind, y, w - ind, h) end }
+    end
+
+    local function custom_rows()
+        local rows = {}
+        local function add(node, depth)
+            rows[#rows + 1] = tree_row(node, depth, depth == 0)
+            if not C.CU.is_open(node.id) then return end
+            for _, d in ipairs(node.dirs) do add(d, depth + 1) end
+            for _, id in ipairs(node.songs) do rows[#rows + 1] = tree_song(id, depth + 1) end
+            if depth == 0 and node.count == 0 then rows[#rows + 1] = nothing(node.missing and 'The folder isn\'t there' or 'No .mp3, .ogg, .wav or .bgw in it') end
+        end
+        for i, node in ipairs(C.CU.tree) do
+            if i > 1 then rows[#rows + 1] = { units = 8, draw = function () end } end
+            add(node, 0)
+        end
+        if #rows == 0 then
+            rows[1] = { units = 170, draw = function (dl, x, y, w, h)
+                G.icon(dl, x + w / 2, y + S(40), CP.folder, P.faint, T.h2 * 1.6)
+                U.text_center(dl, x, y + S(84), w, 'Your own music', P.text, F.semi, T.h2)
+                local ty = y + S(110)
+                for _, line in ipairs(U.wrap('Add a folder of .mp3, .ogg, .wav, .flac or .m4a files, or the game\'s own .bgw. Its songs, and those of the folders in it, are listed here as a tree, and can be played, starred, put in playlists and chosen in the swaps like any of the game\'s.', F.text, T.small, math.min(w - S(40), S(560)))) do
+                    U.text_center(dl, x, ty, w, line, P.dim, F.text, T.small)
+                    ty = ty + S(19)
+                end
+            end }
+        end
+        return rows
+    end
+
+    local function custom_page(dl, x, y, w, h)
+        local CU = C.CU
+        if not CU.ok then
+            list('##vr_custom', x, y, w, h, { nothing(CU.why or 'Songs of your own can\'t be played here') })
+            return
+        end
+        -- the bar: Add Folder (Windows' dialog) and Rescan, the same size (a path typed in: /radio custom add <folder>)
+        local bh, bw = S(36), S(140)
+        if U.button(dl, '##vr_cadd', x, y, bw, bh, 'Add Folder', P.accent, 'solid', 'plus', F.semi, T.small) then C.add_folder() end
+        if U.button(dl, '##vr_cre', x + bw + S(10), y, bw, bh, 'Rescan', P.accent, 'ghost', 'arrows-rotate', F.semi, T.small) then
+            CU.rescan()
+            U.toast('ok', 'Looked again', 'Your folders\' songs are up to date', 3, 'circle-check')
+        end
+        -- the line under it: what there is, what's ready, and what's being made ready
+        local ly = y + bh + S(18)
+        local songs = 0
+        for _, node in ipairs(CU.tree) do songs = songs + node.count end
+        local bytes, made, spare = CU.usage()
+        local info = #CU.tree .. (#CU.tree == 1 and ' folder' or ' folders') .. '  ·  ' .. songs .. (songs == 1 and ' song' or ' songs')
+        if made > 0 then info = info .. '  ·  ' .. made .. ' ready to play (' .. bytes_text(bytes) .. ')' end
+        local doing = CU.working_on()
+        if doing then
+            local _, share = CU.state(doing)
+            info = info .. '  ·  getting ' .. C.title(doing) .. ' ready ' .. math.floor((share or 0) * 100) .. '%'
+            if CU.waiting() > 1 then info = info .. ' (' .. (CU.waiting() - 1) .. ' more)' end
+        end
+        -- Clear Cache: the converted files of songs nothing uses (a swap, a playlist, the favourites)
+        local label = 'Clear Cache (' .. bytes_text(spare) .. ')'
+        local cw = math.max(S(128), U.measure(label, F.semi, T.tiny) + S(44))
+        U.text_mid(dl, x + S(2), ly, U.fit(info, F.text, T.small, w - cw - S(16)), doing and P.cyan or P.dim, F.text, T.small)
+        if spare > 0 then
+            local sure = st.cu_clear ~= nil and U.clock() - st.cu_clear < 4
+            if not sure then st.cu_clear = nil end
+            local pressed, over = U.button(dl, '##vr_cclear', x + w - cw, ly - S(14), cw, S(28), sure and 'Sure?' or label, P.danger, sure and 'solid' or 'ghost', 'trash-can', F.semi, T.tiny)
+            if pressed then
+                if sure then
+                    st.cu_clear = nil
+                    CU.clear()
+                else
+                    st.cu_clear = U.clock()
+                end
+            end
+            if over then
+                G.tip(sure and 'Click again to delete them' or 'This deletes BGW converted files that are not being used in a swap, playlist or your favourites.')
+            end
+        end
+        local key = C.rev
+        if CUSTOM.key ~= key then
+            CUSTOM.rows, CUSTOM.key = custom_rows(), key
+        end
+        local top = ly + S(20)
+        list('##vr_custom', x, top, w, y + h - top, CUSTOM.rows)
+    end
+
+    ---------------------------------------------------------------------------
     -- The dropdown: a song (or the server's) for a cell, or a place for a new row
     ---------------------------------------------------------------------------
 
@@ -633,7 +776,7 @@ return function (C)
             V.close_dd()
             return
         end
-        if st.dd and E.preview ~= nil then E.set_preview(nil) end
+        if st.dd and (E.preview ~= nil or E.preview_wanted ~= nil) then E.set_preview(nil) end
         local open = {}
         -- (the category of the song chosen now starts open)
         if kind == 'song' and type(value) == 'number' and SONGS[value] then open[SONGS[value][2]] = true end
@@ -643,7 +786,7 @@ return function (C)
     end
     V.open_dd = open_dd
     function V.close_dd()
-        if E.preview ~= nil then E.set_preview(nil) end
+        if E.preview ~= nil or E.preview_wanted ~= nil then E.set_preview(nil) end
         st.dd = nil
     end
 
@@ -1102,7 +1245,7 @@ return function (C)
         return { units = 30, draw = function (dl, x, y, w, h)
             local rh = h - S(3)
             local chosen = d.value == id
-            local heard = E.preview == id
+            local heard = E.preview == id or E.preview_wanted == id
             local pw = S(28)
             imgui.SetCursorScreenPos({ x, y })
             local pressed, _, hv = U.hit('##vr_dds' .. id, w - pw, rh, S(7))
@@ -1150,7 +1293,7 @@ return function (C)
             for _, g in ipairs(C.GROUPS) do cats[#cats + 1] = { id = g.id, name = g.name, icon = CP.list, songs = E.group_songs(g.id) } end
             for _, pack in ipairs(C.K.list) do
                 for _, sub in ipairs(pack.subs or {}) do
-                    cats[#cats + 1] = { id = sub.id, name = pack.album .. '  ·  ' .. sub.name, icon = CP.folder, songs = E.group_songs(sub.id) }
+                    cats[#cats + 1] = { id = sub.id, name = sub.root and pack.album or (pack.album .. '  ·  ' .. sub.name), icon = CP.folder, songs = E.group_songs(sub.id) }
                 end
             end
             for _, cat in ipairs(cats) do
@@ -1304,7 +1447,7 @@ return function (C)
     -- The pages
     ---------------------------------------------------------------------------
 
-    local DRAW = { songs = songs_page, swaps = swaps_page, settings = settings_page }
+    local DRAW = { songs = songs_page, swaps = swaps_page, custom = custom_page, settings = settings_page }
 
     function V.body(dl, x, y, w, h, t, dt)
         local _, _, clicked = U.segments(dl, '##vr_page', x, y, S(34), C.PAGES, cfg.page, nil, F.semi, T.body)
