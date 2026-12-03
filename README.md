@@ -11,6 +11,7 @@ the clients keep them, so a folder copies straight into place.
 | Clawmark 1.0 | VanaCore | [`addons/vanacore/clawmark-vanacore`](addons/vanacore/clawmark-vanacore) | Raid-style marks over targets, shared with your party and alliance; folds into an assist bar |
 | VanaMaps 1.0 | VanaCore | [`addons/vanacore/vanamaps`](addons/vanacore/vanamaps) | Every zone's map as a window: pan and zoom, you and your party on it, signposts into neighbouring zones, pins with notes shared in chat, a bare map that fades as you walk |
 | VanaRadio 1.1 | VanaCore | [`addons/vanacore/vanaradio`](addons/vanacore/vanaradio) | The game's music as you like it: any song, swaps for towns, fields, dungeons, battle and the rest, and music for the zones that have none |
+| VanaCam 1.0 | VanaCore | [`addons/vanacore/vanacam`](addons/vanacore/vanacam) | The free camera as a photo studio (`/photo`, `/freecam`): lens, orbit, framing guides, weather and time, looks and depth of field, poses, camera paths, a clean-shot shutter |
 
 Each folder has its own README with what it does, its commands and how it talks to the server.
 
@@ -21,7 +22,7 @@ Each folder has its own README with what it does, its commands and how it talks 
   example `/addon load auctionhouse-vanacore`. Add the same line to `Vanacore\scripts\boot.txt` to load it at start.
 
 Party Finder needs the server's Party Finder module (`party_finder` in the CatsEyeXI modules repo) and Clawmark
-its `target_marks` module; the Auction House, VanaMaps and VanaRadio run on any LandSandBoat server and need nothing server-side.
+its `target_marks` module; the Auction House, VanaMaps, VanaRadio and VanaCam run on any LandSandBoat server and need nothing server-side.
 VanaMaps shows the XICombinedMaps pack's HD maps when the launcher's Combined Maps is installed, else the game's own.
 
 ## Publishing to the launcher
