@@ -19,7 +19,8 @@ return function (C)
 
     function L.orbiting() return orbit ~= nil end
 
-    -- the point, in the camera's x, up and z (an entity's z is its height, its y the world's z; its middle is a yalm up)
+    -- the point, in the camera's x, height and z (an entity's z is its height, its y the world's z). Up is the game's
+    -- way round in both, a smaller number: the middle is a yalm up from the feet, so a yalm less.
     local function centre()
         local e
         if cfg.orbit.around == 'target' then
@@ -28,7 +29,7 @@ return function (C)
         end
         e = e or C.me()
         if type(e) ~= 'table' or e.x == nil or e.y == nil or e.z == nil then return nil end
-        return e.x, e.z + 1, e.y
+        return e.x, e.z - 1, e.y
     end
 
     function L.orbit_stop()
@@ -54,7 +55,7 @@ return function (C)
         local dx, dz = x - cx, z - cz
         local r = math.sqrt(dx * dx + dz * dz)
         if r >= 1 and r <= 40 then
-            o.radius, o.height = r, clamp(y - cy, -5, 20)
+            o.radius, o.height = r, clamp(cy - y, -5, 20) -- yalms above the point
         end
         orbit = { angle = r > 0.01 and math.atan2(dz, dx) or 0 }
         return true
@@ -75,7 +76,8 @@ return function (C)
         orbit.angle = (orbit.angle + math.rad(o.speed) * dt) % (2 * math.pi)
         local r, h = math.max(0.5, o.radius), o.height
         if not cs.hold then camera.hold(true) end
-        camera.set_pose(cx + r * math.cos(orbit.angle), cy + h, cz + r * math.sin(orbit.angle), orbit.angle + math.pi, math.atan2(-h, r))
+        -- h yalms above the point (a smaller height), looking back at it: the tilt is up from level, so down by h over r
+        camera.set_pose(cx + r * math.cos(orbit.angle), cy - h, cz + r * math.sin(orbit.angle), orbit.angle + math.pi, math.atan2(-h, r))
     end
 
     ---------------------------------------------------------------------------
