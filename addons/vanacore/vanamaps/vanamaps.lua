@@ -489,13 +489,26 @@ function C.mark(sender, d)
     C.show(zone, f.floor, { at = { (minx + maxx) / 2, (miny + maxy) / 2 }, zoom = math.max(1, math.min(3, 340 / span)),
         reserve_right = tonumber(d.reserve_right) })
     st.follow = false
-    st.pings = {}
-    for i, p in ipairs(pts) do
-        if i > 10 then break end
+    -- one ring for each group of them (points within about a grid square of each other), from its middle, all at once:
+    -- a camp of six is one ring, not six
+    local groups = {}
+    for _, p in ipairs(pts) do
         if p.floor == nil or p.floor == f.floor then
             local mx, my = DATA.to_map(f, p.x, p.y)
-            st.pings[#st.pings + 1] = { mx = mx, my = my, at = clock() + (i - 1) * 0.06 }
+            local home = nil
+            for _, g in ipairs(groups) do
+                if (g.sx / g.n - mx) ^ 2 + (g.sy / g.n - my) ^ 2 <= 36 * 36 then home = g break end
+            end
+            if home then home.sx, home.sy, home.n = home.sx + mx, home.sy + my, home.n + 1
+            else groups[#groups + 1] = { sx = mx, sy = my, n = 1 } end
         end
+    end
+    table.sort(groups, function (a, b) return a.n > b.n end)
+    st.pings = {}
+    local now = clock()
+    for i = 1, math.min(4, #groups) do
+        local g = groups[i]
+        st.pings[#st.pings + 1] = { mx = g.sx / g.n, my = g.sy / g.n, at = now }
     end
     return true
 end
