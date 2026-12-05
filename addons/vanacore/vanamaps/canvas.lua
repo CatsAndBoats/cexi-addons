@@ -613,6 +613,21 @@ return function (C)
             end
         end
         M.hover_way = over_way
+        -- a mark another addon put here (Bestiary's spawn points) under the pointer (a pin or a way comes first)
+        local mk = (f and C.marks and C.marks.zone == st.zone) and C.marks or nil
+        local over_mark = nil
+        if pointing and mk and not over and not over_way then
+            local reach, nearest = (S(11)) ^ 2, nil
+            for _, p in ipairs(mk.points) do
+                if p.floor == nil or p.floor == st.floor then
+                    local pmx, pmy = DATA.to_map(f, p.x, p.y)
+                    local sx, sy = to_screen(pmx, pmy)
+                    local d = (px - sx) ^ 2 + (py - sy) ^ 2
+                    if d <= reach and (nearest == nil or d < nearest) then over_mark, nearest = p, d end
+                end
+            end
+        end
+        M.hover_mark = over_mark
 
         if hovered and not PAD.shown() then
             if io.MouseWheel ~= 0 then
@@ -634,7 +649,7 @@ return function (C)
             if imgui.IsMouseClicked(1) then
                 M.ctx = { open = true, mx = hmx, my = hmy, pin = over, square = DATA.grid_of_map(hmx, hmy) }
             end
-            if over or over_way then imgui.SetMouseCursor(7) end
+            if over or over_way or over_mark then imgui.SetMouseCursor(7) end
         end
         if active and imgui.IsMouseDown(0) then
             local dx, dy = io.MouseDelta.x, io.MouseDelta.y
@@ -666,13 +681,14 @@ return function (C)
                 if M.skip_click then M.skip_click = false
                 elseif M.press_pin then CV.select(M.press_pin)
                 elseif M.press_way and M.press_way == over_way then C.go_way(M.press_way)
+                elseif M.press_mark and M.press_mark == over_mark then C.mark_click()
                 elseif st.sel then st.sel = nil end
             elseif math.abs(V.vx) + math.abs(V.vy) < 40 then
                 V.vx, V.vy = 0, 0
             end
             M.drag = false
         end
-        if imgui.IsItemActivated() then M.press_pin, M.press_way = over, over_way end
+        if imgui.IsItemActivated() then M.press_pin, M.press_way, M.press_mark = over, over_way, over_mark end
 
         ---------------------------------------------------------------------
         -- what sits on the map
@@ -750,6 +766,35 @@ return function (C)
                     end
                 end
                 if not live then st.pings = nil end
+            end
+
+            -- marks another addon put here (Bestiary's spawn points): a glow in its colour, the name over them
+            if mk then
+                local col = mk.color
+                local pulse = 0.5 + 0.5 * math.sin(t * 2.6)
+                local sumx, sumy, n, top = 0, 0, 0, math.huge
+                for _, p in ipairs(mk.points) do
+                    if p.floor == nil or p.floor == st.floor then
+                        local pmx, pmy = DATA.to_map(f, p.x, p.y)
+                        local sx, sy = to_screen(pmx, pmy)
+                        local hot = p == over_mark
+                        local r = S(hot and 8 or 6)
+                        dl:AddCircleFilled({ sx, sy }, r + S(7) + S(3) * pulse, u32(col, 0.10 + (hot and 0.12 or 0)), 24)
+                        dl:AddCircleFilled({ sx, sy }, r + S(2), u32('#000000', 0.6), 20)
+                        dl:AddCircleFilled({ sx, sy }, r, u32(col, 0.95), 20)
+                        dl:AddCircleFilled({ sx - r * 0.3, sy - r * 0.3 }, r * 0.35, u32('#FFFFFF', 0.45), 12)
+                        sumx, sumy, n = sumx + sx, sumy + sy, n + 1
+                        top = math.min(top, sy)
+                    end
+                end
+                if n > 0 and mk.title ~= '' then
+                    local cxm = sumx / n
+                    labels[#labels + 1] = { cx = cxm, above = top - S(22), below = top + S(22), text = mk.title, color = col, alpha = 1 }
+                end
+                if over_mark then
+                    U.with_font(F.text, T.small, imgui.SetTooltip, mk.title .. (mk.sub and ('\n' .. mk.sub) or '')
+                        .. (mk.sender and '\nClick: its page' or ''))
+                end
             end
 
             -- your party and alliance

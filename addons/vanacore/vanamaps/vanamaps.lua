@@ -437,6 +437,91 @@ function C.open_shared(entry)
 end
 
 -------------------------------------------------------------------------------
+-- Marks another addon asks for (vana.addons.send): Bestiary's "Show on map"
+-------------------------------------------------------------------------------
+
+-- 'mark': { zone, title, sub, color, points = { { x, y, z }, ... } in the server's order (y the height), from = {...} }
+-- puts them on the zone's map (each on its floor when you are in that zone, so the game can say which), opens the map
+-- there, fitted to them, and rings them. 'clear' takes them off, as does the sender going. A click on a mark sends
+-- 'open' back to the sender with `from`.
+C.marks = nil
+
+function C.mark(sender, d)
+    if type(d) ~= 'table' or type(d.points) ~= 'table' then return false end
+    if not DATA.ready and not DATA.load() then return false end
+    local zone = tonumber(d.zone)
+    local z = zone and DATA.zones[zone]
+    if not z then
+        say(tostring(d.title or 'That') .. ' is in a zone this client has no map for')
+        return false
+    end
+    local here = C.me.ok and C.me.zone == zone
+    local pts = {}
+    for _, p in ipairs(d.points) do
+        local x, h, y = tonumber(p.x), tonumber(p.y), tonumber(p.z)
+        if x and y and not (x == 0 and y == 0 and (h or 0) == 0) then
+            local floor = nil
+            if #z.floors > 1 and here then
+                floor = DATA.floor_at(x, y, h or 0)
+                if floor ~= nil and z.by_floor[floor] == nil then floor = nil end
+            end
+            pts[#pts + 1] = { x = x, y = y, h = h, floor = floor }
+        end
+    end
+    if #pts == 0 then return false end
+    C.marks = {
+        sender = sender, zone = zone, title = tostring(d.title or ''), sub = d.sub and tostring(d.sub) or nil,
+        color = type(d.color) == 'string' and d.color or '#FF9F43', points = pts, from = d.from, at = clock(),
+    }
+    -- the map on them: the first point's floor, centred on their middle, as close as fits them all
+    local f = DATA.floor(zone, pts[1].floor)
+    local minx, miny, maxx, maxy = math.huge, math.huge, -math.huge, -math.huge
+    for _, p in ipairs(pts) do
+        if p.floor == nil or p.floor == f.floor then
+            local mx, my = DATA.to_map(f, p.x, p.y)
+            minx, miny = math.min(minx, mx), math.min(miny, my)
+            maxx, maxy = math.max(maxx, mx), math.max(maxy, my)
+        end
+    end
+    if minx == math.huge then minx, miny, maxx, maxy = 256, 256, 256, 256 end
+    local span = math.max(maxx - minx, maxy - miny, 40)
+    if not st.open then C.open(true) end
+    C.show(zone, f.floor, { at = { (minx + maxx) / 2, (miny + maxy) / 2 }, zoom = math.max(1, math.min(3, 340 / span)) })
+    st.follow = false
+    st.pings = {}
+    for i, p in ipairs(pts) do
+        if i > 10 then break end
+        if p.floor == nil or p.floor == f.floor then
+            local mx, my = DATA.to_map(f, p.x, p.y)
+            st.pings[#st.pings + 1] = { mx = mx, my = my, at = clock() + (i - 1) * 0.06 }
+        end
+    end
+    return true
+end
+
+-- a mark clicked: its sender opens its page
+function C.mark_click()
+    local mk = C.marks
+    if mk and mk.sender and vana.addons and vana.addons.send then
+        pcall(vana.addons.send, mk.sender, 'open', mk.from or { zone = mk.zone, name = mk.title })
+    end
+end
+
+if vana.addons and vana.addons.send then
+    vana.events.on('addon_message', function (e)
+        if e.topic == 'mark' then
+            local ok, err = pcall(C.mark, e.from, e.data)
+            if not ok then fail('mark', err) end
+        elseif e.topic == 'clear' and C.marks and C.marks.sender == e.from then
+            C.marks = nil
+        end
+    end)
+    vana.events.on('addon_unloaded', function (e)
+        if C.marks and C.marks.sender == e.name then C.marks = nil end
+    end)
+end
+
+-------------------------------------------------------------------------------
 -- Ways into the neighbouring zones
 -------------------------------------------------------------------------------
 
@@ -1460,6 +1545,9 @@ vana.events.on('command', function (e)
         for _, s in ipairs(C.shared()) do if s.code == pin.code then entry = s end end
         entry = entry or C.receive(pin, '', true)
         if entry then C.open_shared(entry) st.focus_frames = 2 end
+    elseif what == 'clear' then
+        C.marks = nil
+        say('marks cleared')
     elseif what == 'last' then
         local entry = C.shared()[1]
         if entry == nil then say('nobody has shared a pin with you yet') return true end
