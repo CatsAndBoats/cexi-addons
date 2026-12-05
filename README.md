@@ -9,7 +9,7 @@ the clients keep them, so a folder copies straight into place.
 | Party Finder 2.2 | VanaCore | [`addons/vanacore/partyfinder-vanacore`](addons/vanacore/partyfinder-vanacore) | The same finder rewritten for VanaCore's native API: glass cards, slots, themes, sound packs |
 | Auction House 1.0 | VanaCore | [`addons/vanacore/auctionhouse-vanacore`](addons/vanacore/auctionhouse-vanacore) | The auction house as its own window: stock, sale history and graphs, watch list, selling, sold notices |
 | Clawmark 1.0 | VanaCore | [`addons/vanacore/clawmark-vanacore`](addons/vanacore/clawmark-vanacore) | Raid-style marks over targets, shared with your party and alliance; folds into an assist bar |
-| VanaMaps 1.0 | VanaCore | [`addons/vanacore/vanamaps`](addons/vanacore/vanamaps) | Every zone's map as a window: pan and zoom, you and your party on it, signposts into neighbouring zones, pins with notes shared in chat, a bare map that fades as you walk |
+| VanaMaps 1.1 | VanaCore | [`addons/vanacore/vanamaps`](addons/vanacore/vanamaps) | Every zone's map as a window: pan and zoom, you and your party on it, signposts into neighbouring zones, pins with notes shared in chat, a bare map that fades as you walk; on CatsEyeXI, every zone's monsters with their spawn points and drops, who drops an item, and a card for the monster you target |
 | VanaRadio 1.1 | VanaCore | [`addons/vanacore/vanaradio`](addons/vanacore/vanaradio) | The game's music as you like it: any song, swaps for towns, fields, dungeons, battle and the rest, and music for the zones that have none |
 
 Each folder has its own README with what it does, its commands and how it talks to the server.
@@ -21,7 +21,7 @@ Each folder has its own README with what it does, its commands and how it talks 
   example `/addon load auctionhouse-vanacore`. Add the same line to `Vanacore\scripts\boot.txt` to load it at start.
 
 Party Finder needs the server's Party Finder module (`party_finder` in the CatsEyeXI modules repo) and Clawmark
-its `target_marks` module; the Auction House, VanaMaps and VanaRadio run on any LandSandBoat server and need nothing server-side.
+its `target_marks` module; the Auction House, VanaMaps and VanaRadio run on any LandSandBoat server and need nothing server-side (VanaMaps' Monsters tab and card are CatsEyeXI's only: they read catseyexi.com, which lists the venture and manaburn camps once the modules' `dynamic_mob_spawns` is in).
 VanaMaps shows the XICombinedMaps pack's HD maps when the launcher's Combined Maps is installed, else the game's own.
 
 ## Publishing to the launcher

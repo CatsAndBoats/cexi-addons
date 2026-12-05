@@ -91,6 +91,8 @@ return function (C)
         elseif o.at then
             V.tx, V.ty = o.at[1], o.at[2]
             V.tz = V.fit * (o.zoom or 1)
+            -- (a panel over the map's right side: the place is centred in what it leaves of the map)
+            if o.reserve_right and o.reserve_right > 0 then V.tx = V.tx + (o.reserve_right / 2) / V.tz end
         else
             V.tx, V.ty, V.tz = SIZE / 2, SIZE / 2, V.fit
         end
@@ -891,6 +893,9 @@ return function (C)
             local c = M.card_rect
             if mx >= c[1] and mx <= c[1] + c[3] and my >= c[2] and my <= c[2] + c[4] then over_ui = true end
         end
+        -- (the Monsters tab's page over the map's right side: the map leaves the pointer to it)
+        local pr = C.page_rect
+        if pr and mx >= pr[1] and mx <= pr[1] + pr[3] and my >= pr[2] and my <= pr[2] + pr[4] then over_ui = true end
         M.over_ui = over_ui
         context_menu()
     end

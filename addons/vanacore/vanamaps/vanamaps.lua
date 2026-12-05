@@ -43,8 +43,8 @@ Settings: settings\addons\vanamaps\settings.json; pins: settings\addons\vanamaps
 
 addon.name    = 'vanamaps'
 addon.author  = 'Carver'
-addon.version = '1.0.2'
-addon.desc    = 'VanaMaps: interactive maps of every zone, with pins you can share in chat.'
+addon.version = '1.1.0'
+addon.desc    = 'VanaMaps: interactive maps of every zone, with pins you can share in chat; on CatsEyeXI, every zone\'s monsters and a card for the one you target.'
 
 local imgui = vana.imgui
 if imgui == nil then
@@ -486,7 +486,8 @@ function C.mark(sender, d)
     if minx == math.huge then minx, miny, maxx, maxy = 256, 256, 256, 256 end
     local span = math.max(maxx - minx, maxy - miny, 40)
     if not st.open then C.open(true) end
-    C.show(zone, f.floor, { at = { (minx + maxx) / 2, (miny + maxy) / 2 }, zoom = math.max(1, math.min(3, 340 / span)) })
+    C.show(zone, f.floor, { at = { (minx + maxx) / 2, (miny + maxy) / 2 }, zoom = math.max(1, math.min(3, 340 / span)),
+        reserve_right = tonumber(d.reserve_right) })
     st.follow = false
     st.pings = {}
     for i, p in ipairs(pts) do
@@ -502,10 +503,20 @@ end
 -- a mark clicked: its sender opens its page
 function C.mark_click()
     local mk = C.marks
-    if mk and mk.sender and vana.addons and vana.addons.send then
+    if mk and mk.sender == nil and C.BT then
+        C.BT.mark_clicked(mk.from) -- (ours: the Monsters tab's)
+    elseif mk and mk.sender and vana.addons and vana.addons.send then
         pcall(vana.addons.send, mk.sender, 'open', mk.from or { zone = mk.zone, name = mk.title })
     end
 end
+
+-------------------------------------------------------------------------------
+-- On CatsEyeXI: the monster card and the Monsters tab (bestiary/: once the Bestiary addon). The card is its own window
+-- with its own settings (settings\addons\vanamaps\bestiary.json); the tab and its pages live in this window.
+-------------------------------------------------------------------------------
+
+C.BESTIARY = require('bestiary.card')(C)
+C.BT = require('bestiary.tab')(C)
 
 if vana.addons and vana.addons.send then
     vana.events.on('addon_message', function (e)
@@ -1001,6 +1012,23 @@ local function settings_body(dl, x, y, w, h, t)
     if pass ~= cfg.move_pass then cfg.move_pass = pass changed = true end
     ly = ly + S(30)
 
+    -- the monster card and the Monsters tab, on CatsEyeXI
+    if C.on_cexi and C.on_cexi() and C.BESTIARY then
+        local bcfg = C.BESTIARY.cfg
+        ly = ly + S(10)
+        ly = U.section(dl, cx, ly, col, 'MONSTERS', 'paw')
+        local v = U.toggle(dl, '##vm_bcard', cx, ly + S(12), 'A card for the monster you target', bcfg.auto)
+        if v ~= bcfg.auto then bcfg.auto = v C.BESTIARY.save() end
+        ly = ly + S(30)
+        v = U.toggle(dl, '##vm_bfight', cx, ly + S(12), 'Put it away while you fight', bcfg.hide_engaged)
+        if v ~= bcfg.hide_engaged then bcfg.hide_engaged = v C.BESTIARY.save() end
+        ly = ly + S(32)
+        if U.button(dl, '##vm_bset', cx, ly, S(170), S(30), 'The card\'s settings', P.accent, 'ghost', 'sliders', F.semi, T.small) then
+            C.BESTIARY.st.settings = true
+        end
+        ly = ly + S(40)
+    end
+
     -- right: the map's behaviour
     local ry = U.section(dl, rx, cy, col, 'ON THE MAP', 'location-dot')
     local function tog(key, label, field)
@@ -1256,6 +1284,7 @@ local function draw_main(t, dt)
             local kx, ky = math.max(0, math.min(x, sw - w)), math.max(0, math.min(y, sh - h))
             if (kx ~= x or ky ~= y) and not imgui.IsMouseDown(0) then imgui.SetWindowPos({ kx, ky }) end
             y = y + (1 - fade) * S(14)
+            C.win_rect = { x = x, y = y, w = w, h = h, alpha = alpha } -- (the Monsters page's drawer docks to it)
             local mg = S(40)
             dl:PushClipRect({ x - mg, y - mg }, { x + w + mg, y + h + mg }, false)
             U.shadow(dl, x, y, w, h, S(16), fade)
@@ -1424,7 +1453,12 @@ vana.events.on('present', function ()
         local moving = st.open and C.me.ok and C.me.moving
         st.move_f = U.lerp(st.move_f or 0, moving and 1 or 0, math.min(1, dt * (moving and 6 or 4)))
         if st.move_f < 0.01 then st.move_f = 0 end
-        if st.bare then draw_bare(t, dt) else draw_main(t, dt) end
+        if st.bare then draw_bare(t, dt) else
+            C.win_rect = nil
+            draw_main(t, dt)
+            -- the Monsters tab's page: a drawer docked to the window's side
+            if C.BT and C.win_rect then C.BT.draw_drawer(t, dt, C.win_rect) end
+        end
     end
     draw_cards(t, dt)
     pcall(G.draw_tip, dt)
@@ -1548,6 +1582,8 @@ vana.events.on('command', function (e)
     elseif what == 'clear' then
         C.marks = nil
         say('marks cleared')
+    elseif what == 'monsters' or what == 'bestiary' then
+        if C.on_cexi and C.on_cexi() then C.BT.show({}) else say('the Monsters tab is for CatsEyeXI') end
     elseif what == 'last' then
         local entry = C.shared()[1]
         if entry == nil then say('nobody has shared a pin with you yet') return true end

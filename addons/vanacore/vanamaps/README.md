@@ -109,3 +109,23 @@ card and in the Shared list.
 Eleven characters of Crockford's base 32 (no I, L, O or U), 55 bits: version 2, zone 10, floor 8, x 11 and y 11 (the
 map's own 512 units, in quarters), icon 5, colour 3, check 5. The words before it are for people; only the code is
 read back.
+
+## Monsters (on CatsEyeXI)
+
+On CatsEyeXI the map has a **Monsters** tab beside Zones, Pins and Shared, and a card for the monster you target (it was
+the Bestiary addon). Elsewhere neither is there: their data is CatsEyeXI's (catseyexi.com).
+
+- **The zone's monsters.** Every monster of the zone the map shows: its sigil and level range in the `/check` colour at
+  your level, its spawn points, and marks for aggressive, links, a camp (the venture and manaburn camps too) and how many
+  drops. Filter by name, to the aggressive ones, the notorious monsters or those that drop something; sort by name or
+  level. Pick one and its spawn points are marked on the map, and its page slides out in a drawer docked to the window:
+  its levels, how it behaves, the whole drop table with exact rates, what a thief can take, a notorious monster's pops.
+- **Items.** Search any item: every monster that drops it, where and how often. A dropper opens its zone's map at it; a
+  drop on a monster's page opens that item.
+- **The card.** Target a monster and a card by the target window says what it is, its exact HP and drops; it goes while
+  you fight, steps aside while the map is open, and can be docked into the screen's edge. Its map button opens the
+  Monsters tab at it. `/bes` (or `/bestiary`) for its settings, `/bes help` for the rest; Settings > Monsters turns it
+  off.
+
+`/vmap monsters` opens the tab; `/bes book`, `/bes zone <name>` and `/bes item <name>` open it at a monster, a zone or an
+item.
