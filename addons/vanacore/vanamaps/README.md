@@ -118,10 +118,12 @@ the Bestiary addon). Elsewhere neither is there: their data is CatsEyeXI's (cats
 - **The zone's monsters.** Every monster of the zone the map shows: its sigil and level range in the `/check` colour at
   your level, its spawn points, and marks for aggressive, links, a camp (the venture and manaburn camps too) and how many
   drops. Filter by name, to the aggressive ones, the notorious monsters or those that drop something; sort by name or
-  level. Pick one and its spawn points are marked on the map, and its page slides out in a drawer docked to the window:
+  level. Pick one and its spawn areas are highlighted on the map, and its page opens in the pane at the window's right:
   its levels, how it behaves, the whole drop table with exact rates, what a thief can take, a notorious monster's pops.
-- **Items.** Search any item: every monster that drops it, where and how often. A dropper opens its zone's map at it; a
-  drop on a monster's page opens that item.
+  The pane's pull, on its left edge, folds it away (the window gives the room back) and opens it again.
+- **Items.** The same box finds items too: from two letters on, the items with that in their name are listed under the
+  monsters. Pick one and the pane shows every monster that drops it, where and how often; a dropper opens its zone's map
+  at it, and a drop on a monster's page opens that item.
 - **The card.** Target a monster and a card by the target window says what it is, its exact HP and drops; it goes while
   you fight, steps aside while the map is open, and can be docked into the screen's edge. Its map button opens the
   Monsters tab at it. `/bes` (or `/bestiary`) for its settings, `/bes help` for the rest; Settings > Monsters turns it

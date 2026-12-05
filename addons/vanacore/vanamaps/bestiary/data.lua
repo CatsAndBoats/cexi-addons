@@ -534,7 +534,10 @@ function D.find_items(text, most)
     local id = tonumber(text)
     local words = {}
     for w in text:gmatch('%S+') do words[#words + 1] = w end
-    local first, rest = {}, {}
+    -- (the name starting with it first, then a word of the name starting with it, then anywhere: "tail" finds Lizard
+    -- Tail before Bluetail)
+    local first, words_start, rest = {}, {}, {}
+    local esc = text:gsub('%p', '%%%0')
     for _, it in ipairs(item_index) do
         local hit = id and it.id == id
         if not hit then
@@ -544,13 +547,17 @@ function D.find_items(text, most)
             end
         end
         if hit then
-            if it.low:sub(1, #text) == text or (id and it.id == id) then first[#first + 1] = it else rest[#rest + 1] = it end
+            if it.low:sub(1, #text) == text or (id and it.id == id) then first[#first + 1] = it
+            elseif it.low:find('%f[%w]' .. esc) then words_start[#words_start + 1] = it
+            else rest[#rest + 1] = it end
             if #first >= most then break end
         end
     end
-    for _, it in ipairs(rest) do
-        if #first >= most then break end
-        first[#first + 1] = it
+    for _, list in ipairs({ words_start, rest }) do
+        for _, it in ipairs(list) do
+            if #first >= most then break end
+            first[#first + 1] = it
+        end
     end
     return first
 end

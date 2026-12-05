@@ -1281,9 +1281,12 @@ end
 local function draw_main(t, dt)
     local sw, sh = vana.ui.screen()
     local legend_h = (PAD.shown() and st.pad_focused) and S(28) or 0
-    cfg.w = math.max(W.min_w, math.min(cfg.w, sw / U.scale() - 8))
+    -- the Monsters tab's pane (CatsEyeXI): the window grows by it, the map keeps its size
+    local pane_w = (C.BT and not st.settings_open and C.BT.pane_shown()) and C.BT.pane_width(dt) or 0
+    local extra = pane_w > 0 and (pane_w + S(12)) or 0
+    cfg.w = math.max(W.min_w, math.min(cfg.w, (sw - extra) / U.scale() - 8))
     cfg.h = math.max(W.min_h, math.min(cfg.h, sh / U.scale() - 8 - legend_h / U.scale()))
-    local w, h = math.floor(S(cfg.w)), math.floor(S(cfg.h) + legend_h)
+    local w, h = math.floor(S(cfg.w) + extra), math.floor(S(cfg.h) + legend_h)
     imgui.SetNextWindowSize({ w, h }, U.ALWAYS)
     imgui.SetNextWindowPos({ math.floor((sw - w) / 2), math.floor((sh - h) / 2) }, U.FIRST_USE_EVER)
     if st.focus_frames and st.focus_frames > 0 then
@@ -1303,7 +1306,6 @@ local function draw_main(t, dt)
             local kx, ky = math.max(0, math.min(x, sw - w)), math.max(0, math.min(y, sh - h))
             if (kx ~= x or ky ~= y) and not imgui.IsMouseDown(0) then imgui.SetWindowPos({ kx, ky }) end
             y = y + (1 - fade) * S(14)
-            C.win_rect = { x = x, y = y, w = w, h = h, alpha = alpha } -- (the Monsters page's drawer docks to it)
             local mg = S(40)
             dl:PushClipRect({ x - mg, y - mg }, { x + w + mg, y + h + mg }, false)
             U.shadow(dl, x, y, w, h, S(16), fade)
@@ -1339,10 +1341,12 @@ local function draw_main(t, dt)
                     bx, bw = bx + sbw + S(12), bw - sbw - S(12)
                 end
                 local strip = S(30)
-                C.CV.draw(dl, bx, by, bw, bh - strip - S(6), t, dt, false)
+                local mw = bw - extra
+                C.CV.draw(dl, bx, by, mw, bh - strip - S(6), t, dt, false)
                 if no_nav then imgui.PushItemFlag(2, true) end
-                C.CV.toolbar(dl, bx, by + bh - strip, bw, strip, false)
+                C.CV.toolbar(dl, bx, by + bh - strip, mw, strip, false)
                 if no_nav then imgui.PopItemFlag() end
+                if pane_w > 0 then C.BT.draw_pane(dl, bx + mw + S(12), by, pane_w, bh, t) end
             end
             -- the corner that sizes the window
             local gs = S(18)
@@ -1352,7 +1356,7 @@ local function draw_main(t, dt)
             if hot then imgui.SetMouseCursor(6) end
             if imgui.IsItemActive() then
                 local mx, my = imgui.GetMousePos()
-                cfg.w = math.max(W.min_w, (mx - x + S(4)) / U.scale())
+                cfg.w = math.max(W.min_w, (mx - x + S(4) - extra) / U.scale())
                 cfg.h = math.max(W.min_h, (my - y + S(4) - legend_h) / U.scale())
             end
             for i = 1, 3 do
@@ -1472,12 +1476,7 @@ vana.events.on('present', function ()
         local moving = st.open and C.me.ok and C.me.moving
         st.move_f = U.lerp(st.move_f or 0, moving and 1 or 0, math.min(1, dt * (moving and 6 or 4)))
         if st.move_f < 0.01 then st.move_f = 0 end
-        if st.bare then draw_bare(t, dt) else
-            C.win_rect = nil
-            draw_main(t, dt)
-            -- the Monsters tab's page: a drawer docked to the window's side
-            if C.BT and C.win_rect then C.BT.draw_drawer(t, dt, C.win_rect) end
-        end
+        if st.bare then draw_bare(t, dt) else draw_main(t, dt) end
     end
     draw_cards(t, dt)
     pcall(G.draw_tip, dt)

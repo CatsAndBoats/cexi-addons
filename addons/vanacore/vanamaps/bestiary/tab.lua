@@ -16,13 +16,13 @@ return function (C)
 
     local BT = {}
     local L = {
-        mode = 'zone',          -- 'zone' (the map's zone's monsters) or 'items'
+        view = nil,             -- what the pane shows: 'mob' (the monster picked) or 'item' (who drops the item picked)
         zone = nil,             -- the zone the list is of (the map's)
         sel = nil,              -- the monster picked: its key
         item = nil,             -- the item picked
-        page = false,           -- the page panel open
+        pane = 0,               -- the pane's opening, 0 (just its pull) to 1
         want = nil,             -- a monster to pick once its zone is in: { zone, poolid, name }
-        q = { '' }, iq = { '' },
+        q = { '' },
         only = { aggro = false, nm = false, drops = false },
         sort = 'name',
         seek = nil,
@@ -157,14 +157,20 @@ return function (C)
     end
 
     local function pick(m)
-        L.sel = key_of(m)
-        L.page = true
+        L.sel, L.view = key_of(m), 'mob'
+        cfg.monsters_pane = true
         mark(m)
+    end
+
+    local function pick_item(id)
+        L.item, L.view = id, 'item'
+        cfg.monsters_pane = true
     end
 
     -- a mark of ours clicked on the map: its page
     function BT.mark_clicked(from)
-        L.page = true
+        L.view = 'mob'
+        cfg.monsters_pane = true
         if from and from.zone == L.zone then
             local data = D.zone(L.zone)
             for _, m in ipairs(data and data.mobs or {}) do
@@ -183,10 +189,8 @@ return function (C)
         cfg.sidebar, cfg.side_tab = true, 'monsters'
         st.settings_open = false
         if opts.item then
-            L.mode, L.item, L.page = 'items', opts.item, true
-            L.iq[1] = D.item_name(opts.item)
+            pick_item(opts.item)
         else
-            L.mode = 'zone'
             local z = opts.zone or (C.me.ok and C.me.zone) or st.zone
             if z and z ~= st.zone then C.show(z) end
             if opts.poolid or opts.name then L.want = { zone = z, poolid = opts.poolid, name = opts.name } end
@@ -265,7 +269,7 @@ return function (C)
     local function zone_side(dl, x, y, w, h, t)
         local bottom = y + h
         local data, state, why = D.zone(L.zone)
-        field('##vm_bq', 'Filter monsters', L.q, x, y, w)
+        field('##vm_bq', 'Filter monsters, or find an item', L.q, x, y, w)
         y = y + S(42)
         local px = x
         local function flag(key, label, color, g)
@@ -313,6 +317,14 @@ return function (C)
         y = y + S(18)
         local rows = {}
         for i, m in ipairs(mobs) do rows[#rows + 1] = mob_row(m, i) end
+        -- items whose name has what's typed: who drops them, in the pane
+        local items = BT.items_for(L.q[1] or '')
+        if #items > 0 then
+            rows[#rows + 1] = { h = S(34), draw = function (rdl, rx, ry, rw)
+                K.section(rdl, rx - S(PAD_X) + S(2), ry + S(8), rw + S(PAD_X), 'ITEMS', #items)
+            end }
+            for i, it in ipairs(items) do rows[#rows + 1] = BT.item_row(it, i) end
+        end
         if #rows == 0 then
             empty(dl, x, y, w, lh - S(18), G.search, 'Nothing matches', 'Clear the filter to see every monster here.')
             return
@@ -322,62 +334,50 @@ return function (C)
     end
 
     ---------------------------------------------------------------------------
-    -- The sidebar: items
+    -- Items found by the search box (from two letters on): a row each, who drops it in the pane
     ---------------------------------------------------------------------------
 
     local found, found_for = {}, nil
-    local function item_side(dl, x, y, w, h)
-        local bottom = y + h
-        field('##vm_biq', 'Search items (name or id)', L.iq, x, y, w)
-        y = y + S(42)
-        local q = L.iq[1] or ''
-        if q ~= found_for then found, found_for = D.find_items(q, 120), q end
-        local lh = bottom - y
-        if #q < 2 then
-            empty(dl, x, y, w, lh, G.search, 'Find an item', 'Every monster that drops it, where, and how often.')
-            return
-        end
-        if #found == 0 then empty(dl, x, y, w, lh, G.search, 'No item by that name') return end
-        local rows = {}
-        for i, it in ipairs(found) do
-            rows[#rows + 1] = { h = S(36), draw = function (rdl, rx, ry, rw, rh)
-                imgui.SetCursorScreenPos({ rx, ry })
-                local p, hov, hv = U.hit('##vm_bi' .. i, rw, rh - S(3), S(8))
-                local on = L.item == it.id
-                if on then
-                    rdl:AddRectFilled({ rx, ry }, { rx + rw, ry + rh - S(3) }, u32(P.accent, 0.2), S(8))
-                    rdl:AddRectFilled({ rx, ry + S(7) }, { rx + S(3), ry + rh - S(10) }, u32(P.accent), S(2))
-                elseif hv > 0.01 then
-                    rdl:AddRectFilled({ rx, ry }, { rx + rw, ry + rh - S(3) }, u32(P.text, 0.06 * hv), S(8))
-                end
-                local isz = S(24)
-                local ix, iy = rx + S(8), ry + (rh - S(3) - isz) / 2
-                rdl:AddRectFilled({ ix - 1, iy - 1 }, { ix + isz + 1, iy + isz + 1 }, u32(P.well), S(6))
-                local tex = I.icon(it.id)
-                if tex then rdl:AddImage(tex, { ix, iy }, { ix + isz, iy + isz }, { 0, 0 }, { 1, 1 }, u32('#FFFFFF'))
-                else glyph(rdl, ix + isz / 2, iy + isz / 2, G.box, P.faint, T.small) end
-                U.text_mid(rdl, ix + isz + S(9), ry + (rh - S(3)) / 2, U.fit(it.name, F.text, T.small, rw - isz - S(26)), on and '#FFFFFF' or P.text, F.text, T.small)
-                if hov then
-                    local d = I.description(it.id)
-                    tip(it.name .. (d and ('\n\n' .. d) or ''))
-                end
-                if p then L.item, L.page = it.id, true end
-            end }
-        end
-        list('##vm_bitems', x, y, w, lh, rows)
+    function BT.items_for(q)
+        if #q < 2 then return {} end
+        if q ~= found_for then found, found_for = D.find_items(q, 20), q end
+        return found
+    end
+
+    function BT.item_row(it, i)
+        return { h = S(36), draw = function (rdl, rx, ry, rw, rh)
+            imgui.SetCursorScreenPos({ rx, ry })
+            local p, hov, hv = U.hit('##vm_bi' .. i, rw, rh - S(3), S(8))
+            local on = L.view == 'item' and L.item == it.id
+            if on then
+                rdl:AddRectFilled({ rx, ry }, { rx + rw, ry + rh - S(3) }, u32(P.accent, 0.2), S(8))
+                rdl:AddRectFilled({ rx, ry + S(7) }, { rx + S(3), ry + rh - S(10) }, u32(P.accent), S(2))
+            elseif hv > 0.01 then
+                rdl:AddRectFilled({ rx, ry }, { rx + rw, ry + rh - S(3) }, u32(P.text, 0.06 * hv), S(8))
+            end
+            local isz = S(24)
+            local ix, iy = rx + S(9), ry + (rh - S(3) - isz) / 2
+            rdl:AddRectFilled({ ix - 1, iy - 1 }, { ix + isz + 1, iy + isz + 1 }, u32(P.well), S(6))
+            local tex = I.icon(it.id)
+            if tex then rdl:AddImage(tex, { ix, iy }, { ix + isz, iy + isz }, { 0, 0 }, { 1, 1 }, u32('#FFFFFF'))
+            else glyph(rdl, ix + isz / 2, iy + isz / 2, G.box, P.faint, T.small) end
+            U.text_mid(rdl, ix + isz + S(9), ry + (rh - S(3)) / 2, U.fit(it.name, F.text, T.small, rw - isz - S(26)), on and '#FFFFFF' or P.text, F.text, T.small)
+            if hov then
+                local d = I.description(it.id)
+                tip(it.name .. (d and ('\n\n' .. d) or '') .. '\n\nClick: every monster that drops it')
+            end
+            if p then pick_item(it.id) end
+        end }
     end
 
     -- The tab's side of the sidebar
     function BT.draw_side(dl, x, y, w, h, t)
         if L.zone ~= st.zone then
             L.zone, L.sel, L.want = st.zone, nil, (L.want and L.want.zone == st.zone) and L.want or nil
+            if L.view == 'mob' then L.view = nil end
             if C.marks and C.marks.sender == nil and C.marks.zone ~= st.zone then C.marks = nil end
         end
-        local mode = U.segments(dl, '##vm_bmode', x, y, S(28), { { 'zone', 'Monsters' }, { 'items', 'Items' } }, L.mode)
-        if mode ~= L.mode then L.mode = mode L.page = (mode == 'items' and L.item ~= nil) or (mode == 'zone' and L.sel ~= nil) end
-        y = y + S(38)
-        h = h - S(38)
-        if L.mode == 'items' then item_side(dl, x, y, w, h) else zone_side(dl, x, y, w, h, t) end
+        zone_side(dl, x, y, w, h, t)
     end
 
     ---------------------------------------------------------------------------
@@ -443,7 +443,7 @@ return function (C)
             for i, l in ipairs(lines) do U.text(pdl, px + S(PAD_X) + S(20), yy + (i - 1) * S(15), l, P.faint, F.text, T.tiny) end
             yy = yy + #lines * S(15) + S(14)
             if mob then
-                K.set_item_click(function (id) L.mode, L.item, L.page = 'items', id, true L.iq[1] = D.item_name(id) end)
+                K.set_item_click(function (id) pick_item(id) end)
                 local ok, err = pcall(function ()
                     yy = K.draw_drops(pdl, px, yy, pw, mob, true)
                     if mob.nm then yy = K.draw_nm(pdl, px, yy, pw, mob) end
@@ -551,7 +551,6 @@ return function (C)
                     tip(table.concat(lines, '\n'))
                 end
                 if p and r.zone then
-                    L.mode = 'zone'
                     if r.zone ~= st.zone then C.show(r.zone) end
                     L.want = { zone = r.zone, poolid = r.poolid, name = r.name }
                 end
@@ -562,56 +561,55 @@ return function (C)
         return true
     end
 
-    -- The page: a drawer docked to the map window's side (its right, or its left when the screen has no room there),
-    -- its own window so the map keeps all of itself. It slides out when a monster or an item is picked.
-    L.anim = 0
-    function BT.draw_drawer(t, dt, r)
+    -- The pane: the third column of the window, right of the map, on the Monsters tab. Its pull, a tab on its left
+    -- edge, folds it to just that and back (cfg.monsters_pane). The window grows by its width rather than the map
+    -- shrinking (vanamaps.lua's draw_main asks BT.pane_width).
+    local PULL, FULL = 16, 372
+    function BT.pane_shown() return cfg.sidebar and cfg.side_tab == 'monsters' and C.on_cexi() end
+    function BT.pane_width(dt)
+        local open = cfg.monsters_pane ~= false
+        L.pane = U.lerp(L.pane, open and 1 or 0, math.min(1, dt * 12))
+        if math.abs(L.pane - (open and 1 or 0)) < 0.002 then L.pane = open and 1 or 0 end
+        return math.floor(S(PULL) + (S(FULL) - S(PULL)) * U.ease(L.pane))
+    end
+
+    function BT.draw_pane(dl, x, y, w, h, t)
         C.page_rect = nil
-        local want = L.page and cfg.sidebar and cfg.side_tab == 'monsters' and C.on_cexi()
-            and ((L.mode == 'items' and L.item ~= nil) or (L.mode == 'zone' and L.sel ~= nil))
-        L.anim = U.lerp(L.anim, want and 1 or 0, math.min(1, dt * (want and 11 or 15)))
-        if L.anim < 0.02 then L.anim = 0 return end
-        local sw = vana.ui.screen()
-        local pw = math.floor(S(390))
-        local right = r.x + r.w + pw <= sw
-        local a = U.ease(L.anim)
-        local seam = S(6) -- (it starts just under the window's edge)
-        local px = right and (r.x + r.w - seam - (1 - a) * S(24)) or (r.x - pw + seam + (1 - a) * S(24))
-        local py, ph = r.y + S(18), r.h - S(36)
-        imgui.SetNextWindowPos({ px, py }, U.ALWAYS)
-        imgui.SetNextWindowSize({ pw, ph }, U.ALWAYS)
-        U.set_window_alpha(a * (r.alpha or 1))
-        U.push_theme()
-        if imgui.Begin('##vanamaps_drawer', nil, U.WINDOW_FLAGS + 4 + U.NO_SAVE) then
-            local ok, err = pcall(function ()
-                local dl = imgui.GetWindowDrawList()
-                local corners = right and (32 + 128) or (16 + 64) -- (round only on its far side: it's attached)
-                local m = S(30)
-                dl:PushClipRect({ px - m, py - m }, { px + pw + m, py + ph + m }, false)
-                for i = 4, 1, -1 do
-                    dl:AddRectFilled({ px - (right and 0 or S(i)), py + S(i) }, { px + pw + (right and S(i) or 0), py + ph + S(i) * 1.5 }, u32('#000000', 0.08 * a), S(14), corners)
-                end
-                dl:PopClipRect()
-                dl:AddRectFilled({ px, py }, { px + pw, py + ph }, u32(P.bg, 1), S(14), corners)
-                dl:AddRect({ px, py }, { px + pw, py + ph }, u32(P.line, 1), S(14), corners, 1)
-                -- its strip: what it is, and its close
-                local sh = S(36)
-                local ix = px + (right and S(10) or S(4))
-                glyph(dl, ix + S(14), py + sh / 2 + S(2), L.mode == 'items' and G.sack or G.paw, P.accent2, T.tiny)
-                U.text_mid(dl, ix + S(28), py + sh / 2 + S(2), L.mode == 'items' and 'WHO DROPS IT' or 'MONSTER', P.dim, F.semi, T.tiny)
-                if U.icon_button(dl, '##vm_bclose', px + pw - S(36), py + S(8), S(24), 'xmark', P.dim, 'Close the page (the marks stay on the map)') then
-                    L.page = false
-                    return
-                end
-                local cy0, ch = py + sh + S(2), ph - sh - S(10)
-                local cx0, cw = ix, pw - S(14)
-                if L.mode == 'items' then item_page(dl, cx0, cy0, cw, ch, t) else mob_page(dl, cx0, cy0, cw, ch, t) end
-            end)
-            if not ok then K.fail('drawer', err) end
+        local open = cfg.monsters_pane ~= false
+        -- its pull: a slim tab down its left edge
+        local pw, ph = S(PULL), S(72)
+        local hx, hy = x, y + (h - ph) / 2
+        imgui.SetCursorScreenPos({ hx - S(4), hy })
+        local pressed, hovered, hv = U.hit('##vm_bpull', pw + S(8), ph, S(8))
+        dl:AddRectFilled({ hx, hy }, { hx + pw, hy + ph }, u32(P.card_hi, 0.8 + 0.2 * hv), S(8))
+        dl:AddRect({ hx, hy }, { hx + pw, hy + ph }, u32(hv > 0.01 and P.accent or P.line, 0.6 + 0.4 * hv), S(8), 15, 1)
+        glyph(dl, hx + pw / 2, hy + ph / 2, open and G.right or G.left, mix(P.dim, P.text, hv), T.tiny)
+        if hovered then tip(open and 'Fold the monster pane' or 'The monster pane') end
+        if pressed then cfg.monsters_pane = not open C.save() end
+        if L.pane < 0.35 then return end
+        -- the pane itself
+        local px, pw2 = x + pw + S(6), w - pw - S(6)
+        local a = U.ease((L.pane - 0.35) / 0.65)
+        dl:PushClipRect({ px, y }, { px + pw2, y + h }, true)
+        U.panel(dl, px, y, pw2, h, P.glass, 1, S(12), P.line)
+        if L.view == nil or (L.view == 'mob' and not L.sel) or (L.view == 'item' and not L.item) then
+            empty(dl, px, y, pw2, h, G.paw, 'Pick a monster', 'Its spawn points on the map, how it behaves, and everything it drops. Or find an item, to see who drops it.')
+            dl:PopClipRect()
+            return
         end
-        imgui.End()
-        U.pop_theme()
-        U.set_window_alpha(1)
+        local sh = S(34)
+        glyph(dl, px + S(20), y + sh / 2 + S(2), L.view == 'item' and G.sack or G.paw, P.accent2, T.tiny)
+        U.text_mid(dl, px + S(34), y + sh / 2 + S(2), L.view == 'item' and 'WHO DROPS IT' or 'MONSTER', mix(P.dim, P.bg, 1 - a), F.semi, T.tiny)
+        dl:PopClipRect()
+        if a < 0.5 then return end
+        local ok, err = pcall(function ()
+            local cy0, ch = y + sh + S(2), h - sh - S(8)
+            local drew
+            if L.view == 'item' then drew = item_page(dl, px + S(6), cy0, pw2 - S(12), ch, t)
+            else drew = mob_page(dl, px + S(6), cy0, pw2 - S(12), ch, t) end
+            if not drew then L.view = nil end
+        end)
+        if not ok then K.fail('pane', err) end
     end
 
     function BT.typing() return C.G.typing() end
