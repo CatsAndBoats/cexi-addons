@@ -561,8 +561,8 @@ return function (C)
         return true
     end
 
-    -- The pane: the third column of the window, right of the map, on the Monsters tab. Its pull, a tab on its left
-    -- edge, folds it to just that and back (cfg.monsters_pane). The window grows by its width rather than the map
+    -- The pane: the third column of the window, right of the map, on the Monsters tab. Its pull, a tab on its outer
+    -- (right) edge, folds it to just that and back (cfg.monsters_pane): the pull stays put either way. The window grows by its width rather than the map
     -- shrinking (vanamaps.lua's draw_main asks BT.pane_width).
     local PULL, FULL = 16, 372
     function BT.pane_shown() return cfg.sidebar and cfg.side_tab == 'monsters' and C.on_cexi() end
@@ -576,9 +576,9 @@ return function (C)
     function BT.draw_pane(dl, x, y, w, h, t)
         C.page_rect = nil
         local open = cfg.monsters_pane ~= false
-        -- its pull: a slim tab down its left edge
+        -- its pull: a slim tab down its outer (right) edge, where it stays open or folded
         local pw, ph = S(PULL), S(72)
-        local hx, hy = x, y + (h - ph) / 2
+        local hx, hy = x + w - pw, y + (h - ph) / 2
         imgui.SetCursorScreenPos({ hx - S(4), hy })
         local pressed, hovered, hv = U.hit('##vm_bpull', pw + S(8), ph, S(8))
         dl:AddRectFilled({ hx, hy }, { hx + pw, hy + ph }, u32(P.card_hi, 0.8 + 0.2 * hv), S(8))
@@ -587,8 +587,8 @@ return function (C)
         if hovered then tip(open and 'Fold the monster pane' or 'The monster pane') end
         if pressed then cfg.monsters_pane = not open C.save() end
         if L.pane < 0.35 then return end
-        -- the pane itself
-        local px, pw2 = x + pw + S(6), w - pw - S(6)
+        -- the pane itself, left of its pull
+        local px, pw2 = x, w - pw - S(6)
         local a = U.ease((L.pane - 0.35) / 0.65)
         dl:PushClipRect({ px, y }, { px + pw2, y + h }, true)
         U.panel(dl, px, y, pw2, h, P.glass, 1, S(12), P.line)
