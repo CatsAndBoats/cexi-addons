@@ -773,7 +773,19 @@ return function (C)
             -- marks another addon put here (Bestiary's spawn points): a glow in its colour, the name over them
             if mk then
                 local col = mk.color
-                local pulse = 0.5 + 0.5 * math.sin(t * 2.6)
+                -- the areas they make: a soft wash of their colour with a faint edge, faded in, then still
+                local grow = U.ease(math.min(1, (clock() - (mk.at or 0)) / 0.5))
+                for _, ar in ipairs(mk.areas or {}) do
+                    if ar.floor == nil or ar.floor == st.floor then
+                        local sx, sy = to_screen(ar.mx, ar.my)
+                        local ex = to_screen(ar.mx + ar.r, ar.my)
+                        local r = math.max(S(14), ex - sx) * (0.85 + 0.15 * grow)
+                        dl:AddCircleFilled({ sx, sy }, r + S(10), u32(col, 0.05 * grow), 48)
+                        dl:AddCircleFilled({ sx, sy }, r, u32(col, 0.16 * grow), 48)
+                        dl:AddCircle({ sx, sy }, r, u32('#000000', 0.25 * grow), 48, S(3))
+                        dl:AddCircle({ sx, sy }, r, u32(col, 0.75 * grow), 48, S(1.5))
+                    end
+                end
                 local sumx, sumy, n, top = 0, 0, 0, math.huge
                 for _, p in ipairs(mk.points) do
                     if p.floor == nil or p.floor == st.floor then
@@ -781,7 +793,7 @@ return function (C)
                         local sx, sy = to_screen(pmx, pmy)
                         local hot = p == over_mark
                         local r = S(hot and 8 or 6)
-                        dl:AddCircleFilled({ sx, sy }, r + S(7) + S(3) * pulse, u32(col, 0.10 + (hot and 0.12 or 0)), 24)
+                        if hot then dl:AddCircleFilled({ sx, sy }, r + S(6), u32(col, 0.25), 24) end
                         dl:AddCircleFilled({ sx, sy }, r + S(2), u32('#000000', 0.6), 20)
                         dl:AddCircleFilled({ sx, sy }, r, u32(col, 0.95), 20)
                         dl:AddCircleFilled({ sx - r * 0.3, sy - r * 0.3 }, r * 0.35, u32('#FFFFFF', 0.45), 12)
