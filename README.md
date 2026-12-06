@@ -10,7 +10,7 @@ the clients keep them, so a folder copies straight into place.
 | Auction House 1.0 | VanaCore | [`addons/vanacore/auctionhouse-vanacore`](addons/vanacore/auctionhouse-vanacore) | The auction house as its own window: stock, sale history and graphs, watch list, selling, sold notices |
 | Clawmark 1.0 | VanaCore | [`addons/vanacore/clawmark-vanacore`](addons/vanacore/clawmark-vanacore) | Raid-style marks over targets, shared with your party and alliance; folds into an assist bar |
 | VanaMaps 1.0 | VanaCore | [`addons/vanacore/vanamaps`](addons/vanacore/vanamaps) | Every zone's map as a window: pan and zoom, you and your party on it, signposts into neighbouring zones, pins with notes shared in chat, a bare map that fades as you walk |
-| VanaRadio 1.1 | VanaCore | [`addons/vanacore/vanaradio`](addons/vanacore/vanaradio) | The game's music as you like it: any song, swaps for towns, fields, dungeons, battle and the rest, and music for the zones that have none |
+| VanaRadio 1.2 | VanaCore | [`addons/vanacore/vanaradio`](addons/vanacore/vanaradio) | The game's music as you like it: any song, swaps for towns, fields, dungeons, battle and the rest, and music for the zones that have none |
 
 Each folder has its own README with what it does, its commands and how it talks to the server.
 

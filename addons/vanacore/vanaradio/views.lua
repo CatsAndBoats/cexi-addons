@@ -780,6 +780,7 @@ return function (C)
         local open = {}
         -- (the category of the song chosen now starts open)
         if kind == 'song' and type(value) == 'number' and SONGS[value] then open[SONGS[value][2]] = true end
+        if kind == 'song' then open.swap_pls = true end -- (the playlists: a few, and easy to miss closed)
         if kind == 'where' then open.places, open.silent, open.zones = true, true, true end
         st.dd = { kind = kind, key = key, value = value, set = set, rect = { x = x, y = y, w = w, h = h }, query = { '' }, open = open,
             focus = 2, search = true, at = U.clock(), title = title, top = true, rev = 0 }
@@ -799,7 +800,7 @@ return function (C)
         dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(mine and P.accent or P.well, mine and (0.14 + 0.1 * hv) or 0.85), S(7))
         local edge = open and P.cyan or (mine and P.accent or mix(P.line, P.accent, hv))
         dl:AddRect({ x, y }, { x + w, y + h }, u32(edge, open and 0.95 or (mine and 0.5 + 0.4 * hv or 0.9)), S(7), 15, 1)
-        local cp = not mine and CP.server or (value == 0 and CP.mute or (value == E.MIX and CP.dice or CP.music))
+        local cp = not mine and CP.server or (value == 0 and CP.mute or (value == E.MIX and CP.dice or (E.pl_of(value) and CP.ordered or CP.music)))
         G.icon(dl, x + S(13), y + h / 2, cp, mine and P.cyan or P.faint, T.tiny)
         local name = mine and C.choice_name(value) or 'Server'
         local font = mine and F.semi or F.text
@@ -1287,6 +1288,23 @@ return function (C)
             end
             if matches('surprise', 'random', 'mix') then
                 rows[#rows + 1] = dd_option(d, 'mix', E.MIX, 'Surprise me', 'A random favourite', CP.dice, d.value == E.MIX)
+            end
+            -- (a playlist: its songs shuffled, the next as one ends)
+            local pls = {}
+            for _, p in ipairs(E.playlists()) do
+                if matches(p.name, 'playlist') then pls[#pls + 1] = p end
+            end
+            if #pls > 0 then
+                rows[#rows + 1] = dd_heading(d, 'swap_pls', 'Playlists', #pls, CP.ordered, searching)
+                if searching or d.open.swap_pls then
+                    for _, p in ipairs(pls) do
+                        local n = #E.pl_songs(p.id)
+                        local value = 'pl:' .. p.id
+                        rows[#rows + 1] = dd_option(d, value, value, p.name,
+                            n == 0 and "Empty: the server's music until it has a song" or (n .. (n == 1 and ' song' or ' songs') .. ', shuffled: the next as one ends'),
+                            CP.ordered, d.value == value)
+                    end
+                end
             end
             local cats = {}
             if #E.favourites() > 0 then cats[#cats + 1] = { id = 'favs', name = 'Favourites', icon = CP.star, songs = E.favourites() } end
