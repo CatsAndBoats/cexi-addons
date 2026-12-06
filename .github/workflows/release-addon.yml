@@ -1,4 +1,5 @@
 name: Release addon
+run-name: Release ${{ inputs.addon }}
 
 # Run by hand for one addon under addons/vanacore/<addon>/: reads the version from <addon>.lua, zips the addon's folder
 # (its files at the zip's root) and publishes it as release <addon>-v<version> with <addon>-v<version>.zip attached.
