@@ -30,7 +30,7 @@ Settings: settings\addons\vanaradio\<Character>\settings.json.
 
 addon.name    = 'vanaradio'
 addon.author  = 'vekien'
-addon.version = '1.1.0'
+addon.version = '1.2.0'
 addon.desc    = 'VanaRadio: play any of the game\'s songs, swap its music, and give music to silent zones.'
 
 local imgui = vana.imgui
@@ -276,6 +276,12 @@ end
 function C.choice_name(choice)
     if choice == nil then return nil end
     if choice == E.MIX then return 'Surprise me' end
+    local pl = E.pl_of(choice)
+    if pl ~= nil then
+        local p = E.pl(pl)
+        return p and p.name or 'A playlist'
+    end
+    if type(choice) ~= 'number' then return tostring(choice) end
     return choice >= 1024 and C.full_title(choice) or C.title(choice)
 end
 
