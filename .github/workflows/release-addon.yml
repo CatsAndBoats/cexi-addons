@@ -74,11 +74,13 @@ jobs:
       - name: Zip
         env:
           DIR: ${{ steps.meta.outputs.dir }}
-          ZIP: ${{ steps.meta.outputs.zip }}
+          # Not ZIP or UNZIP: zip and unzip read those as extra command-line options
+          ARCHIVE: ${{ steps.meta.outputs.zip }}
         run: |
           mkdir -p dist
-          (cd "$DIR" && zip -r -X -q "$GITHUB_WORKSPACE/$ZIP" .)
-          unzip -l "$ZIP"
+          out="$PWD/$ARCHIVE"
+          (cd "$DIR" && zip -r -X -q "$out" .)
+          unzip -l "$ARCHIVE"
 
       - name: Release
         uses: softprops/action-gh-release@v2
