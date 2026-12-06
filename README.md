@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="logo.png" alt="CatsEyeXI addons">
+</p>
+
 # CatsEyeXI addons
 
 The client addons made for the CatsEyeXI server, for Ashita and for VanaCore, each in its own folder laid out the way
