@@ -1,0 +1,90 @@
+name: Release addon
+
+# Run by hand for one addon under addons/vanacore/<addon>/: reads the version from <addon>.lua, zips the addon's folder
+# (its files at the zip's root) and publishes it as release <addon>-v<version> with <addon>-v<version>.zip attached.
+# Refuses a version that already has a tag: bump the version first.
+
+on:
+  workflow_dispatch:
+    inputs:
+      addon:
+        description: Addon folder name under addons/vanacore (e.g. vanaradio)
+        required: true
+        type: string
+
+concurrency:
+  group: release-addon-${{ inputs.addon }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Release ${{ inputs.addon }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read version
+        id: meta
+        env:
+          ADDON: ${{ inputs.addon }}
+        run: |
+          if [[ ! "$ADDON" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            echo "::error::'$ADDON' is not an addon folder name (letters, digits, - and _ only)"
+            exit 1
+          fi
+          dir="addons/vanacore/$ADDON"
+          lua="$dir/$ADDON.lua"
+          if [[ ! -f "$lua" ]]; then
+            echo "::error::No $lua. Addons here: $(ls addons/vanacore | tr '\n' ' ')"
+            exit 1
+          fi
+          version="$(sed -nE "s/^[[:space:]]*_?addon\.version[[:space:]]*=[[:space:]]*['\"]([^'\"]+)['\"].*/\1/p" "$lua" | head -n1)"
+          if [[ -z "$version" ]]; then
+            echo "::error file=$lua::No _addon.version = '<version>' line in $lua"
+            exit 1
+          fi
+          if [[ ! "$version" =~ ^[0-9A-Za-z][0-9A-Za-z.+-]*$ ]]; then
+            echo "::error file=$lua::Version '$version' can't be used in a tag"
+            exit 1
+          fi
+          tag="$ADDON-v$version"
+          title="${ADDON^} v$version"
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "title=$title" >> "$GITHUB_OUTPUT"
+          echo "zip=dist/$tag.zip" >> "$GITHUB_OUTPUT"
+          echo "$title -> tag $tag"
+
+      - name: Check tag is free
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          LUA: ${{ steps.meta.outputs.dir }}/${{ inputs.addon }}.lua
+        run: |
+          if [[ -n "$(git ls-remote --tags origin "refs/tags/$TAG")" ]]; then
+            echo "::error::Tag $TAG already exists. Bump the version in $LUA (it is $VERSION) and run this again."
+            exit 1
+          fi
+
+      - name: Zip
+        env:
+          DIR: ${{ steps.meta.outputs.dir }}
+          ZIP: ${{ steps.meta.outputs.zip }}
+        run: |
+          mkdir -p dist
+          (cd "$DIR" && zip -r -X -q "$GITHUB_WORKSPACE/$ZIP" .)
+          unzip -l "$ZIP"
+
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.title }}
+          target_commitish: ${{ github.sha }}
+          files: ${{ steps.meta.outputs.zip }}
+          fail_on_unmatched_files: true
