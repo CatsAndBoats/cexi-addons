@@ -6,7 +6,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'addons', 'vanacore', 'partyfinder-vanacore', 'partyfinder-vanacore.lua')
 # the addons that carry the kit (each folder stands alone, so each has its own copy); an argument writes only that path,
 # as the auction house's
-TARGETS = ['auctionhouse-vanacore', 'clawmark-vanacore', 'vanamaps', 'vanastore', 'vanaradio']
+TARGETS = ['auctionhouse-vanacore', 'clawmark-vanacore', 'vanamaps', 'vanastore', 'vanaradio', 'vanacam']
 OUT = sys.argv[1] if len(sys.argv) > 1 else None
 lines = open(SRC).read().split('\n')
 
