@@ -1137,7 +1137,7 @@ return function (C)
         { { 'E', 'Space' }, 'Up' },
         { { 'Q', 'C' }, 'Down' },
         { { 'Shift' }, 'Four times as fast' },
-        { { 'Right-drag' }, 'Look; the wheel sets the speed' },
+        { { 'Drag' }, 'Look, with either mouse button; the wheel sets the speed' },
         { { 'V' }, 'First person: hides your character' },
         { { 'Esc' }, 'This window again, once it is hidden' },
         { { 'F11' }, 'Hides the interface, this window too' },

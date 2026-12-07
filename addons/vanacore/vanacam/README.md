@@ -56,7 +56,7 @@ Nothing is sent to the server: the weather, the hour, the animations and the cam
 | W A S D | Fly |
 | E or Space, Q or C | Up, down |
 | Shift | Four times as fast |
-| Right-drag, wheel | Look, speed |
+| Drag (either mouse button), wheel | Look, speed |
 | V | First person: hides your character |
 | R, P | Record a key, play or stop the path (Setup names other keys, and one for the shutter) |
 | Esc | The window again, once it is hidden |
