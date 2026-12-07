@@ -14,7 +14,9 @@ The game's music as you like it, in a window opened with `/radio`.
   gives them music without touching the zones that have their own.
 - **The song dropdown** searches every song, and lists them by the part of the game they came with (and each Pivot
   folder's by its parts), with *Server*, *Silence* and *Surprise me* (a random favourite, another at each zone) at
-  the top. Its play buttons let you listen first.
+  the top, then your *Playlists*: a playlist in a swap plays its songs shuffled, one at each zone-in and the next as
+  each ends (never the same twice running). An empty one is the server's music; deleting a playlist sets the swaps
+  that had it back to *Server*. Its play buttons let you listen first.
 - **Now playing.** The song's name, its controls, and a bar to move along it. `/radio now` says why it is heard.
 - **The server's special songs come through.** A battlefield's or an event's song is heard in place of your swaps until
   it ends (a switch in the settings). Cutscenes keep their own music.
