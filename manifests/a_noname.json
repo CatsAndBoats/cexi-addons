@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_noname",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/noname/",
+ "files": {
+  "noname.lua": {
+   "h": "ce7082",
+   "s": 2441
+  }
+ }
+}

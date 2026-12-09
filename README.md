@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="logo.png" alt="CatsEyeXI addons">
+</p>
+
 # CatsEyeXI addons
 
 The client addons made for the CatsEyeXI server, for Ashita and for VanaCore, each in its own folder laid out the way
@@ -10,6 +14,8 @@ the clients keep them, so a folder copies straight into place.
 | Auction House 1.0 | VanaCore | [`addons/vanacore/auctionhouse-vanacore`](addons/vanacore/auctionhouse-vanacore) | [auctionhouse-vanacore.vcaddon](https://github.com/CatsAndBoats/cexi-addons/releases/download/auctionhouse-vanacore-latest/auctionhouse-vanacore.vcaddon) | The auction house as its own window: stock, sale history and graphs, watch list, selling, sold notices |
 | Clawmark 1.0 | VanaCore | [`addons/vanacore/clawmark-vanacore`](addons/vanacore/clawmark-vanacore) | [clawmark-vanacore.vcaddon](https://github.com/CatsAndBoats/cexi-addons/releases/download/clawmark-vanacore-latest/clawmark-vanacore.vcaddon) | Raid-style marks over targets, shared with your party and alliance; folds into an assist bar |
 | VanaMaps 1.0 | VanaCore | [`addons/vanacore/vanamaps`](addons/vanacore/vanamaps) | [vanamaps.vcaddon](https://github.com/CatsAndBoats/cexi-addons/releases/download/vanamaps-latest/vanamaps.vcaddon) | Every zone's map as a window: pan and zoom, you and your party on it, signposts into neighbouring zones, pins with notes shared in chat, a bare map that fades as you walk |
+| VanaRadio 1.2 | VanaCore | [`addons/vanacore/vanaradio`](addons/vanacore/vanaradio) | [vanaradio`].vcaddon](https://github.com/CatsAndBoats/cexi-addons/releases/download/vanaradio`]-latest/vanaradio`].vcaddon) | The game's music as you like it: any song, swaps for towns, fields, dungeons, battle and the rest, and music for the zones that have none |
+| VanaCam 1.0 | VanaCore | [`addons/vanacore/vanacam`](addons/vanacore/vanacam) | [vanacam`].vcaddon](https://github.com/CatsAndBoats/cexi-addons/releases/download/vanacam`]-latest/vanacam`].vcaddon) | The free camera as a photo studio (`/photo`, `/freecam`): lens, orbit, framing guides, weather and time, looks and depth of field, poses, camera paths, a clean-shot shutter |
 
 Each folder has its own README with what it does, its commands and how it talks to the server.
 
@@ -20,7 +26,7 @@ Each folder has its own README with what it does, its commands and how it talks 
   example `/addon load auctionhouse-vanacore`. Add the same line to `Vanacore\scripts\boot.txt` to load it at start.
 
 Party Finder needs the server's Party Finder module (`party_finder` in the CatsEyeXI modules repo) and Clawmark
-its `target_marks` module; the Auction House and VanaMaps run on any LandSandBoat server and need nothing server-side.
+its `target_marks` module; the Auction House, VanaMaps, VanaRadio and VanaCam run on any LandSandBoat server and need nothing server-side.
 VanaMaps shows the XICombinedMaps pack's HD maps when the launcher's Combined Maps is installed, else the game's own.
 
 ## Addon packages (.vcaddon)
@@ -58,6 +64,56 @@ picks the builds (only `vanacore` for now). The Ashita Party Finder isn't publis
 - The workflow needs the launcher repository's R2 secrets: `R2_S3_ENDPOINT`, `R2_ACCESS_KEY_ID`,
   `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, and optionally `CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_API_TOKEN` for the cache
   purge. The script is [`.github/scripts/publish_r2.py`](.github/scripts/publish_r2.py).
+
+## Addon Updater
+
+**Actions → Addon Updater** publishes the addons pinned in [`addons.json`](addons.json) (Ashita addons and plugins
+from their authors' repositories, and the VanaCore native ones) to R2 from exactly the commit pinned. It runs on a push
+to `main` that changes `addons.json`, or by hand (*force*, *only*, *dry run*). A new pin goes live only when a code
+owner of `addons.json` (`.github/CODEOWNERS`) other than the pull request's author approved it. Moved here from
+CatsAndBoats/launcher; how it works is in [`.github/scripts/addon_updater/README.md`](.github/scripts/addon_updater/README.md).
+
+## The launcher's addon list
+
+[`addons.json`](addons.json) lists every addon and plugin the launcher can install, and is where the launcher gets
+them from: its launcher row (`launcher`), where its files come from (`source`: this repository or the author's own,
+followed by release, branch or a pinned commit), its folder name (`install`), which client it's for (`targets`:
+`ashita` or `vanacore`), its `flags` (plugin, auto-enabled on Windows / Steam Deck, locked, hidden on VanaCore),
+`exclude` and `allow` (files left out, and files the updater's rules would refuse that are shipped anyway),
+`updated`, and `inc`: true (the default) for an addon the launcher offers, installs and updates; false for one it only
+knows about, so a player who adds it by hand sees its name, author and description, but it is never installed or updated. The Ashita addons and plugins kept here are in `legacy/ashita/` (Ashita 4.16; 4.30 isn't supported).
+
+[`manifests/<id>.json`](manifests) lists the files of each addon with a hash and size each (the launcher's file hash,
+the first 6 hex digits of the SHA-1) and the URL folder they are fetched from, so the launcher compares them with
+the player's copy and downloads only what differs. An author's addon is fetched at its pinned commit; this
+repository's own from `main`.
+
+**Changing an addon here, or a pin in `addons.json`, needs its manifest and `updated` moved too.** `git add` the
+change, then:
+
+```
+python tools/addons_catalog.py build
+```
+
+and commit what it writes (`addons.json`, `manifests/`). An author's addon is fetched at its pinned commit and takes
+that commit's date as `updated`; one of ours takes the time its files changed. The *Check the addon catalogue*
+workflow fails a pull request that leaves a manifest behind, or changes an addon's files without a later `updated`
+(`python tools/addons_catalog.py check --base origin/main` runs the same check). `source.sha` of an author's addon
+is always a full 40-character commit: moving it is how an update reaches players.
+
+The `updater` block on a few entries is only for the Addon Updater, which still publishes those to R2 for launchers
+that haven't moved to GitHub: its `pin` is the commit R2 follows, apart from `source.sha`.
+
+## Vetting an addon
+
+Addons are checked against the [addon policy](https://catseyexi.com/addon-policy):
+
+- **Actions → Vet an addon → Run workflow** with the addon's repository and its folder: it clones it, runs ClamAV
+  and the static scan, and has Claude propose a tier with the `addon-policy` skill. The job summary has the verdict;
+  `needs_staff` means a person has to look. Needs the `ANTHROPIC_API_KEY` secret for the Claude step.
+- **Locally:** `python tools/addon_vet/scan.py <addon folder>` prints the scan; in Claude Code opened on this
+  repository, ask it to vet an addon and it uses [`.claude/skills/addon-policy`](.claude/skills/addon-policy).
+- `python tools/addon_vet/sync_policy.py` refreshes `tools/addon_vet/known_addons.json` from the policy page.
 
 ## Layout rules
 

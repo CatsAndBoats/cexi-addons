@@ -1,0 +1,85 @@
+{
+ "schema": 1,
+ "id": "a_vanastore",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/vanacore/vanastore/",
+ "files": {
+  "catalog.lua": {
+   "h": "7fc29f",
+   "s": 38100
+  },
+  "downloads.lua": {
+   "h": "7e28c3",
+   "s": 14510
+  },
+  "fonts/Inter-Bold.ttf": {
+   "h": "9461e7",
+   "s": 420428
+  },
+  "fonts/Inter-Regular.ttf": {
+   "h": "6e3430",
+   "s": 411640
+  },
+  "fonts/Inter-SemiBold.ttf": {
+   "h": "b4bdaf",
+   "s": 419744
+  },
+  "fonts/JetBrainsMono-Medium.ttf": {
+   "h": "47efe4",
+   "s": 270316
+  },
+  "fonts/JetBrainsMono-Regular.ttf": {
+   "h": "2ec226",
+   "s": 270224
+  },
+  "fonts/LICENSE-Inter.txt": {
+   "h": "174b03",
+   "s": 4380
+  },
+  "fonts/LICENSE-JetBrainsMono.txt": {
+   "h": "2fb600",
+   "s": 4399
+  },
+  "fonts/LICENSE-PressStart2P.txt": {
+   "h": "5e7817",
+   "s": 4413
+  },
+  "fonts/PressStart2P-Regular.ttf": {
+   "h": "53d0ad",
+   "s": 118204
+  },
+  "install.lua": {
+   "h": "1f4ff8",
+   "s": 21325
+  },
+  "look.lua": {
+   "h": "29738a",
+   "s": 26163
+  },
+  "pad.lua": {
+   "h": "f0870a",
+   "s": 26250
+  },
+  "sha256.lua": {
+   "h": "9d7ec5",
+   "s": 4236
+  },
+  "ui.lua": {
+   "h": "a8fab2",
+   "s": 43215
+  },
+  "updater.lua": {
+   "h": "882174",
+   "s": 14345
+  },
+  "vanastore.lua": {
+   "h": "9700e2",
+   "s": 29966
+  },
+  "views.lua": {
+   "h": "0fbd7d",
+   "s": 68165
+  }
+ }
+}

@@ -1,0 +1,85 @@
+{
+ "schema": 1,
+ "id": "a_chatmon",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/chatmon/",
+ "files": {
+  "chatmon.lua": {
+   "h": "c64403",
+   "s": 10210
+  },
+  "rules/examined.lua": {
+   "h": "dae84d",
+   "s": 3211
+  },
+  "rules/incoming_chat.lua": {
+   "h": "ace271",
+   "s": 8723
+  },
+  "rules/incoming_emote.lua": {
+   "h": "ac3d20",
+   "s": 3672
+  },
+  "rules/incoming_tell.lua": {
+   "h": "0b00db",
+   "s": 4665
+  },
+  "rules/incoming_trade.lua": {
+   "h": "671c8c",
+   "s": 3122
+  },
+  "rules/inventory_full.lua": {
+   "h": "ca4b8e",
+   "s": 4117
+  },
+  "rules/party_invite.lua": {
+   "h": "8f88d6",
+   "s": 4918
+  },
+  "rules/skillup.lua": {
+   "h": "9fdbdd",
+   "s": 3202
+  },
+  "sounds/examined.wav": {
+   "h": "5d2fb5",
+   "s": 39246
+  },
+  "sounds/incoming_emote.wav": {
+   "h": "1c7039",
+   "s": 42702
+  },
+  "sounds/incoming_party_invite.wav": {
+   "h": "3e8698",
+   "s": 58830
+  },
+  "sounds/incoming_tell_gm.wav": {
+   "h": "2bb605",
+   "s": 51918
+  },
+  "sounds/incoming_tell_player.wav": {
+   "h": "6899d3",
+   "s": 35790
+  },
+  "sounds/incoming_trade.wav": {
+   "h": "8077cb",
+   "s": 49614
+  },
+  "sounds/inventory_full.wav": {
+   "h": "8a7314",
+   "s": 51918
+  },
+  "sounds/skillup.wav": {
+   "h": "c8b727",
+   "s": 56526
+  },
+  "sounds/talked_about.wav": {
+   "h": "6b42f0",
+   "s": 50766
+  },
+  "sounds/unlearned_blu_spell.wav": {
+   "h": "634349",
+   "s": 55374
+  }
+ }
+}

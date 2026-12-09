@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_move",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/move/",
+ "files": {
+  "move.lua": {
+   "h": "39b9c9",
+   "s": 9815
+  }
+ }
+}

@@ -1,0 +1,80 @@
+# VanaStore
+
+The addons [ffxiprivateservers.com](https://ffxiprivateservers.com/addons) lists, in a window in the game.
+Browse them, read about one, install it, update it, and switch it on or off without leaving the game.
+
+- **Browse.** All addons, the ones you have, and the ones with an update; General or Server-specific, as the site
+  sorts them; a search box. Each addon has a page of its own with its pictures, its description, its version and size,
+  and a link to its page on the site.
+- **Downloads and order.** Every card shows how many times the addon has been downloaded from the site. The pill at
+  the top right of a list orders it: Recommended (reviewed addons first, then the ones made for your server, the
+  store's front with its featured card), Most downloaded, Newest, Recently updated, or Name A–Z. Under a date order
+  each card shows its date too. The choice is kept with the window's settings; Y opens it on a controller.
+- **Install and update.** One button. The file comes from the site, its SHA-256 is compared with the one the site's
+  catalog gives before anything opens it, and VanaCore's own package installer does the rest. A file that doesn't
+  match is deleted unopened, and the window says so. VanaCore works the checksum out itself where it can
+  (`vana.fs.sha256`, on a thread of its own) and is handed the catalog's with the package, so the bytes it installs
+  are the bytes that were checked (`vana.addons.package_sha256`). On a VanaCore without those (0.8.285 and older) the
+  store hashes the file in Lua, five milliseconds of each frame: slow on a big addon, but the game stays smooth.
+- **Reviewed, or not.** An addon ffxiprivateservers.com has reviewed carries a small shield by its name. One it
+  hasn't is marked "Not reviewed" and can still be installed: the store asks first, in plain words, before anything is
+  downloaded. Either way the file must be one the site hosts, with its checksum.
+- **Every framework the site lists.** VanaCore, Ashita and Windower addons are all shown, each card saying which,
+  and installed into VanaCore's own folder for each (`addons\vanacore`, `addons\ashita`, `addons\windower`) where this
+  VanaCore takes their zips (`vana.addons.package_frameworks`); on one that doesn't, they have "View on FFXIPS" in
+  place of Install. A package holding native code is never installed from the store. If a copy of an addon already
+  sits under another framework's folder, the store says so and asks before it installs a second one.
+- **Taking over.** An addon the launcher installed, or one copied in by hand, can be handed to the store where
+  VanaCore allows it: the store asks, replaces it with the site's package, and keeps it updated from then on.
+- **On and off.** An installed addon has a switch: on loads it now and at every start, off unloads it and takes it
+  out of `scripts\boot.txt`.
+- **Bundled.** VanaCore's own addons (its window, key binds, the free camera, the loading screen, send key, the API
+  explorer and its examples) have a list of their own, each with what it says of itself and a switch. They come and
+  update with VanaCore and are never on the site: here they are only switched on and off. Key binds is always on.
+- **Downloads.** Files VanaCore's own features use that aren't addons, such as Stone Relief's textures (/vana >
+  Mods > Stone Relief), each with a Download button. They come from CatsEyeXI's R2 (a manifest naming each zip with
+  its size and SHA-256) into VanaCore's folder (`textures\stone-relief`); each zip is checked against its SHA-256
+  before it's kept, and only what changed comes down again. Turning Stone Relief on in /vana without its textures
+  opens the store here (`/store downloads`). They show from the next game start.
+- **Updating itself.** A while after it loads, the store looks for a newer VanaStore on this repository's releases
+  (`vanastore.json` on the `vanastore-latest` release, which `.github/workflows/vanastore-release.yaml` publishes for
+  each new version). A newer one comes down in the background, is checked against that file's size and SHA-256, and
+  once the store's window is shut VanaCore puts it in place (the old folder kept in `backups\addons`) and loads it
+  again: the chat log says `updated to <version>`. If the new one doesn't load, VanaCore puts the old one back and the
+  store skips that version until a newer one. It needs a VanaCore with `vana.addons.package_update_self`; an older
+  one goes on with the VanaStore it has. `/store update off` stops it.
+- **What it leaves alone.** VanaCore's own addons; and it never lists itself, as it updates itself (above).
+- **Mouse, keys and controller**, the same window size and opacity settings as the Auction House, VanaMaps and Party
+  Finder windows, kept per character.
+
+## Commands
+
+`/store` works as well as `/vanastore`.
+
+| | |
+|---|---|
+| `/store` | The store on or off |
+| `/store search <words>` | Opens it on a search |
+| `/store sort <order>` | `recommended`, `downloads`, `newest`, `updated` or `name` |
+| `/store scale <pct\|auto>` | The window's size, 60 to 250 |
+| `/store settings` | Size, opacity, controller |
+| `/store downloads` | The Downloads page (Stone Relief's textures) |
+| `/store update` | Looks for a newer VanaStore now; `off` / `on` switch the look at each start; `from <url>` / `from default` points it at a copy of `vanastore.json` for testing |
+
+## Files
+
+| | |
+|---|---|
+| `settings\addons\vanastore\<Character>\settings.json` | The window's size, opacity, place and order |
+| `settings\addons\vanastore\installed.json` | What the store installed, with each file's checksum |
+| `settings\addons\vanastore\catalog.json` | The catalog as last fetched, for a start with no network |
+| `cache\vanastore\` | Pictures, and a download while it is checked |
+
+## For developers
+
+- `catalog.lua`'s header has the catalog's format, as the site serves it at `/api/addons`.
+- `tools/vanastore_test_origin.py <folder>` stands in for the site's routes on 127.0.0.1; `/store origin
+  http://127.0.0.1:8765` points the store at it and `/store origin default` puts it back. Only https origins, or http
+  on this PC, are taken.
+- `ui.lua` and `pad.lua` are the family's, written by `tools/make_ui.py`: edit them there.
+- Fonts: Inter, Press Start 2P and JetBrains Mono, each under the SIL Open Font License (`fonts\LICENSE-*.txt`).

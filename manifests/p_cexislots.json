@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "p_cexislots",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/plugins/",
+ "files": {
+  "cexislots.dll": {
+   "h": "4adc36",
+   "s": 114296
+  }
+ }
+}

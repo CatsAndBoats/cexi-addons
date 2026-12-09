@@ -1,0 +1,73 @@
+{
+ "schema": 1,
+ "id": "a_fancycompass",
+ "sha": "71c5566e9f7f72880ef5af036ac0ca929caf33cc",
+ "ref": null,
+ "base": "https://raw.githubusercontent.com/ariel-logos/FancyCompass/71c5566e9f7f72880ef5af036ac0ca929caf33cc/",
+ "files": {
+  "fancycompass.lua": {
+   "h": "7eaad4",
+   "s": 40973
+  },
+  "imgs/weather/dark.png": {
+   "h": "0680fd",
+   "s": 1095
+  },
+  "imgs/weather/earth.png": {
+   "h": "686b59",
+   "s": 1247
+  },
+  "imgs/weather/fire.png": {
+   "h": "13d543",
+   "s": 1709
+  },
+  "imgs/weather/ice.png": {
+   "h": "a4cf4b",
+   "s": 1492
+  },
+  "imgs/weather/light.png": {
+   "h": "960b70",
+   "s": 1496
+  },
+  "imgs/weather/thunder.png": {
+   "h": "e9b8b9",
+   "s": 1831
+  },
+  "imgs/weather/water.png": {
+   "h": "48e958",
+   "s": 1237
+  },
+  "imgs/weather/wind.png": {
+   "h": "8e3b42",
+   "s": 1367
+  },
+  "lib/camera.lua": {
+   "h": "da951d",
+   "s": 1609
+  },
+  "lib/chat_anchor.lua": {
+   "h": "f6a8a9",
+   "s": 3408
+  },
+  "lib/color.lua": {
+   "h": "5adc3c",
+   "s": 546
+  },
+  "lib/grid.lua": {
+   "h": "664e6e",
+   "s": 2605
+  },
+  "lib/menu.lua": {
+   "h": "fe1ae4",
+   "s": 2924
+  },
+  "lib/vana.lua": {
+   "h": "eeb545",
+   "s": 1480
+  },
+  "lib/weather.lua": {
+   "h": "eb3da5",
+   "s": 2569
+  }
+ }
+}

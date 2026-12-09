@@ -1,0 +1,53 @@
+{
+ "schema": 1,
+ "id": "a_amantracker",
+ "sha": "cc10be65a1d7ad7be5c9c9318fa336383c596053",
+ "ref": "2.7",
+ "base": "https://raw.githubusercontent.com/seekey13/AMANTracker/cc10be65a1d7ad7be5c9c9318fa336383c596053/",
+ "files": {
+  "AMANTracker.lua": {
+   "h": "318915",
+   "s": 23117
+  },
+  "LICENSE": {
+   "h": "c935ab",
+   "s": 1065
+  },
+  "gdifonts/LICENSE": {
+   "h": "a5ca11",
+   "s": 1067
+  },
+  "gdifonts/encoding.lua": {
+   "h": "28f7e2",
+   "s": 2182
+  },
+  "gdifonts/fontobject.lua": {
+   "h": "ffc03a",
+   "s": 9434
+  },
+  "gdifonts/include.lua": {
+   "h": "15d527",
+   "s": 6446
+  },
+  "gdifonts/rectobject.lua": {
+   "h": "b48242",
+   "s": 5313
+  },
+  "lib/family.lua": {
+   "h": "18f0a2",
+   "s": 5145
+  },
+  "lib/packet_handler.lua": {
+   "h": "eb6a3d",
+   "s": 18144
+  },
+  "lib/parser.lua": {
+   "h": "44cfde",
+   "s": 2785
+  },
+  "lib/tracker_ui.lua": {
+   "h": "ccbdad",
+   "s": 16570
+  }
+ }
+}

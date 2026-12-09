@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_stfu",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/stfu/",
+ "files": {
+  "stfu.lua": {
+   "h": "eadb1e",
+   "s": 3073
+  }
+ }
+}

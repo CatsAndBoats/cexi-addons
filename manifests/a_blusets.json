@@ -1,0 +1,17 @@
+{
+ "schema": 1,
+ "id": "a_blusets",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/blusets/",
+ "files": {
+  "blu.lua": {
+   "h": "500d6e",
+   "s": 11439
+  },
+  "blusets.lua": {
+   "h": "98c60a",
+   "s": 9577
+  }
+ }
+}

@@ -1,0 +1,37 @@
+{
+ "schema": 1,
+ "id": "a_points",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/points/",
+ "files": {
+  "config.lua": {
+   "h": "4a7ecb",
+   "s": 16361
+  },
+  "globals.lua": {
+   "h": "31bc98",
+   "s": 7963
+  },
+  "helpers.lua": {
+   "h": "05d7d6",
+   "s": 1878
+  },
+  "images.lua": {
+   "h": "9a329c",
+   "s": 1200
+  },
+  "points.lua": {
+   "h": "fa9a66",
+   "s": 61940
+  },
+  "themes/default/ffxi-jobicons-compact.png": {
+   "h": "104943",
+   "s": 18858
+  },
+  "themes/default/ffxi-jobicons.png": {
+   "h": "e15c0b",
+   "s": 30081
+  }
+ }
+}

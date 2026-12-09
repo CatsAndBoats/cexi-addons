@@ -1,0 +1,25 @@
+{
+ "schema": 1,
+ "id": "a_zonename",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/zonename/",
+ "files": {
+  "regionZones.lua": {
+   "h": "b5c593",
+   "s": 2180
+  },
+  "regions.lua": {
+   "h": "2a7e0d",
+   "s": 4020
+  },
+  "test.jpg": {
+   "h": "bbbfef",
+   "s": 22137
+  },
+  "zonename.lua": {
+   "h": "9cd330",
+   "s": 7315
+  }
+ }
+}

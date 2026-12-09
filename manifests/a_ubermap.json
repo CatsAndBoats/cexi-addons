@@ -1,0 +1,225 @@
+{
+ "schema": 1,
+ "id": "a_ubermap",
+ "sha": "dd3b02e3f91f1e99f726f133f038bdd71532b903",
+ "ref": "1.4",
+ "base": "https://raw.githubusercontent.com/seekey13/UberMap/dd3b02e3f91f1e99f726f133f038bdd71532b903/",
+ "files": {
+  "LICENSE": {
+   "h": "6aa020",
+   "s": 1065
+  },
+  "assets/Abyssea.png": {
+   "h": "095be5",
+   "s": 15972
+  },
+  "assets/AhtUrhgan.jpg": {
+   "h": "63363a",
+   "s": 9805
+  },
+  "assets/Bastok.jpg": {
+   "h": "21a118",
+   "s": 9918
+  },
+  "assets/Beastmen.jpg": {
+   "h": "c8e4c1",
+   "s": 6422
+  },
+  "assets/Conflux.png": {
+   "h": "25880a",
+   "s": 8742
+  },
+  "assets/Crystal.png": {
+   "h": "2456e5",
+   "s": 10134
+  },
+  "assets/Guide.png": {
+   "h": "ca67df",
+   "s": 26694
+  },
+  "assets/Jeuno.jpg": {
+   "h": "7c674d",
+   "s": 7086
+  },
+  "assets/Past_Map.jpg": {
+   "h": "3ef01f",
+   "s": 3958151
+  },
+  "assets/Point_0.png": {
+   "h": "75592d",
+   "s": 25357
+  },
+  "assets/Point_1.png": {
+   "h": "187713",
+   "s": 25294
+  },
+  "assets/Present_Map.jpg": {
+   "h": "c07a20",
+   "s": 3399356
+  },
+  "assets/Runic.png": {
+   "h": "dc5c75",
+   "s": 46380
+  },
+  "assets/SandOria.jpg": {
+   "h": "0aeb24",
+   "s": 7265
+  },
+  "assets/Unity.png": {
+   "h": "1489d9",
+   "s": 19908
+  },
+  "assets/Warp.png": {
+   "h": "6484c0",
+   "s": 24736
+  },
+  "assets/Windurst.jpg": {
+   "h": "3b5a66",
+   "s": 8874
+  },
+  "assets/cog.png": {
+   "h": "f58750",
+   "s": 748
+  },
+  "assets/heart.png": {
+   "h": "0e3424",
+   "s": 639
+  },
+  "assets/multicast.png": {
+   "h": "d9eb57",
+   "s": 483
+  },
+  "assets/past.png": {
+   "h": "71d669",
+   "s": 1078
+  },
+  "assets/present.png": {
+   "h": "179378",
+   "s": 1075
+  },
+  "assets/warp_ring.png": {
+   "h": "131d99",
+   "s": 18076
+  },
+  "lib/fuzzy.lua": {
+   "h": "031008",
+   "s": 3170
+  },
+  "lib/gpnav.lua": {
+   "h": "11c6b4",
+   "s": 26589
+  },
+  "lib/guide.lua": {
+   "h": "7a4ea9",
+   "s": 8537
+  },
+  "lib/mapmath.lua": {
+   "h": "2bfcd0",
+   "s": 2345
+  },
+  "lib/points.lua": {
+   "h": "62155c",
+   "s": 35189
+  },
+  "lib/unlocks.lua": {
+   "h": "94ce09",
+   "s": 5585
+  },
+  "lib/vana.lua": {
+   "h": "1f4828",
+   "s": 27874
+  },
+  "lib/warps.lua": {
+   "h": "eff9ba",
+   "s": 28464
+  },
+  "test/test_colors.lua": {
+   "h": "a9f80e",
+   "s": 4056
+  },
+  "test/test_config.lua": {
+   "h": "a69667",
+   "s": 4973
+  },
+  "test/test_ctx.lua": {
+   "h": "851090",
+   "s": 2592
+  },
+  "test/test_favs.lua": {
+   "h": "4dfded",
+   "s": 20301
+  },
+  "test/test_fonts.lua": {
+   "h": "ea9b11",
+   "s": 6466
+  },
+  "test/test_gpad.lua": {
+   "h": "8b5c66",
+   "s": 14106
+  },
+  "test/test_gpnav.lua": {
+   "h": "82c53c",
+   "s": 4923
+  },
+  "test/test_gpwarp.lua": {
+   "h": "511702",
+   "s": 6375
+  },
+  "test/test_guide.lua": {
+   "h": "211286",
+   "s": 12335
+  },
+  "test/test_kbd.lua": {
+   "h": "5ed446",
+   "s": 30424
+  },
+  "test/test_points.lua": {
+   "h": "3a39cd",
+   "s": 1115
+  },
+  "test/test_quiet.lua": {
+   "h": "630246",
+   "s": 2273
+  },
+  "test/test_ring.lua": {
+   "h": "598380",
+   "s": 3043
+  },
+  "test/test_scale.lua": {
+   "h": "70e73a",
+   "s": 4666
+  },
+  "test/test_search.lua": {
+   "h": "25e1b7",
+   "s": 19682
+  },
+  "test/test_toggles.lua": {
+   "h": "fbb992",
+   "s": 7350
+  },
+  "test/test_unlocks.lua": {
+   "h": "29c6c0",
+   "s": 10317
+  },
+  "test/test_vana.lua": {
+   "h": "953b9b",
+   "s": 13740
+  },
+  "test/test_warps.lua": {
+   "h": "6590a0",
+   "s": 7773
+  },
+  "test/test_widget.lua": {
+   "h": "23ee28",
+   "s": 16046
+  },
+  "test/test_zoom.lua": {
+   "h": "d209c3",
+   "s": 3425
+  },
+  "ubermap.lua": {
+   "h": "7f52b3",
+   "s": 222884
+  }
+ }
+}

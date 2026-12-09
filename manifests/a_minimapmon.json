@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_minimapmon",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/minimapmon/",
+ "files": {
+  "minimapmon.lua": {
+   "h": "3f991c",
+   "s": 4344
+  }
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "schema": 1,
+ "id": "a_chains",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/chains/",
+ "files": {
+  "chains.lua": {
+   "h": "6b180e",
+   "s": 45893
+  },
+  "skills.lua": {
+   "h": "f1137d",
+   "s": 64262
+  }
+ }
+}

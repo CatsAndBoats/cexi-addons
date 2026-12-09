@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_freemem",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/freemem/",
+ "files": {
+  "freemem.lua": {
+   "h": "742e4e",
+   "s": 1350
+  }
+ }
+}
