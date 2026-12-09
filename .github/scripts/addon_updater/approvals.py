@@ -22,6 +22,7 @@ import subprocess
 
 import requests
 
+import catalog
 import config
 from util import AddonError, info
 
@@ -59,10 +60,10 @@ def pin_at(repo_root, rev, name):
 
 def pin_in(raw_json, name):
     try:
-        entries = json.loads(raw_json)
+        entries = catalog.entries(json.loads(raw_json))
     except ValueError:
         return ""
-    for entry in entries if isinstance(entries, list) else []:
+    for entry in entries:
         if isinstance(entry, dict) and entry.get("name") == name:
             return (entry.get("commit") or "").strip()
     return ""

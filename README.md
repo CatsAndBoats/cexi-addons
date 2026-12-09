@@ -54,11 +54,33 @@ CatsAndBoats/launcher; how it works is in [`.github/scripts/addon_updater/README
 
 ## The launcher's addon list
 
-[`launcher-addons.json`](launcher-addons.json) lists every addon and plugin the launcher can install: its launcher
-row (`launcher`), where its files come from (`source`: this repository or the author's own, followed by release,
-branch or a pinned commit), its folder name (`install`), which client it's for (`targets`: `ashita` or `vanacore`),
-and its `flags` (plugin, auto-enabled on Windows / Steam Deck, locked, hidden on VanaCore). The Ashita addons and
-plugins kept here are in `legacy/ashita/` (Ashita 4.16; 4.30 isn't supported).
+[`addons.json`](addons.json) lists every addon and plugin the launcher can install, and is where the launcher gets
+them from: its launcher row (`launcher`), where its files come from (`source`: this repository or the author's own,
+followed by release, branch or a pinned commit), its folder name (`install`), which client it's for (`targets`:
+`ashita` or `vanacore`), its `flags` (plugin, auto-enabled on Windows / Steam Deck, locked, hidden on VanaCore),
+`exclude` and `allow` (files left out, and files the updater's rules would refuse that are shipped anyway), and
+`updated`. The Ashita addons and plugins kept here are in `legacy/ashita/` (Ashita 4.16; 4.30 isn't supported).
+
+[`manifests/<id>.json`](manifests) lists the files of each addon with a hash and size each (the launcher's file hash,
+the first 6 hex digits of the SHA-1) and the URL folder they are fetched from, so the launcher compares them with
+the player's copy and downloads only what differs. An author's addon is fetched at its pinned commit; this
+repository's own from `main`.
+
+**Changing an addon here, or a pin in `addons.json`, needs its manifest and `updated` moved too.** `git add` the
+change, then:
+
+```
+python tools/addons_catalog.py build
+```
+
+and commit what it writes (`addons.json`, `manifests/`). An author's addon is fetched at its pinned commit and takes
+that commit's date as `updated`; one of ours takes the time its files changed. The *Check the addon catalogue*
+workflow fails a pull request that leaves a manifest behind, or changes an addon's files without a later `updated`
+(`python tools/addons_catalog.py check --base origin/main` runs the same check). `source.sha` of an author's addon
+is always a full 40-character commit: moving it is how an update reaches players.
+
+The `updater` block on a few entries is only for the Addon Updater, which still publishes those to R2 for launchers
+that haven't moved to GitHub: its `pin` is the commit R2 follows, apart from `source.sha`.
 
 ## Vetting an addon
 

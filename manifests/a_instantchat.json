@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_instantchat",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/instantchat/",
+ "files": {
+  "instantchat.lua": {
+   "h": "24c5fb",
+   "s": 2146
+  }
+ }
+}

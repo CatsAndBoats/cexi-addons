@@ -1,0 +1,21 @@
+{
+ "schema": 1,
+ "id": "a_renamer",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/renamer/",
+ "files": {
+  "editor.lua": {
+   "h": "fa9dcd",
+   "s": 21641
+  },
+  "listmanager.lua": {
+   "h": "f1af6d",
+   "s": 9625
+  },
+  "renamer.lua": {
+   "h": "5ab875",
+   "s": 4404
+  }
+ }
+}

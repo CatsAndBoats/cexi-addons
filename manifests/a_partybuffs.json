@@ -1,0 +1,21 @@
+{
+ "schema": 1,
+ "id": "a_partybuffs",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/partybuffs/",
+ "files": {
+  "memberdisplay.lua": {
+   "h": "ceaf7e",
+   "s": 4975
+  },
+  "partybuffs.lua": {
+   "h": "005f50",
+   "s": 9504
+  },
+  "spriterenderer.lua": {
+   "h": "340353",
+   "s": 767
+  }
+ }
+}

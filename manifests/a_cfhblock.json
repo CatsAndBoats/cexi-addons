@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_cfhblock",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/cfhblock/",
+ "files": {
+  "cfhblock.lua": {
+   "h": "8cf241",
+   "s": 1343
+  }
+ }
+}

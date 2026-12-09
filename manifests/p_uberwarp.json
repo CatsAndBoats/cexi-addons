@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "p_uberwarp",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/plugins/",
+ "files": {
+  "Uberwarp.dll": {
+   "h": "d0ef2c",
+   "s": 247808
+  }
+ }
+}

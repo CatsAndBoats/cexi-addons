@@ -1,0 +1,25 @@
+{
+ "schema": 1,
+ "id": "a_easyth",
+ "sha": "1e8d2c21ed2ad8906c81db741bcb52fc8be22d03",
+ "ref": null,
+ "base": "https://raw.githubusercontent.com/ariel-logos/easyTH/1e8d2c21ed2ad8906c81db741bcb52fc8be22d03/",
+ "files": {
+  "LICENSE": {
+   "h": "a1838f",
+   "s": 1064
+  },
+  "bitreader.lua": {
+   "h": "3aad94",
+   "s": 2764
+  },
+  "easyTH.lua": {
+   "h": "2073c4",
+   "s": 6001
+  },
+  "parser.lua": {
+   "h": "e65660",
+   "s": 6304
+  }
+ }
+}

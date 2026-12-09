@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_logs",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/logs/",
+ "files": {
+  "logs.lua": {
+   "h": "369fb1",
+   "s": 3715
+  }
+ }
+}

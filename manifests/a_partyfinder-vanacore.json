@@ -1,0 +1,197 @@
+{
+ "schema": 1,
+ "id": "a_partyfinder-vanacore",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/vanacore/partyfinder-vanacore/",
+ "files": {
+  "bg/README.txt": {
+   "h": "abc622",
+   "s": 301
+  },
+  "bg/cexi_banner.12x7x84@33.jpg": {
+   "h": "3a412e",
+   "s": 1198422
+  },
+  "bg/cexi_bard.jpg": {
+   "h": "290df7",
+   "s": 214986
+  },
+  "bg/cexi_ember.jpg": {
+   "h": "54207e",
+   "s": 162525
+  },
+  "bg/cexi_gems.jpg": {
+   "h": "781d31",
+   "s": 314319
+  },
+  "bg/cexi_gunslinger.jpg": {
+   "h": "c0c9a6",
+   "s": 115079
+  },
+  "bg/cexi_harvest.jpg": {
+   "h": "41d416",
+   "s": 300819
+  },
+  "bg/cexi_inferno.jpg": {
+   "h": "b505be",
+   "s": 259869
+  },
+  "bg/cexi_jade.jpg": {
+   "h": "9354ca",
+   "s": 130371
+  },
+  "bg/cexi_ninja.jpg": {
+   "h": "87706a",
+   "s": 88323
+  },
+  "bg/cexi_ranger.jpg": {
+   "h": "17979c",
+   "s": 108606
+  },
+  "bg/cexi_rose.jpg": {
+   "h": "9c125a",
+   "s": 91357
+  },
+  "fonts/Inter-Bold.ttf": {
+   "h": "9461e7",
+   "s": 420428
+  },
+  "fonts/Inter-Regular.ttf": {
+   "h": "6e3430",
+   "s": 411640
+  },
+  "fonts/Inter-SemiBold.ttf": {
+   "h": "b4bdaf",
+   "s": 419744
+  },
+  "fonts/LICENSE-Inter.txt": {
+   "h": "174b03",
+   "s": 4380
+  },
+  "fonts/LICENSE-Rajdhani.txt": {
+   "h": "061a0e",
+   "s": 4373
+  },
+  "fonts/Rajdhani-Bold.ttf": {
+   "h": "fb82c1",
+   "s": 400680
+  },
+  "fonts/Rajdhani-Regular.ttf": {
+   "h": "b15421",
+   "s": 377860
+  },
+  "fonts/Rajdhani-SemiBold.ttf": {
+   "h": "631daa",
+   "s": 390340
+  },
+  "images/bell.png": {
+   "h": "9efeda",
+   "s": 3762
+  },
+  "images/gear.png": {
+   "h": "734cb0",
+   "s": 2697
+  },
+  "images/gem.png": {
+   "h": "ed27ad",
+   "s": 2224930
+  },
+  "images/icons.png": {
+   "h": "aba62b",
+   "s": 1543
+  },
+  "images/icons/README.txt": {
+   "h": "a6274e",
+   "s": 79
+  },
+  "images/jobs.png": {
+   "h": "bd4537",
+   "s": 10656
+  },
+  "images/lfg.png": {
+   "h": "d88655",
+   "s": 10054
+  },
+  "images/modes.png": {
+   "h": "9883a4",
+   "s": 3404
+  },
+  "pad.lua": {
+   "h": "f0870a",
+   "s": 26250
+  },
+  "partyfinder-vanacore.lua": {
+   "h": "7d2e93",
+   "s": 228211
+  },
+  "sounds/classic/join_accepted.wav": {
+   "h": "b03e3e",
+   "s": 54096
+  },
+  "sounds/classic/join_request.wav": {
+   "h": "54bbcb",
+   "s": 87088
+  },
+  "sounds/classic/register.wav": {
+   "h": "4e73fa",
+   "s": 53852
+  },
+  "sounds/classic/roulette_roll.wav": {
+   "h": "ad1236",
+   "s": 168412
+  },
+  "sounds/classic/sent_tell.wav": {
+   "h": "f917b2",
+   "s": 90926
+  },
+  "sounds/classic/withdraw.wav": {
+   "h": "bd3f90",
+   "s": 45846
+  },
+  "sounds/glass/announce.wav": {
+   "h": "aa8985",
+   "s": 42380
+  },
+  "sounds/glass/join_accepted.wav": {
+   "h": "d074e3",
+   "s": 98828
+  },
+  "sounds/glass/join_denied.wav": {
+   "h": "690550",
+   "s": 67958
+  },
+  "sounds/glass/join_request.wav": {
+   "h": "1360ab",
+   "s": 102356
+  },
+  "sounds/glass/ready.wav": {
+   "h": "518725",
+   "s": 51200
+  },
+  "sounds/glass/register.wav": {
+   "h": "a21ac0",
+   "s": 69722
+  },
+  "sounds/glass/roulette_roll.wav": {
+   "h": "c22af2",
+   "s": 218780
+  },
+  "sounds/glass/sent_tell.wav": {
+   "h": "90c528",
+   "s": 52080
+  },
+  "sounds/glass/withdraw.wav": {
+   "h": "c73f86",
+   "s": 60020
+  },
+  "themes/README.txt": {
+   "h": "a79ffc",
+   "s": 867
+  },
+  "themes/midnight.lua": {
+   "h": "353576",
+   "s": 400
+  }
+ }
+}

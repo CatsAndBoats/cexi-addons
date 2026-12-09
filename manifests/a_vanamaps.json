@@ -1,0 +1,81 @@
+{
+ "schema": 1,
+ "id": "a_vanamaps",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/vanacore/vanamaps/",
+ "files": {
+  "canvas.lua": {
+   "h": "183f63",
+   "s": 49955
+  },
+  "exits.lua": {
+   "h": "dbaba2",
+   "s": 25643
+  },
+  "fonts/Inter-Bold.ttf": {
+   "h": "9461e7",
+   "s": 420428
+  },
+  "fonts/Inter-Regular.ttf": {
+   "h": "6e3430",
+   "s": 411640
+  },
+  "fonts/Inter-SemiBold.ttf": {
+   "h": "b4bdaf",
+   "s": 419744
+  },
+  "fonts/LICENSE-Inter.txt": {
+   "h": "174b03",
+   "s": 4380
+  },
+  "fonts/LICENSE-Rajdhani.txt": {
+   "h": "061a0e",
+   "s": 4373
+  },
+  "fonts/Rajdhani-Bold.ttf": {
+   "h": "fb82c1",
+   "s": 400680
+  },
+  "fonts/Rajdhani-SemiBold.ttf": {
+   "h": "631daa",
+   "s": 390340
+  },
+  "gfx.lua": {
+   "h": "749823",
+   "s": 14339
+  },
+  "mapdata.lua": {
+   "h": "f56529",
+   "s": 11898
+  },
+  "maptex.lua": {
+   "h": "36ebbb",
+   "s": 19289
+  },
+  "pad.lua": {
+   "h": "f0870a",
+   "s": 26250
+  },
+  "pins.lua": {
+   "h": "d4c249",
+   "s": 6898
+  },
+  "regions.lua": {
+   "h": "f7e77e",
+   "s": 4801
+  },
+  "sidebar.lua": {
+   "h": "a62bd8",
+   "s": 19496
+  },
+  "ui.lua": {
+   "h": "05f3d7",
+   "s": 43211
+  },
+  "vanamaps.lua": {
+   "h": "5098d2",
+   "s": 73335
+  }
+ }
+}
