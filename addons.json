@@ -37,6 +37,7 @@
         "locked": true,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/p_cexidats.json"
@@ -70,6 +71,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/p_cexislots.json"
@@ -103,6 +105,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/p_findall.json"
@@ -136,6 +139,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/p_hardwaremouse.json"
@@ -169,6 +173,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/p_legacyac.json"
@@ -202,6 +207,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/p_minimap.json"
@@ -235,6 +241,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/p_multisend.json"
@@ -268,6 +275,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/p_nameplate.json"
@@ -301,6 +309,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/p_screenshot.json"
@@ -334,6 +343,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/p_sequencer.json"
@@ -367,6 +377,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/p_shorthand.json"
@@ -400,6 +411,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/p_thirdparty.json"
@@ -433,6 +445,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/p_toon.json"
@@ -466,6 +479,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/p_uberwarp.json"
@@ -499,6 +513,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-09-03T12:06:34Z",
       "manifest": "manifests/a_amantracker.json",
@@ -537,6 +552,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_aspect.json"
@@ -570,6 +586,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-18T01:10:13Z",
       "manifest": "manifests/a_auctionhouse-vanacore.json"
@@ -603,6 +620,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-08T17:46:30Z",
       "manifest": "manifests/a_clawmark-vanacore.json"
@@ -636,6 +654,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-12-07T15:48:25Z",
       "manifest": "manifests/a_vanacam.json"
@@ -669,6 +688,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-15T13:36:40Z",
       "manifest": "manifests/a_vanamaps.json"
@@ -702,6 +722,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-12-06T09:21:52Z",
       "manifest": "manifests/a_vanaradio.json"
@@ -735,6 +756,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-28T22:27:32Z",
       "manifest": "manifests/a_vanastore.json"
@@ -768,6 +790,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_autojoin.json"
@@ -801,6 +824,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_autorespond.json"
@@ -834,6 +858,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_blucheck.json"
@@ -867,6 +892,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_blumon.json"
@@ -900,6 +926,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_blusets.json"
@@ -933,6 +960,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_cfhblock.json"
@@ -966,6 +994,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_chains.json"
@@ -999,6 +1028,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_changecall.json"
@@ -1032,6 +1062,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_chatmon.json"
@@ -1065,6 +1096,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_checker.json"
@@ -1098,6 +1130,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_cleancs.json"
@@ -1131,6 +1164,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_clock.json"
@@ -1164,6 +1198,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_config.json"
@@ -1197,6 +1232,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_craftmon.json"
@@ -1230,6 +1266,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-04-06T23:13:44Z",
       "manifest": "manifests/a_crystalbuff.json",
@@ -1268,6 +1305,7 @@
         "locked": true,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_customcolors.json"
@@ -1301,6 +1339,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_debuff.json"
@@ -1334,6 +1373,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_distance.json"
@@ -1367,6 +1407,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_drawdistance.json"
@@ -1400,6 +1441,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2025-03-30T09:48:04Z",
       "manifest": "manifests/a_easyth.json"
@@ -1433,6 +1475,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_enternity.json"
@@ -1466,6 +1509,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_equipmon.json"
@@ -1503,6 +1547,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_fancychat.json"
@@ -1536,6 +1581,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-08-18T13:06:04Z",
       "manifest": "manifests/a_fancycompass.json"
@@ -1569,6 +1615,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-05-14T09:39:08Z",
       "manifest": "manifests/a_fancytrusts.json"
@@ -1602,6 +1649,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_filterless.json"
@@ -1635,6 +1683,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_filters.json"
@@ -1668,6 +1717,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_filterscan.json"
@@ -1701,6 +1751,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_find.json"
@@ -1734,6 +1785,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_fps.json"
@@ -1767,6 +1819,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_freemem.json"
@@ -1800,6 +1853,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_frenslist.json"
@@ -1833,6 +1887,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_gainz.json"
@@ -1866,6 +1921,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-05-14T09:42:37Z",
       "manifest": "manifests/a_geocompass.json"
@@ -1899,6 +1955,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-10-30T08:45:31Z",
       "manifest": "manifests/a_goldilox.json",
@@ -1938,6 +1995,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-03-25T09:19:44Z",
       "manifest": "manifests/a_goldilox-ui.json",
@@ -1976,6 +2034,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_hideconsole.json"
@@ -2009,6 +2068,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_hideui.json"
@@ -2042,6 +2102,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_ime.json"
@@ -2075,6 +2136,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_imguistyle.json"
@@ -2108,6 +2170,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_instantchat.json"
@@ -2141,6 +2204,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_itemwatch.json"
@@ -2178,6 +2242,7 @@
         "hide_on_vanacore": false,
         "hidden": true
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_libs.json"
@@ -2211,6 +2276,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_links.json"
@@ -2244,6 +2310,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_logincmd.json"
@@ -2277,6 +2344,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_logs.json"
@@ -2310,6 +2378,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2023-11-25T19:09:50Z",
       "manifest": "manifests/a_luashitacast.json"
@@ -2343,6 +2412,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_macrofix.json"
@@ -2376,6 +2446,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_mapdot.json"
@@ -2409,6 +2480,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_minimapmon.json"
@@ -2442,6 +2514,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_mobdb.json"
@@ -2475,6 +2548,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_move.json"
@@ -2508,6 +2582,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_nolock.json"
@@ -2541,6 +2616,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_nomount.json"
@@ -2574,6 +2650,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_noname.json"
@@ -2607,6 +2684,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_partybuffs.json"
@@ -2642,6 +2720,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-10-30T16:29:19Z",
       "manifest": "manifests/a_partyfinder.json"
@@ -2675,6 +2754,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-07T13:42:19Z",
       "manifest": "manifests/a_partyfinder-vanacore.json"
@@ -2708,6 +2788,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_petinfo.json"
@@ -2741,6 +2822,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_points.json"
@@ -2774,6 +2856,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_pupsets.json"
@@ -2807,6 +2890,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_recast.json"
@@ -2840,6 +2924,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_renamer.json"
@@ -2873,6 +2958,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_rolltracker.json"
@@ -2906,6 +2992,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_sellit.json"
@@ -2939,6 +3026,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_sexchange.json"
@@ -2974,6 +3062,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-11T22:54:20Z",
       "manifest": "manifests/a_sidekick.json",
@@ -3012,6 +3101,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_simplelog.json"
@@ -3045,6 +3135,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_singlerace.json"
@@ -3078,6 +3169,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_skillwatch.json"
@@ -3111,6 +3203,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_sparks.json"
@@ -3144,6 +3237,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_statustimers.json"
@@ -3177,6 +3271,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_stfu.json"
@@ -3210,6 +3305,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_targetlines.json"
@@ -3243,6 +3339,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_timers.json"
@@ -3276,6 +3373,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_timestamp.json"
@@ -3309,6 +3407,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_tokens.json"
@@ -3342,6 +3441,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_tparty.json"
@@ -3375,6 +3475,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-03-16T15:38:27Z",
       "manifest": "manifests/a_trackmebooty.json"
@@ -3408,6 +3509,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_trove.json"
@@ -3441,6 +3543,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-10-27T19:25:59Z",
       "manifest": "manifests/a_ubermap.json",
@@ -3479,6 +3582,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_ventures.json"
@@ -3512,6 +3616,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_xicamera.json"
@@ -3549,6 +3654,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-09-24T08:28:18Z",
       "manifest": "manifests/a_xiui.json"
@@ -3585,6 +3691,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_xivbar.json"
@@ -3618,6 +3725,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-11T13:05:11Z",
       "manifest": "manifests/a_yunagearopt.json",
@@ -3659,6 +3767,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-11T13:46:44Z",
       "manifest": "manifests/a_yunaui.json"
@@ -3692,6 +3801,7 @@
         "locked": false,
         "hide_on_vanacore": false
       },
+      "inc": true,
       "deps": [],
       "updated": "2026-11-12T18:10:29Z",
       "manifest": "manifests/a_zonename.json"

@@ -58,8 +58,9 @@ CatsAndBoats/launcher; how it works is in [`.github/scripts/addon_updater/README
 them from: its launcher row (`launcher`), where its files come from (`source`: this repository or the author's own,
 followed by release, branch or a pinned commit), its folder name (`install`), which client it's for (`targets`:
 `ashita` or `vanacore`), its `flags` (plugin, auto-enabled on Windows / Steam Deck, locked, hidden on VanaCore),
-`exclude` and `allow` (files left out, and files the updater's rules would refuse that are shipped anyway), and
-`updated`. The Ashita addons and plugins kept here are in `legacy/ashita/` (Ashita 4.16; 4.30 isn't supported).
+`exclude` and `allow` (files left out, and files the updater's rules would refuse that are shipped anyway),
+`updated`, and `inc`: true (the default) for an addon the launcher offers, installs and updates; false for one it only
+knows about, so a player who adds it by hand sees its name, author and description, but it is never installed or updated. The Ashita addons and plugins kept here are in `legacy/ashita/` (Ashita 4.16; 4.30 isn't supported).
 
 [`manifests/<id>.json`](manifests) lists the files of each addon with a hash and size each (the launcher's file hash,
 the first 6 hex digits of the SHA-1) and the URL folder they are fetched from, so the launcher compares them with
