@@ -81,7 +81,8 @@ followed by release, branch or a pinned commit), its folder name (`install`), wh
 `ashita` or `vanacore`), its `flags` (plugin, auto-enabled on Windows / Steam Deck, locked, hidden on VanaCore),
 `exclude` and `allow` (files left out, and files the updater's rules would refuse that are shipped anyway),
 `updated`, and `inc`: true (the default) for an addon the launcher offers, installs and updates; false for one it only
-knows about, so a player who adds it by hand sees its name, author and description, but it is never installed or updated. The Ashita addons and plugins kept here are in `legacy/ashita/` (Ashita 4.16; 4.30 isn't supported).
+knows about, so a player who adds it by hand sees its name, author and description, but it is never installed or updated.
+`retired` (top level) names Ashita addon folders that R2's build still carries but are gone from the launcher (`HXUI`, `cam`, which `xicamera` replaced): the launcher no longer downloads them. The Ashita addons and plugins kept here are in `legacy/ashita/` (Ashita 4.16; 4.30 isn't supported).
 
 [`manifests/<id>.json`](manifests) lists the files of each addon with a hash and size each (the launcher's file hash,
 the first 6 hex digits of the SHA-1) and the URL folder they are fetched from, so the launcher compares them with

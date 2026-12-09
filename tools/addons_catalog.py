@@ -18,6 +18,9 @@ for this repository's own addons, a fetch of exactly the pinned commit for the a
 "updated" in addons.json is when the addon's files last changed (UTC, ISO 8601): an author's addon takes its
 pinned commit's date; this repository's own takes the time `build` saw its files change.
 
+"retired" lists Ashita addon folders the launcher's R2 build still carries but that are no longer wanted (HXUI, cam:
+xicamera replaced it). The launcher never downloads them from R2 while it takes addons from here, and they are not offered.
+
 "inc" says whether the launcher offers the addon (true, the default) or only knows about it (false): a player who adds
 an addon with inc false by hand gets its name, author and description from "launcher", but it is never installed or updated.
 
@@ -33,6 +36,7 @@ import fnmatch
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -296,6 +300,14 @@ def check_structure(doc):
     problems = []
     if doc.get("schema") != 2 or not isinstance(doc.get("addons"), dict):
         return ["addons.json is not the schema 2 catalogue ({'schema': 2, 'addons': {...}})"]
+    retired = doc.get("retired", [])
+    if not isinstance(retired, list) or not all(isinstance(r, str) and re.fullmatch(r"[A-Za-z0-9._-]+", r) for r in retired):
+        problems.append("retired must be a list of Ashita addon folder names")
+    else:
+        installed = {e.get("install", "").lower() for e in doc["addons"].values() if "ashita" in e.get("targets", [])}
+        for r in retired:
+            if r.lower() in installed:
+                problems.append(f"retired {r}: an addon of that name is still in the catalogue")
     seen = {}
     for entry_id, e in doc["addons"].items():
         where = f"{entry_id}"
