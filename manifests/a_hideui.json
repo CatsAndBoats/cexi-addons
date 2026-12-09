@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_hideui",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/hideui/",
+ "files": {
+  "hideui.lua": {
+   "h": "38ec48",
+   "s": 3584
+  }
+ }
+}

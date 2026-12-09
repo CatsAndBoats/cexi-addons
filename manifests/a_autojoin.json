@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_autojoin",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/autojoin/",
+ "files": {
+  "autojoin.lua": {
+   "h": "6921c6",
+   "s": 12086
+  }
+ }
+}

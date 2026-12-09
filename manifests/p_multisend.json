@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "p_multisend",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/plugins/",
+ "files": {
+  "Multisend.dll": {
+   "h": "d5988b",
+   "s": 61952
+  }
+ }
+}

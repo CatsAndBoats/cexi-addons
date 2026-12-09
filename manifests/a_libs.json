@@ -1,0 +1,209 @@
+{
+ "schema": 1,
+ "id": "a_libs",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/libs/",
+ "files": {
+  "chat.lua": {
+   "h": "b732c6",
+   "s": 17347
+  },
+  "common.lua": {
+   "h": "cacb46",
+   "s": 964
+  },
+  "d3d8.lua": {
+   "h": "22dc71",
+   "s": 40851
+  },
+  "d3d8/d3d8.lua": {
+   "h": "fa6c17",
+   "s": 13470
+  },
+  "d3d8/d3d8caps.lua": {
+   "h": "6a1b85",
+   "s": 14378
+  },
+  "d3d8/d3d8types.lua": {
+   "h": "b36f85",
+   "s": 38475
+  },
+  "d3d8/d3dx8.lua": {
+   "h": "cf1475",
+   "s": 35623
+  },
+  "d3d8/interfaces/idirect3d8.lua": {
+   "h": "42127b",
+   "s": 6890
+  },
+  "d3d8/interfaces/idirect3dbasetexture8.lua": {
+   "h": "7b60c8",
+   "s": 3744
+  },
+  "d3d8/interfaces/idirect3dcubetexture8.lua": {
+   "h": "b2569c",
+   "s": 5685
+  },
+  "d3d8/interfaces/idirect3ddevice8.lua": {
+   "h": "91f0e4",
+   "s": 35573
+  },
+  "d3d8/interfaces/idirect3dindexbuffer8.lua": {
+   "h": "58e5e2",
+   "s": 4251
+  },
+  "d3d8/interfaces/idirect3dresource8.lua": {
+   "h": "26423b",
+   "s": 4285
+  },
+  "d3d8/interfaces/idirect3dsurface8.lua": {
+   "h": "27f607",
+   "s": 4834
+  },
+  "d3d8/interfaces/idirect3dswapchain8.lua": {
+   "h": "f946e1",
+   "s": 2773
+  },
+  "d3d8/interfaces/idirect3dtexture8.lua": {
+   "h": "98b885",
+   "s": 5391
+  },
+  "d3d8/interfaces/idirect3dvertexbuffer8.lua": {
+   "h": "fa23c3",
+   "s": 4276
+  },
+  "d3d8/interfaces/idirect3dvolume8.lua": {
+   "h": "526869",
+   "s": 4805
+  },
+  "d3d8/interfaces/idirect3dvolumetexture8.lua": {
+   "h": "ae0b98",
+   "s": 5521
+  },
+  "d3d8/interfaces/iunknown.lua": {
+   "h": "b29a7b",
+   "s": 2024
+  },
+  "ffxi/dats.lua": {
+   "h": "6e79c4",
+   "s": 6231
+  },
+  "ffxi/dats/npcs.lua": {
+   "h": "8b6f6a",
+   "s": 18466
+  },
+  "fonts.lua": {
+   "h": "3e1deb",
+   "s": 22399
+  },
+  "imgui.lua": {
+   "h": "7b710c",
+   "s": 66503
+  },
+  "json.lua": {
+   "h": "cab4c7",
+   "s": 9649
+  },
+  "mime.lua": {
+   "h": "0f3001",
+   "s": 2470
+  },
+  "primitives.lua": {
+   "h": "1e180c",
+   "s": 15622
+  },
+  "scaling.lua": {
+   "h": "676d66",
+   "s": 3331
+  },
+  "settings.lua": {
+   "h": "56f8b5",
+   "s": 20934
+  },
+  "socket.lua": {
+   "h": "37d5ad",
+   "s": 4447
+  },
+  "socket/ftp.lua": {
+   "h": "566b67",
+   "s": 10647
+  },
+  "socket/headers.lua": {
+   "h": "77c3b5",
+   "s": 3698
+  },
+  "socket/http.lua": {
+   "h": "2af2ac",
+   "s": 14612
+  },
+  "socket/ltn12.lua": {
+   "h": "e8d120",
+   "s": 8872
+  },
+  "socket/mbox.lua": {
+   "h": "af1437",
+   "s": 2654
+  },
+  "socket/smtp.lua": {
+   "h": "35d100",
+   "s": 8081
+  },
+  "socket/ssl.dll": {
+   "h": "22d589",
+   "s": 2847232
+  },
+  "socket/ssl.lua": {
+   "h": "8750f3",
+   "s": 8304
+  },
+  "socket/ssl/https.lua": {
+   "h": "9f3627",
+   "s": 4145
+  },
+  "socket/tp.lua": {
+   "h": "30a515",
+   "s": 3773
+  },
+  "socket/url.lua": {
+   "h": "6fb008",
+   "s": 11675
+  },
+  "sugar.lua": {
+   "h": "fb8cdb",
+   "s": 2953
+  },
+  "sugar/boolean.lua": {
+   "h": "e44e5f",
+   "s": 3663
+  },
+  "sugar/function.lua": {
+   "h": "ee083c",
+   "s": 23026
+  },
+  "sugar/math.lua": {
+   "h": "f0716d",
+   "s": 15311
+  },
+  "sugar/nil.lua": {
+   "h": "5cae6f",
+   "s": 2488
+  },
+  "sugar/string.lua": {
+   "h": "ee4f7b",
+   "s": 33072
+  },
+  "sugar/table.lua": {
+   "h": "ee947f",
+   "s": 25787
+  },
+  "switch.lua": {
+   "h": "36add7",
+   "s": 2693
+  },
+  "win32types.lua": {
+   "h": "2ef60c",
+   "s": 6487
+  }
+ }
+}

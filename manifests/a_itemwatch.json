@@ -1,0 +1,21 @@
+{
+ "schema": 1,
+ "id": "a_itemwatch",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/itemwatch/",
+ "files": {
+  "editor.lua": {
+   "h": "abf288",
+   "s": 25477
+  },
+  "itemwatch.lua": {
+   "h": "a19c9a",
+   "s": 7752
+  },
+  "listmanager.lua": {
+   "h": "d3780e",
+   "s": 12016
+  }
+ }
+}

@@ -1,0 +1,97 @@
+{
+ "schema": 1,
+ "id": "a_vanaradio",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/vanacore/vanaradio/",
+ "files": {
+  "custom.lua": {
+   "h": "4f23fa",
+   "s": 41892
+  },
+  "engine.lua": {
+   "h": "3a4708",
+   "s": 28185
+  },
+  "fonts/Inter-Bold.ttf": {
+   "h": "9461e7",
+   "s": 420428
+  },
+  "fonts/Inter-Regular.ttf": {
+   "h": "6e3430",
+   "s": 411640
+  },
+  "fonts/Inter-SemiBold.ttf": {
+   "h": "b4bdaf",
+   "s": 419744
+  },
+  "fonts/LICENSE-Inter.txt": {
+   "h": "174b03",
+   "s": 4380
+  },
+  "fonts/LICENSE-Rajdhani.txt": {
+   "h": "061a0e",
+   "s": 4373
+  },
+  "fonts/Rajdhani-Bold.ttf": {
+   "h": "fb82c1",
+   "s": 400680
+  },
+  "fonts/Rajdhani-SemiBold.ttf": {
+   "h": "631daa",
+   "s": 390340
+  },
+  "gfx.lua": {
+   "h": "4f981e",
+   "s": 8062
+  },
+  "mini.lua": {
+   "h": "9cd679",
+   "s": 7024
+  },
+  "packs.lua": {
+   "h": "31b58f",
+   "s": 7867
+  },
+  "pad.lua": {
+   "h": "f0870a",
+   "s": 26250
+  },
+  "player.lua": {
+   "h": "180919",
+   "s": 13447
+  },
+  "sha256.lua": {
+   "h": "9d7ec5",
+   "s": 4236
+  },
+  "songs.lua": {
+   "h": "62c330",
+   "s": 11831
+  },
+  "ui.lua": {
+   "h": "e89932",
+   "s": 43215
+  },
+  "updater.lua": {
+   "h": "1ca66b",
+   "s": 16737
+  },
+  "vanaradio.lua": {
+   "h": "7a8632",
+   "s": 42241
+  },
+  "views.lua": {
+   "h": "e9522f",
+   "s": 83069
+  },
+  "vorbis.lua": {
+   "h": "0d6161",
+   "s": 32179
+  },
+  "zones.lua": {
+   "h": "dbd645",
+   "s": 18397
+  }
+ }
+}

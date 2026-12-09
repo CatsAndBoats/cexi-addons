@@ -1,0 +1,21 @@
+{
+ "schema": 1,
+ "id": "a_blucheck",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/blucheck/",
+ "files": {
+  "blucheck.lua": {
+   "h": "2b7faa",
+   "s": 2010
+  },
+  "data/spells.json": {
+   "h": "d5b5df",
+   "s": 338503
+  },
+  "ui.lua": {
+   "h": "d7d44e",
+   "s": 17268
+  }
+ }
+}

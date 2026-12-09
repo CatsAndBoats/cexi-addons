@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "p_toon",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/plugins/",
+ "files": {
+  "toon.dll": {
+   "h": "f4d9b4",
+   "s": 559104
+  }
+ }
+}

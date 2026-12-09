@@ -10,6 +10,7 @@ change that weakens a gate fails before anything is published:
 
 import gzip
 import io
+import json
 import os
 import sys
 import zipfile
@@ -17,6 +18,8 @@ from collections import OrderedDict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import approvals  # noqa: E402
+import catalog  # noqa: E402
 import config  # noqa: E402
 import lua_meta  # noqa: E402
 import main as updater  # noqa: E402
@@ -463,6 +466,47 @@ def test_serialisation():
     check("launcher.json has no bare LF", b"\n" not in raw.replace(b"\r\n", b""))
     check("launcher.json has no trailing newline", not raw.endswith(b"\n"))
     check("launcher.json round-trips", state.parse_launcher(raw) == data)
+
+
+def test_catalog():
+    # addons.json is the catalogue of every addon (schema 2); the updater sees only the entries with an
+    # "updater" block, in the shape it always read.
+    doc = {
+        "schema": 2,
+        "addons": {
+            "a_sidekick": {
+                "install": "Sidekick",
+                "source": {"repo": "seekey13/Sidekick", "track": "release", "ref": "3.1.1", "sha": "7" * 40, "path": ""},
+                "updater": {"name": "Sidekick", "lua": "Sidekick.lua", "pin": "5" * 40},
+            },
+            "a_goldilox": {
+                "install": "Goldilox",
+                "source": {"repo": "ChadBrowick/Goldilox-Vanacore", "track": "branch", "ref": "main", "sha": "8" * 40, "path": "G/Goldilox"},
+                "updater": {"name": "Goldilox", "lua": "Goldilox.lua", "vanacore": True, "pin": "6" * 40},
+            },
+            "a_yunagearopt": {
+                "install": "yunagearopt",
+                "source": {"repo": "YunasXI/yunagearopt", "track": "release", "ref": "1.1.78", "sha": "9" * 40, "path": ""},
+                "updater": {"name": "yunagearopt", "lua": "yunagearopt.lua", "native": True, "self_update": True, "pin": "4" * 40},
+            },
+            "a_clock": {
+                "install": "clock",
+                "source": {"repo": "CatsAndBoats/cexi-addons", "track": "branch", "ref": "main", "sha": None, "path": "legacy/ashita/addons/clock"},
+            },
+        },
+    }
+    found = {e["name"]: e for e in catalog.entries(doc)}
+    check("catalogue: only entries with an updater block", sorted(found) == ["Goldilox", "Sidekick", "yunagearopt"], sorted(found))
+    check("catalogue: commit is the R2 pin, not the launcher's sha", found["Sidekick"]["commit"] == "5" * 40, found["Sidekick"])
+    check("catalogue: github url and install", found["Sidekick"]["github"] == "https://github.com/seekey13/Sidekick" and found["Sidekick"]["install"] == "Sidekick")
+    g = found["Goldilox"]
+    check("catalogue: a branch entry keeps branch, path and vanacore", g["branch"] == "main" and g["path"] == "G/Goldilox" and g["vanacore"] is True, g)
+    check("catalogue: a release entry has no branch", "branch" not in found["Sidekick"])
+    y = found["yunagearopt"]
+    check("catalogue: native and self_update flags", config.is_native(y) and config.is_self_updating(y), y)
+    check("catalogue: the old array passes through", catalog.entries([{"name": "x", "commit": "1"}]) == [{"name": "x", "commit": "1"}])
+    check("catalogue: pin_in reads the R2 pin", approvals.pin_in(json.dumps(doc), "Goldilox") == "6" * 40)
+    check("catalogue: pin_in reads the old array", approvals.pin_in('[{"name": "x", "commit": "abc"}]', "x") == "abc")
 
 
 def test_self_update():
@@ -1098,6 +1142,7 @@ def main():
     test_serialisation()
     test_recent_lists()
     test_self_update()
+    test_catalog()
     test_summary()
 
     passed = sum(1 for ok, _, _ in RESULTS if ok)

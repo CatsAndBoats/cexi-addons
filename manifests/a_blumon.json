@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_blumon",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/blumon/",
+ "files": {
+  "blumon.lua": {
+   "h": "c42b3a",
+   "s": 2230
+  }
+ }
+}

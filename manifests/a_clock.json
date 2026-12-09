@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_clock",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/clock/",
+ "files": {
+  "clock.lua": {
+   "h": "f0e68c",
+   "s": 12017
+  }
+ }
+}

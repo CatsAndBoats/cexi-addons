@@ -1,0 +1,41 @@
+{
+ "schema": 1,
+ "id": "a_targetlines",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/targetlines/",
+ "files": {
+  "Bezier3D_2.lua": {
+   "h": "c4eb62",
+   "s": 5886
+  },
+  "assets/beam.png": {
+   "h": "fc82e6",
+   "s": 3013
+  },
+  "assets/orb.png": {
+   "h": "d21990",
+   "s": 2751
+  },
+  "config.lua": {
+   "h": "7cc8a1",
+   "s": 2277
+  },
+  "drawArc.lua": {
+   "h": "b7a350",
+   "s": 7727
+  },
+  "helpers.lua": {
+   "h": "5a79dd",
+   "s": 5361
+  },
+  "targetlines.lua": {
+   "h": "1fd117",
+   "s": 4130
+  },
+  "tracker.lua": {
+   "h": "a238b5",
+   "s": 3613
+  }
+ }
+}

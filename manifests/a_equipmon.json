@@ -1,0 +1,29 @@
+{
+ "schema": 1,
+ "id": "a_equipmon",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/equipmon/",
+ "files": {
+  "assets/0.png": {
+   "h": "54b599",
+   "s": 314
+  },
+  "assets/1.png": {
+   "h": "62810b",
+   "s": 212
+  },
+  "assets/2.png": {
+   "h": "fee450",
+   "s": 297
+  },
+  "assets/encumber.png": {
+   "h": "0f7737",
+   "s": 1081
+  },
+  "equipmon.lua": {
+   "h": "299fee",
+   "s": 28584
+  }
+ }
+}
