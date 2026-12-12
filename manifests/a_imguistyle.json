@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_imguistyle",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/imguistyle/",
+ "files": {
+  "imguistyle.lua": {
+   "h": "c2fe7a",
+   "s": 9061
+  }
+ }
+}

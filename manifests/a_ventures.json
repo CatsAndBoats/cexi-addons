@@ -1,0 +1,129 @@
+{
+ "schema": 1,
+ "id": "a_ventures",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/ventures/",
+ "files": {
+  "Config.PNG": {
+   "h": "999a94",
+   "s": 177485
+  },
+  "GUI.PNG": {
+   "h": "b0f00c",
+   "s": 210921
+  },
+  "cl.png": {
+   "h": "ef4358",
+   "s": 59296
+  },
+  "configs/config.lua": {
+   "h": "f86630",
+   "s": 1751
+  },
+  "data/vnms.lua": {
+   "h": "4457ba",
+   "s": 18562
+  },
+  "data/zones.lua": {
+   "h": "fe12cd",
+   "s": 9251
+  },
+  "models/venture.lua": {
+   "h": "883800",
+   "s": 2456
+  },
+  "models/window.lua": {
+   "h": "3cebc6",
+   "s": 698
+  },
+  "services/alert.lua": {
+   "h": "151df5",
+   "s": 2308
+  },
+  "services/config_ui.lua": {
+   "h": "235f22",
+   "s": 7299
+  },
+  "services/parser.lua": {
+   "h": "08a8fb",
+   "s": 6014
+  },
+  "services/sorter.lua": {
+   "h": "119b4f",
+   "s": 3442
+  },
+  "services/vnm_loader.lua": {
+   "h": "8bf1fc",
+   "s": 2901
+  },
+  "sounds/Sound 0.wav": {
+   "h": "52b8a2",
+   "s": 96846
+  },
+  "sounds/Sound 1.wav": {
+   "h": "ca2503",
+   "s": 189006
+  },
+  "sounds/Sound 2.wav": {
+   "h": "738c50",
+   "s": 189006
+  },
+  "sounds/Sound 3.wav": {
+   "h": "73654d",
+   "s": 189006
+  },
+  "sounds/Sound 4.wav": {
+   "h": "ec1d04",
+   "s": 189006
+  },
+  "sounds/Sound 5.wav": {
+   "h": "485264",
+   "s": 189006
+  },
+  "sounds/Sound 6.wav": {
+   "h": "5916d3",
+   "s": 189006
+  },
+  "sounds/Sound 7.wav": {
+   "h": "2c729f",
+   "s": 189006
+  },
+  "sounds/Sound 8.wav": {
+   "h": "d9dc76",
+   "s": 189006
+  },
+  "sounds/alert.wav": {
+   "h": "52b8a2",
+   "s": 96846
+  },
+  "ui/headers.lua": {
+   "h": "7416af",
+   "s": 1165
+  },
+  "ui/rows.lua": {
+   "h": "a253d3",
+   "s": 4403
+  },
+  "ui/sort_button.lua": {
+   "h": "dea1b3",
+   "s": 977
+  },
+  "ui/window.lua": {
+   "h": "eafb68",
+   "s": 3834
+  },
+  "utils/sound.lua": {
+   "h": "2e40b8",
+   "s": 206
+  },
+  "utils/time.lua": {
+   "h": "29e6fd",
+   "s": 241
+  },
+  "ventures.lua": {
+   "h": "f267d4",
+   "s": 4754
+  }
+ }
+}

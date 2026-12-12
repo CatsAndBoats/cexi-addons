@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "p_thirdparty",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/plugins/",
+ "files": {
+  "Thirdparty.dll": {
+   "h": "ab9958",
+   "s": 49664
+  }
+ }
+}

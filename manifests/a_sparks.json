@@ -1,0 +1,21 @@
+{
+ "schema": 1,
+ "id": "a_sparks",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/sparks/",
+ "files": {
+  "Sparks.lua": {
+   "h": "57853b",
+   "s": 16966
+  },
+  "data/settings.xml": {
+   "h": "c0a883",
+   "s": 74
+  },
+  "map.lua": {
+   "h": "f09cd3",
+   "s": 46155
+  }
+ }
+}

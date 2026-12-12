@@ -1,0 +1,17 @@
+{
+ "schema": 1,
+ "id": "a_pupsets",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/pupsets/",
+ "files": {
+  "pup.lua": {
+   "h": "a9fa34",
+   "s": 10253
+  },
+  "pupsets.lua": {
+   "h": "f97abf",
+   "s": 10549
+  }
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_mapdot",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/mapdot/",
+ "files": {
+  "mapdot.lua": {
+   "h": "7b7621",
+   "s": 3010
+  }
+ }
+}

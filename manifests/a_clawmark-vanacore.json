@@ -1,0 +1,45 @@
+{
+ "schema": 1,
+ "id": "a_clawmark-vanacore",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/vanacore/clawmark-vanacore/",
+ "files": {
+  "clawmark-vanacore.lua": {
+   "h": "5468e6",
+   "s": 107066
+  },
+  "fonts/Inter-Bold.ttf": {
+   "h": "9461e7",
+   "s": 420428
+  },
+  "fonts/Inter-Regular.ttf": {
+   "h": "6e3430",
+   "s": 411640
+  },
+  "fonts/Inter-SemiBold.ttf": {
+   "h": "b4bdaf",
+   "s": 419744
+  },
+  "fonts/LICENSE-Inter.txt": {
+   "h": "174b03",
+   "s": 4380
+  },
+  "fonts/LICENSE-Rajdhani.txt": {
+   "h": "061a0e",
+   "s": 4373
+  },
+  "fonts/Rajdhani-Bold.ttf": {
+   "h": "fb82c1",
+   "s": 400680
+  },
+  "fonts/Rajdhani-SemiBold.ttf": {
+   "h": "631daa",
+   "s": 390340
+  },
+  "ui.lua": {
+   "h": "7e0ff3",
+   "s": 43247
+  }
+ }
+}

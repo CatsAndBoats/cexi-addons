@@ -1,0 +1,17 @@
+{
+ "schema": 1,
+ "id": "a_logincmd",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/logincmd/",
+ "files": {
+  "logincmd.lua": {
+   "h": "077c54",
+   "s": 2564
+  },
+  "profiles/Atomos.lua": {
+   "h": "17a7b2",
+   "s": 22
+  }
+ }
+}

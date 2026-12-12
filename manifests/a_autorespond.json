@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_autorespond",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/autorespond/",
+ "files": {
+  "autorespond.lua": {
+   "h": "a386e1",
+   "s": 4779
+  }
+ }
+}

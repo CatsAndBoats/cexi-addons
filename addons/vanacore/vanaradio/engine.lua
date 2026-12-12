@@ -26,6 +26,10 @@ return function (env)
     -- what the game has for the last three before the server says otherwise (defeat's comes back at every zone-in)
     local DEFAULT = { [DEAD] = 111, [MOG] = 126, [FISH] = 0 }
     E.MIX = 'mix' -- a choice: one of the favourites, another at each zone-in
+    -- a choice: 'pl:' and a playlist's id, one of its songs, another at each zone-in and when the song ends
+    function E.pl_of(choice)
+        return type(choice) == 'string' and choice:sub(1, 3) == 'pl:' and choice:sub(4) or nil
+    end
 
     -- zone nil: not known yet, and nothing is done
     E.zone, E.preview = nil, nil
@@ -35,6 +39,7 @@ return function (env)
     E.sent = {}    -- what the game was last given
     E.elapsed = 0  -- how long the radio's song has been heard
     local pending, mismatch, picks, history = {}, {}, {}, {}
+    local last = {} -- (a playlist's last song in each place, not picked again at once)
     local zoned_at = -1e9
 
     local function cfg() return env.cfg() end
@@ -123,6 +128,13 @@ return function (env)
         local _, i = E.pl(id)
         if i == nil then return false end
         table.remove(cfg().playlists, i)
+        -- (the swaps that had it: the server's again)
+        local gone = 'pl:' .. id
+        for _, row in ipairs(cfg().rows or {}) do
+            for _, f in ipairs({ 'day', 'night', 'solo', 'party', 'mount', 'song' }) do
+                if row[f] == gone then row[f] = nil end
+            end
+        end
         local r = cfg().radio
         if r.list == id then r.list = nil end
         if cfg().pl_open then cfg().pl_open[id] = nil end
@@ -162,20 +174,53 @@ return function (env)
         return z and z[1] or 'other'
     end
 
-    -- a choice as a song: a number is itself, a mix is one of the favourites (any song while there are none), the same
-    -- one until the next zone-in
+    -- one of a list's songs at random, not `avoid` (unless it is the only one); nil when it is empty
+    local function pick_from(list, avoid)
+        if #list == 0 then return nil end
+        local at = 0
+        for i, id in ipairs(list) do if id == avoid then at = i end end
+        if at == 0 or #list == 1 then return list[env.random(#list)] end
+        local i = env.random(#list - 1)
+        if i >= at then i = i + 1 end
+        return list[i]
+    end
+    -- a playlist's songs that can be heard now
+    local function pl_known(id)
+        local list = {}
+        for _, song in ipairs(E.pl_songs(id)) do if known(song) then list[#list + 1] = song end end
+        return list
+    end
+
+    -- a choice as a song, and what it was picked as: a number is itself, a mix is one of the favourites (any song while
+    -- there are none), the same one until the next zone-in; a playlist one of its songs, until the next zone-in or the
+    -- song's end (none while none of them can be heard yet: asked again till one can). `what` is the place and part of the
+    -- day: a mix or a playlist is one song in it (by day and by night, when both have the same).
     local function resolve(choice, what)
         if choice == nil then return nil end
+        if choice ~= E.MIX and E.pl_of(choice) == nil then return known(choice) and choice or nil end
+        local key = what .. '|' .. choice
+        if picks[key] ~= nil then return picks[key].song, key end
         if choice == E.MIX then
-            if picks[what] == nil then
-                local list = {}
-                for _, id in ipairs(E.favourites()) do if known(id) then list[#list + 1] = id end end
-                if #list == 0 then list = E.all_songs() end
-                picks[what] = list[env.random(#list)]
-            end
-            return picks[what]
+            local list = {}
+            for _, id in ipairs(E.favourites()) do if known(id) then list[#list + 1] = id end end
+            if #list == 0 then list = E.all_songs() end
+            picks[key] = { choice = choice, song = list[env.random(#list)] }
+            return picks[key].song, key
         end
-        return known(choice) and choice or nil
+        local song = pick_from(pl_known(E.pl_of(choice)), last[key])
+        if song == nil then return nil end
+        picks[key], last[key] = { choice = choice, song = song }, song
+        return song, key
+    end
+    -- the next of a playlist's songs where it was picked (the key resolve gave): true when it changed
+    local function pl_next(key)
+        local p = key and picks[key]
+        local pl = p and E.pl_of(p.choice)
+        if pl == nil then return false end
+        local song = pick_from(pl_known(pl), p.song)
+        if song == nil or song == p.song then return false end
+        p.song, last[key] = song, song
+        return true
     end
 
     -- The player's swaps: rows of { where, day, night, solo, party, mount }, a choice or nil (the server's) in each. `where`
@@ -204,7 +249,7 @@ return function (env)
         return { zone, silent and ('silent:' .. kind) or false, kind, silent and 'silent:all' or false, 'all' }
     end
 
-    -- the player's choice for a slot, before the radio and the server's special songs
+    -- the player's choice for a slot, before the radio and the server's special songs, and the place it was picked for
     local function choice_for(slot)
         local c = cfg()
         local field = E.FIELD[slot]
@@ -282,7 +327,8 @@ return function (env)
         return r.elsewhere ~= false
     end
 
-    -- the song a slot should have, and why ('preview', 'radio', 'special', 'choice', 'server')
+    -- the song a slot should have, and why ('preview', 'radio', 'special', 'choice', 'server'); for a choice, the place it
+    -- was picked for too
     function E.want(slot)
         local c = cfg()
         if E.preview ~= nil then return E.preview, 'preview' end
@@ -290,8 +336,8 @@ return function (env)
             local r = c.radio or {}
             if r.on and known(r.song) and E.radio_covers(slot) then return r.song, 'radio' end
             if E.special[slot] and c.respect ~= false then return E.server[slot] or 0, 'special' end
-            local song = choice_for(slot)
-            if song ~= nil then return song, 'choice' end
+            local song, what = choice_for(slot)
+            if song ~= nil then return song, 'choice', what end
         end
         return E.server[slot] or DEFAULT[slot] or 0, E.special[slot] and 'special' or 'server'
     end
@@ -552,6 +598,18 @@ return function (env)
         if radio and (ended or stopped) and (r.mode == 'next' or r.mode == 'shuffle') then
             E.next(1)
             if r.song ~= w.song then return end
+        end
+        -- (a playlist chosen in a swap: its next song at the end of one)
+        if (ended or stopped) and not radio and w.song ~= 0 and not env.busy('event') then
+            local _, _, slot = env.read()
+            if slot ~= nil and slot <= 7 then
+                local song, why, what = E.want(slot)
+                if why == 'choice' and song == w.song and pl_next(what) then
+                    E.jumped()
+                    E.apply()
+                    return
+                end
+            end
         end
         if stopped and w.song ~= 0 and not env.busy('event') then
             local _, _, slot = env.read()

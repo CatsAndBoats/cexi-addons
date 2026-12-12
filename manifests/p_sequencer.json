@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "p_sequencer",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/plugins/",
+ "files": {
+  "Sequencer.dll": {
+   "h": "63d2f6",
+   "s": 31232
+  }
+ }
+}

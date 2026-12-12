@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "p_hardwaremouse",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/plugins/",
+ "files": {
+  "HardwareMouse.dll": {
+   "h": "bdd665",
+   "s": 30720
+  }
+ }
+}

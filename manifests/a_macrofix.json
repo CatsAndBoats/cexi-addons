@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_macrofix",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/macrofix/",
+ "files": {
+  "macrofix.lua": {
+   "h": "9e060f",
+   "s": 3213
+  }
+ }
+}

@@ -1,0 +1,85 @@
+{
+ "schema": 1,
+ "id": "a_simplelog",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/simplelog/",
+ "files": {
+  "LICENSE": {
+   "h": "543e8f",
+   "s": 1064
+  },
+  "colors.lua": {
+   "h": "47df49",
+   "s": 683
+  },
+  "configuration.lua": {
+   "h": "b90a90",
+   "s": 1612
+  },
+  "filters.lua": {
+   "h": "83aac3",
+   "s": 7298
+  },
+  "lib/actionhandlers.lua": {
+   "h": "79c609",
+   "s": 69099
+  },
+  "lib/commandhandlers.lua": {
+   "h": "c59e79",
+   "s": 2596
+  },
+  "lib/constants.lua": {
+   "h": "9c1e6f",
+   "s": 25705
+  },
+  "lib/filetools.lua": {
+   "h": "642e75",
+   "s": 5582
+  },
+  "lib/functions.lua": {
+   "h": "931149",
+   "s": 19759
+  },
+  "lib/packethandlers.lua": {
+   "h": "87716e",
+   "s": 17997
+  },
+  "lib/profilehandler.lua": {
+   "h": "215dcf",
+   "s": 5125
+  },
+  "lib/res/Utf8Sjis.tbl": {
+   "h": "452015",
+   "s": 240878
+  },
+  "lib/res/action_messages.lua": {
+   "h": "574c5f",
+   "s": 133948
+  },
+  "lib/res/items_grammar.lua": {
+   "h": "d75891",
+   "s": 1390851
+  },
+  "lib/res/skills.lua": {
+   "h": "349e27",
+   "s": 4737
+  },
+  "lib/shift_jis.lua": {
+   "h": "27ac7c",
+   "s": 5121
+  },
+  "lib/texthandlers.lua": {
+   "h": "b0b462",
+   "s": 1792
+  },
+  "lib/ui.lua": {
+   "h": "729072",
+   "s": 46437
+  },
+  "simplelog.lua": {
+   "h": "00e517",
+   "s": 2418
+  }
+ }
+}

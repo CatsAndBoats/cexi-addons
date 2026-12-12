@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_singlerace",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/singlerace/",
+ "files": {
+  "singlerace.lua": {
+   "h": "91b3ff",
+   "s": 6815
+  }
+ }
+}

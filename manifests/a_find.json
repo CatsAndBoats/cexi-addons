@@ -1,0 +1,25 @@
+{
+ "schema": 1,
+ "id": "a_find",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/find/",
+ "files": {
+  "find-v3.lua": {
+   "h": "9443b2",
+   "s": 17048
+  },
+  "find.lua": {
+   "h": "5cec2d",
+   "s": 21833
+  },
+  "slips-v3.lua": {
+   "h": "6a0772",
+   "s": 24118
+  },
+  "slips.lua": {
+   "h": "ed4be4",
+   "s": 49679
+  }
+ }
+}

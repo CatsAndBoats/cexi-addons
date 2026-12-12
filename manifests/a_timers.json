@@ -1,0 +1,113 @@
+{
+ "schema": 1,
+ "id": "a_timers",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/timers/",
+ "files": {
+  "action_packets.lua": {
+   "h": "2a3441",
+   "s": 4365
+  },
+  "ashita4data.lua": {
+   "h": "68eb6f",
+   "s": 10557
+  },
+  "buffs.lua": {
+   "h": "b18aff",
+   "s": 20879
+  },
+  "conf_ui.lua": {
+   "h": "31d69f",
+   "s": 15221
+  },
+  "debuffs.lua": {
+   "h": "a5af07",
+   "s": 7944
+  },
+  "duration/abilities.lua": {
+   "h": "b81c64",
+   "s": 60079
+  },
+  "duration/bluemagic.lua": {
+   "h": "cc438b",
+   "s": 13645
+  },
+  "duration/dark.lua": {
+   "h": "4da8f3",
+   "s": 3565
+  },
+  "duration/duration.lua": {
+   "h": "443660",
+   "s": 2668
+  },
+  "duration/enfeebling.lua": {
+   "h": "4ff863",
+   "s": 10579
+  },
+  "duration/enhancing.lua": {
+   "h": "8e0a4f",
+   "s": 25389
+  },
+  "duration/geomancy.lua": {
+   "h": "9571dd",
+   "s": 9217
+  },
+  "duration/incidental.lua": {
+   "h": "4f2354",
+   "s": 3580
+  },
+  "duration/miscspells.lua": {
+   "h": "5bd13f",
+   "s": 1667
+  },
+  "duration/ninjutsu.lua": {
+   "h": "aec9b9",
+   "s": 2881
+  },
+  "duration/songs.lua": {
+   "h": "240280",
+   "s": 26804
+  },
+  "duration/weaponskills.lua": {
+   "h": "405329",
+   "s": 6876
+  },
+  "enums.lua": {
+   "h": "618e3b",
+   "s": 9623
+  },
+  "helpers.lua": {
+   "h": "bfa3eb",
+   "s": 4317
+  },
+  "overwrites.lua": {
+   "h": "48ba8c",
+   "s": 4376
+  },
+  "packetdata.lua": {
+   "h": "9640a1",
+   "s": 7731
+  },
+  "recasts.lua": {
+   "h": "ddea13",
+   "s": 8219
+  },
+  "timer.lua": {
+   "h": "e44dfc",
+   "s": 9552
+  },
+  "timer_common.lua": {
+   "h": "3d6ba7",
+   "s": 1735
+  },
+  "timer_group.lua": {
+   "h": "b3da42",
+   "s": 9371
+  },
+  "timers.lua": {
+   "h": "23f671",
+   "s": 10191
+  }
+ }
+}

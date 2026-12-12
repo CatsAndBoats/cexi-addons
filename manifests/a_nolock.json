@@ -1,0 +1,17 @@
+{
+ "schema": 1,
+ "id": "a_nolock",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/nolock/",
+ "files": {
+  "LICENSE": {
+   "h": "31a3d4",
+   "s": 35149
+  },
+  "nolock.lua": {
+   "h": "24b0e8",
+   "s": 863
+  }
+ }
+}

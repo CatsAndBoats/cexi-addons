@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_petinfo",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/petinfo/",
+ "files": {
+  "petinfo.lua": {
+   "h": "ac6c77",
+   "s": 6016
+  }
+ }
+}

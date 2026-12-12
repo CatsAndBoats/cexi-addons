@@ -1,0 +1,41 @@
+{
+ "schema": 1,
+ "id": "a_skillwatch",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/skillwatch/",
+ "files": {
+  "data/abilities.txt": {
+   "h": "c15feb",
+   "s": 14878
+  },
+  "data/spells.txt": {
+   "h": "e9f681",
+   "s": 3080
+  },
+  "skillwatch.lua": {
+   "h": "d1b6a9",
+   "s": 25144
+  },
+  "sounds/alert_1.wav": {
+   "h": "b58936",
+   "s": 503094
+  },
+  "sounds/alert_2.wav": {
+   "h": "31bcb1",
+   "s": 285202
+  },
+  "sounds/alert_3 (2).wav": {
+   "h": "4c9ed0",
+   "s": 87630
+  },
+  "sounds/alert_3.wav": {
+   "h": "0726f4",
+   "s": 230478
+  },
+  "sounds/alert_4.wav": {
+   "h": "1ff582",
+   "s": 322638
+  }
+ }
+}

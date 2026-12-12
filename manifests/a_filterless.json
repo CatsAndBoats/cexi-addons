@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_filterless",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/filterless/",
+ "files": {
+  "filterless.lua": {
+   "h": "20920c",
+   "s": 2135
+  }
+ }
+}

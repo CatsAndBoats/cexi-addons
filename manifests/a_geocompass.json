@@ -1,0 +1,57 @@
+{
+ "schema": 1,
+ "id": "a_geocompass",
+ "sha": "09bd7370b818677e0427ce14e20267d07d6f0d4c",
+ "ref": null,
+ "base": "https://raw.githubusercontent.com/ariel-logos/Geocompass/09bd7370b818677e0427ce14e20267d07d6f0d4c/geocompass/",
+ "files": {
+  "geocompass.lua": {
+   "h": "65f2a3",
+   "s": 11375
+  },
+  "images/compassDark.png": {
+   "h": "188e81",
+   "s": 771935
+  },
+  "images/compassEarth.png": {
+   "h": "b98ce5",
+   "s": 673965
+  },
+  "images/compassFire.png": {
+   "h": "d9725a",
+   "s": 685100
+  },
+  "images/compassIce.png": {
+   "h": "13a47d",
+   "s": 670783
+  },
+  "images/compassLight.png": {
+   "h": "538aa3",
+   "s": 689050
+  },
+  "images/compassLightning.png": {
+   "h": "b6e8f2",
+   "s": 674355
+  },
+  "images/compassOff.png": {
+   "h": "1e2b8f",
+   "s": 712105
+  },
+  "images/compassWater.png": {
+   "h": "73c4b9",
+   "s": 670301
+  },
+  "images/compassWind.png": {
+   "h": "467501",
+   "s": 678067
+  },
+  "images/marker.png": {
+   "h": "117ef9",
+   "s": 7793
+  },
+  "images/token.png": {
+   "h": "182311",
+   "s": 140409
+  }
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "p_findall",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/plugins/",
+ "files": {
+  "FindAll.dll": {
+   "h": "4257a6",
+   "s": 147968
+  }
+ }
+}

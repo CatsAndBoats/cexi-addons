@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_drawdistance",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/drawdistance/",
+ "files": {
+  "drawdistance.lua": {
+   "h": "3162da",
+   "s": 3753
+  }
+ }
+}

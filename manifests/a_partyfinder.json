@@ -1,0 +1,89 @@
+{
+ "schema": 1,
+ "id": "a_partyfinder",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/ashita/partyfinder/",
+ "files": {
+  "images.lua": {
+   "h": "1179d1",
+   "s": 2043
+  },
+  "images/bell.png": {
+   "h": "9efeda",
+   "s": 3762
+  },
+  "images/bg.png": {
+   "h": "e2d9e9",
+   "s": 462295
+  },
+  "images/comments.png": {
+   "h": "8f019b",
+   "s": 845
+  },
+  "images/gear.png": {
+   "h": "734cb0",
+   "s": 2697
+  },
+  "images/icons.png": {
+   "h": "aba62b",
+   "s": 1543
+  },
+  "images/jobs.png": {
+   "h": "bd4537",
+   "s": 10656
+  },
+  "images/lfg.png": {
+   "h": "d88655",
+   "s": 10054
+  },
+  "images/modes.png": {
+   "h": "9883a4",
+   "s": 3404
+  },
+  "images/roles.png": {
+   "h": "a6cf94",
+   "s": 10554
+  },
+  "imguiwrap.lua": {
+   "h": "99a174",
+   "s": 3350
+  },
+  "partyfinder.lua": {
+   "h": "c16403",
+   "s": 143857
+  },
+  "sounds.lua": {
+   "h": "c2a856",
+   "s": 14448
+  },
+  "sounds/join_accepted.wav": {
+   "h": "c1a0c9",
+   "s": 54718
+  },
+  "sounds/join_request.wav": {
+   "h": "4b76ea",
+   "s": 110390
+  },
+  "sounds/register.wav": {
+   "h": "6679f5",
+   "s": 52162
+  },
+  "sounds/roulette_roll.wav": {
+   "h": "618131",
+   "s": 400120
+  },
+  "sounds/seacom.wav": {
+   "h": "a91bfd",
+   "s": 126764
+  },
+  "sounds/sent_tell.wav": {
+   "h": "7e48e1",
+   "s": 111788
+  },
+  "sounds/withdraw.wav": {
+   "h": "cce13b",
+   "s": 43196
+  }
+ }
+}

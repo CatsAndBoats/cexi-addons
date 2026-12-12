@@ -14,7 +14,9 @@ The game's music as you like it, in a window opened with `/radio`.
   gives them music without touching the zones that have their own.
 - **The song dropdown** searches every song, and lists them by the part of the game they came with (and each Pivot
   folder's by its parts), with *Server*, *Silence* and *Surprise me* (a random favourite, another at each zone) at
-  the top. Its play buttons let you listen first.
+  the top, then your *Playlists*: a playlist in a swap plays its songs shuffled, one at each zone-in and the next as
+  each ends (never the same twice running). An empty one is the server's music; deleting a playlist sets the swaps
+  that had it back to *Server*. Its play buttons let you listen first.
 - **Now playing.** The song's name, its controls, and a bar to move along it. `/radio now` says why it is heard.
 - **The server's special songs come through.** A battlefield's or an event's song is heard in place of your swaps until
   it ends (a switch in the settings). Cutscenes keep their own music.
@@ -58,19 +60,19 @@ Only you hear it, and nothing is sent to the server.
 | `/radio settings` | The settings |
 | `/radio playlist [name]` | Plays a playlist; alone, lists them |
 | `/radio custom add [folder]` | A folder of your own music (Windows' folder dialog with none given); `/radio custom rescan` looks at them again, `/radio custom` lists them |
-| `/radio update` | Looks for a newer VanaRadio now; `off` / `on` switch the look at each start; `from <url>` / `from default` points it at a copy of `vanaradio.json` for testing |
+| `/radio update` | Looks for a newer VanaRadio now; `off` / `on` switch the look at each start; `from <url>` / `from default` points it at a copy of `addons.json` (its `manifests` and `addons` folders beside it) for testing |
 
 ## Updating itself
 
-A little after it loads, VanaRadio looks, in the background, for a newer VanaRadio on this repository's releases
-(`vanaradio.json` on the `vanaradio-latest` release, GitHub only). A newer version's package comes down, is checked
-against the file's size and SHA-256, and once the window is shut VanaCore puts it in place and loads it again. If the
-new one doesn't load, VanaCore puts the old one back and VanaRadio leaves that version alone until a newer one.
+A little after it loads, VanaRadio looks, in the background, for a newer VanaRadio in this repository (`addons.json`, then
+`manifests/a_vanaradio.json`, plain files on raw.githubusercontent.com). The files a newer one changes come down, each is
+checked against the manifest's size and hash, and once the window is shut VanaCore puts the new version in place and loads
+it again. If it doesn't load, VanaCore puts the old one back and VanaRadio leaves that version alone until a newer one.
 Settings > Updates has a *Check for updates* button and a switch for the look at each start; `/radio update off` is the
 same. A VanaCore without `vana.addons.package_update_self` goes on with the VanaRadio it has.
 
-A version bump on `main` (`addon.version` in `vanaradio.lua`) publishes the release:
-`.github/workflows/vanaradio-release.yaml`, built by `.github/scripts/vanastore_release.py --name vanaradio`.
+A new version reaches players once it's on `main`: `addon.version` in `vanaradio.lua` and `launcher.v` in `addons.json`
+raised (the same), and `python tools/addons_catalog.py build` run for the manifest.
 `luajit tools/vanaradio_update_test.lua` runs the updater against stand-ins for GitHub.
 
 ## Playlists
@@ -146,7 +148,7 @@ after the folder is removed and added again. Up to 1023 songs a folder, eight fo
 | | |
 |---|---|
 | `engine.lua` | The rules, with no game in them: `luajit tools/vanaradio_test.lua` runs them alone |
-| `updater.lua`, `sha256.lua` | VanaRadio updating itself from this repository's releases (below) |
+| `updater.lua`, `release.lua` | VanaRadio updating itself from this repository (above) |
 | `player.lua`, `packs.lua` | The place in a song, where a song starts (files that share an id, too: `luajit tools/vanaradio_player_test.lua`), and the Pivot folders' songs |
 | `custom.lua`, `vorbis.lua` | Your own folders of music, and Ogg Vorbis decoded (above) |
 | `mini.lua` | The mini player |

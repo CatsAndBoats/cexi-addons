@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_distance",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/distance/",
+ "files": {
+  "distance.lua": {
+   "h": "5ebe49",
+   "s": 6836
+  }
+ }
+}

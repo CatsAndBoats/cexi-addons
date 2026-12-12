@@ -1,0 +1,1345 @@
+{
+ "schema": 1,
+ "id": "a_mobdb",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/mobdb/",
+ "files": {
+  "bar.lua": {
+   "h": "64c9e6",
+   "s": 4870
+  },
+  "compatibility.lua": {
+   "h": "e127b1",
+   "s": 748
+  },
+  "data/1.lua": {
+   "h": "989f17",
+   "s": 5856
+  },
+  "data/10.lua": {
+   "h": "532ea4",
+   "s": 8671
+  },
+  "data/100.lua": {
+   "h": "f57157",
+   "s": 22832
+  },
+  "data/101.lua": {
+   "h": "c4afac",
+   "s": 30111
+  },
+  "data/102.lua": {
+   "h": "fc97ac",
+   "s": 27799
+  },
+  "data/103.lua": {
+   "h": "75596f",
+   "s": 63299
+  },
+  "data/104.lua": {
+   "h": "84f30f",
+   "s": 36087
+  },
+  "data/105.lua": {
+   "h": "29189e",
+   "s": 31930
+  },
+  "data/106.lua": {
+   "h": "b5875f",
+   "s": 27085
+  },
+  "data/107.lua": {
+   "h": "8a9d31",
+   "s": 27874
+  },
+  "data/108.lua": {
+   "h": "b3163f",
+   "s": 19517
+  },
+  "data/109.lua": {
+   "h": "2dfce5",
+   "s": 38877
+  },
+  "data/11.lua": {
+   "h": "b4b5e3",
+   "s": 19005
+  },
+  "data/110.lua": {
+   "h": "260d14",
+   "s": 29725
+  },
+  "data/111.lua": {
+   "h": "4ae6b1",
+   "s": 26603
+  },
+  "data/112.lua": {
+   "h": "2dfb21",
+   "s": 39229
+  },
+  "data/113.lua": {
+   "h": "5eb352",
+   "s": 19666
+  },
+  "data/114.lua": {
+   "h": "9b64b5",
+   "s": 32171
+  },
+  "data/115.lua": {
+   "h": "8c680b",
+   "s": 26889
+  },
+  "data/116.lua": {
+   "h": "8ddfd6",
+   "s": 33435
+  },
+  "data/117.lua": {
+   "h": "40d1a1",
+   "s": 19025
+  },
+  "data/118.lua": {
+   "h": "1c4a0d",
+   "s": 35672
+  },
+  "data/119.lua": {
+   "h": "5fce58",
+   "s": 36104
+  },
+  "data/12.lua": {
+   "h": "c73538",
+   "s": 19716
+  },
+  "data/120.lua": {
+   "h": "864dc0",
+   "s": 31149
+  },
+  "data/121.lua": {
+   "h": "b2a469",
+   "s": 26200
+  },
+  "data/122.lua": {
+   "h": "09a321",
+   "s": 11779
+  },
+  "data/123.lua": {
+   "h": "599c66",
+   "s": 23336
+  },
+  "data/124.lua": {
+   "h": "2aca3d",
+   "s": 30887
+  },
+  "data/125.lua": {
+   "h": "4dabb9",
+   "s": 17465
+  },
+  "data/126.lua": {
+   "h": "511eb2",
+   "s": 36957
+  },
+  "data/127.lua": {
+   "h": "b720f4",
+   "s": 8767
+  },
+  "data/128.lua": {
+   "h": "03b4fb",
+   "s": 3823
+  },
+  "data/129.lua": {
+   "h": "9b95bb",
+   "s": 5815
+  },
+  "data/13.lua": {
+   "h": "831082",
+   "s": 8675
+  },
+  "data/130.lua": {
+   "h": "faa578",
+   "s": 24880
+  },
+  "data/132.lua": {
+   "h": "921932",
+   "s": 49291
+  },
+  "data/134.lua": {
+   "h": "ec9ed0",
+   "s": 200321
+  },
+  "data/135.lua": {
+   "h": "e744e5",
+   "s": 168304
+  },
+  "data/136.lua": {
+   "h": "08ecfc",
+   "s": 61122
+  },
+  "data/137.lua": {
+   "h": "d22b85",
+   "s": 60898
+  },
+  "data/138.lua": {
+   "h": "9bccf8",
+   "s": 69024
+  },
+  "data/139.lua": {
+   "h": "673afe",
+   "s": 98738
+  },
+  "data/140.lua": {
+   "h": "53bc29",
+   "s": 14294
+  },
+  "data/141.lua": {
+   "h": "f6ef8a",
+   "s": 9345
+  },
+  "data/142.lua": {
+   "h": "4447ea",
+   "s": 4482
+  },
+  "data/143.lua": {
+   "h": "33f133",
+   "s": 11317
+  },
+  "data/144.lua": {
+   "h": "05f2a5",
+   "s": 149784
+  },
+  "data/145.lua": {
+   "h": "5fca41",
+   "s": 11897
+  },
+  "data/146.lua": {
+   "h": "470b5d",
+   "s": 107388
+  },
+  "data/147.lua": {
+   "h": "9d47fe",
+   "s": 17744
+  },
+  "data/148.lua": {
+   "h": "390dd4",
+   "s": 6878
+  },
+  "data/149.lua": {
+   "h": "39be3f",
+   "s": 21376
+  },
+  "data/15.lua": {
+   "h": "c064f7",
+   "s": 49975
+  },
+  "data/150.lua": {
+   "h": "1792f7",
+   "s": 11233
+  },
+  "data/151.lua": {
+   "h": "6d9970",
+   "s": 25080
+  },
+  "data/152.lua": {
+   "h": "0e2023",
+   "s": 4126
+  },
+  "data/153.lua": {
+   "h": "e3a376",
+   "s": 16588
+  },
+  "data/154.lua": {
+   "h": "0a2ad5",
+   "s": 2564
+  },
+  "data/155.lua": {
+   "h": "183284",
+   "s": 67156
+  },
+  "data/156.lua": {
+   "h": "449cec",
+   "s": 1474
+  },
+  "data/157.lua": {
+   "h": "a0b8c5",
+   "s": 15339
+  },
+  "data/158.lua": {
+   "h": "c92f7d",
+   "s": 13916
+  },
+  "data/159.lua": {
+   "h": "582faf",
+   "s": 22476
+  },
+  "data/16.lua": {
+   "h": "08137c",
+   "s": 78569
+  },
+  "data/160.lua": {
+   "h": "e8f671",
+   "s": 35838
+  },
+  "data/161.lua": {
+   "h": "81c82e",
+   "s": 33209
+  },
+  "data/162.lua": {
+   "h": "bcb291",
+   "s": 20628
+  },
+  "data/163.lua": {
+   "h": "cd7847",
+   "s": 70658
+  },
+  "data/164.lua": {
+   "h": "d3bb1a",
+   "s": 51753
+  },
+  "data/165.lua": {
+   "h": "34a526",
+   "s": 55326
+  },
+  "data/166.lua": {
+   "h": "8efe87",
+   "s": 12989
+  },
+  "data/167.lua": {
+   "h": "8b81cc",
+   "s": 28512
+  },
+  "data/168.lua": {
+   "h": "227d00",
+   "s": 33254
+  },
+  "data/169.lua": {
+   "h": "233963",
+   "s": 28885
+  },
+  "data/17.lua": {
+   "h": "2e757a",
+   "s": 1219
+  },
+  "data/170.lua": {
+   "h": "972ae0",
+   "s": 6179
+  },
+  "data/171.lua": {
+   "h": "976bbc",
+   "s": 49661
+  },
+  "data/172.lua": {
+   "h": "43097f",
+   "s": 2581
+  },
+  "data/173.lua": {
+   "h": "dd10e1",
+   "s": 22460
+  },
+  "data/174.lua": {
+   "h": "33bd3d",
+   "s": 18796
+  },
+  "data/175.lua": {
+   "h": "08e6de",
+   "s": 53934
+  },
+  "data/176.lua": {
+   "h": "097ca0",
+   "s": 48826
+  },
+  "data/177.lua": {
+   "h": "dc3317",
+   "s": 8281
+  },
+  "data/178.lua": {
+   "h": "1a537e",
+   "s": 16374
+  },
+  "data/179.lua": {
+   "h": "03a2f9",
+   "s": 49259
+  },
+  "data/18.lua": {
+   "h": "4ba237",
+   "s": 88721
+  },
+  "data/180.lua": {
+   "h": "119be2",
+   "s": 101468
+  },
+  "data/181.lua": {
+   "h": "5260bb",
+   "s": 31367
+  },
+  "data/182.lua": {
+   "h": "36cde6",
+   "s": 26891
+  },
+  "data/183.lua": {
+   "h": "e23cfc",
+   "s": 18063
+  },
+  "data/184.lua": {
+   "h": "5b5746",
+   "s": 13060
+  },
+  "data/185.lua": {
+   "h": "9b7e13",
+   "s": 97088
+  },
+  "data/186.lua": {
+   "h": "92c6fa",
+   "s": 78953
+  },
+  "data/187.lua": {
+   "h": "1905f2",
+   "s": 78029
+  },
+  "data/188.lua": {
+   "h": "7b7cdf",
+   "s": 75067
+  },
+  "data/19.lua": {
+   "h": "cf49fb",
+   "s": 2745
+  },
+  "data/190.lua": {
+   "h": "2bf69e",
+   "s": 29052
+  },
+  "data/191.lua": {
+   "h": "903ef7",
+   "s": 16630
+  },
+  "data/192.lua": {
+   "h": "50b726",
+   "s": 16035
+  },
+  "data/193.lua": {
+   "h": "4c2edc",
+   "s": 30764
+  },
+  "data/194.lua": {
+   "h": "1896bb",
+   "s": 32264
+  },
+  "data/195.lua": {
+   "h": "951436",
+   "s": 48624
+  },
+  "data/196.lua": {
+   "h": "9a7072",
+   "s": 32919
+  },
+  "data/197.lua": {
+   "h": "cca73e",
+   "s": 16529
+  },
+  "data/198.lua": {
+   "h": "72f685",
+   "s": 26245
+  },
+  "data/2.lua": {
+   "h": "3c74ae",
+   "s": 23304
+  },
+  "data/20.lua": {
+   "h": "49411d",
+   "s": 84724
+  },
+  "data/200.lua": {
+   "h": "6da630",
+   "s": 28996
+  },
+  "data/201.lua": {
+   "h": "f6785c",
+   "s": 10922
+  },
+  "data/202.lua": {
+   "h": "ae7b17",
+   "s": 11456
+  },
+  "data/203.lua": {
+   "h": "3b762f",
+   "s": 10897
+  },
+  "data/204.lua": {
+   "h": "2c643d",
+   "s": 39166
+  },
+  "data/205.lua": {
+   "h": "252de5",
+   "s": 14024
+  },
+  "data/206.lua": {
+   "h": "8c8e33",
+   "s": 110024
+  },
+  "data/207.lua": {
+   "h": "5f5cbd",
+   "s": 10510
+  },
+  "data/208.lua": {
+   "h": "38effe",
+   "s": 19393
+  },
+  "data/209.lua": {
+   "h": "0f82ab",
+   "s": 10939
+  },
+  "data/21.lua": {
+   "h": "d3a8dd",
+   "s": 1210
+  },
+  "data/211.lua": {
+   "h": "4caa5f",
+   "s": 10616
+  },
+  "data/212.lua": {
+   "h": "d3cdd8",
+   "s": 18629
+  },
+  "data/213.lua": {
+   "h": "842633",
+   "s": 16351
+  },
+  "data/215.lua": {
+   "h": "ee6ba8",
+   "s": 34301
+  },
+  "data/216.lua": {
+   "h": "64d258",
+   "s": 28948
+  },
+  "data/217.lua": {
+   "h": "013d90",
+   "s": 29538
+  },
+  "data/218.lua": {
+   "h": "d5a420",
+   "s": 22080
+  },
+  "data/22.lua": {
+   "h": "0669d1",
+   "s": 91126
+  },
+  "data/220.lua": {
+   "h": "9cbd46",
+   "s": 5915
+  },
+  "data/221.lua": {
+   "h": "74d785",
+   "s": 5445
+  },
+  "data/222.lua": {
+   "h": "20f632",
+   "s": 3975
+  },
+  "data/227.lua": {
+   "h": "e21cd6",
+   "s": 6853
+  },
+  "data/228.lua": {
+   "h": "80d1e7",
+   "s": 6389
+  },
+  "data/23.lua": {
+   "h": "90a5fb",
+   "s": 3561
+  },
+  "data/24.lua": {
+   "h": "ccb97d",
+   "s": 35295
+  },
+  "data/25.lua": {
+   "h": "00ea3d",
+   "s": 34327
+  },
+  "data/253.lua": {
+   "h": "54ed32",
+   "s": 21784
+  },
+  "data/254.lua": {
+   "h": "7058fa",
+   "s": 23088
+  },
+  "data/255.lua": {
+   "h": "58d379",
+   "s": 680
+  },
+  "data/258.lua": {
+   "h": "9d206a",
+   "s": 7152
+  },
+  "data/259.lua": {
+   "h": "bf0c56",
+   "s": 7246
+  },
+  "data/260.lua": {
+   "h": "711e4c",
+   "s": 14227
+  },
+  "data/261.lua": {
+   "h": "a778c6",
+   "s": 17033
+  },
+  "data/262.lua": {
+   "h": "c08a2c",
+   "s": 15767
+  },
+  "data/263.lua": {
+   "h": "0778e5",
+   "s": 16040
+  },
+  "data/264.lua": {
+   "h": "3932d1",
+   "s": 95
+  },
+  "data/265.lua": {
+   "h": "e3fc3b",
+   "s": 15655
+  },
+  "data/266.lua": {
+   "h": "1cd5cb",
+   "s": 15700
+  },
+  "data/267.lua": {
+   "h": "889c55",
+   "s": 12580
+  },
+  "data/268.lua": {
+   "h": "33dfe8",
+   "s": 14836
+  },
+  "data/269.lua": {
+   "h": "1fd451",
+   "s": 16160
+  },
+  "data/27.lua": {
+   "h": "20d4cc",
+   "s": 18507
+  },
+  "data/270.lua": {
+   "h": "b2c6b2",
+   "s": 17996
+  },
+  "data/271.lua": {
+   "h": "9d9d11",
+   "s": 97
+  },
+  "data/272.lua": {
+   "h": "4eaa37",
+   "s": 17714
+  },
+  "data/273.lua": {
+   "h": "5daec4",
+   "s": 13470
+  },
+  "data/274.lua": {
+   "h": "3d3773",
+   "s": 24872
+  },
+  "data/275.lua": {
+   "h": "2fdef0",
+   "s": 99
+  },
+  "data/276.lua": {
+   "h": "cc331f",
+   "s": 32011
+  },
+  "data/277.lua": {
+   "h": "dac63b",
+   "s": 95
+  },
+  "data/279.lua": {
+   "h": "b4ee10",
+   "s": 98
+  },
+  "data/28.lua": {
+   "h": "f89af1",
+   "s": 18457
+  },
+  "data/287.lua": {
+   "h": "6cce7d",
+   "s": 14072
+  },
+  "data/288.lua": {
+   "h": "f90ab6",
+   "s": 25942
+  },
+  "data/289.lua": {
+   "h": "b809da",
+   "s": 101103
+  },
+  "data/29.lua": {
+   "h": "732fc8",
+   "s": 11636
+  },
+  "data/290.lua": {
+   "h": "22939e",
+   "s": 498
+  },
+  "data/291.lua": {
+   "h": "397bd2",
+   "s": 65495
+  },
+  "data/292.lua": {
+   "h": "41d178",
+   "s": 95
+  },
+  "data/293.lua": {
+   "h": "46d7e2",
+   "s": 895
+  },
+  "data/294.lua": {
+   "h": "e94d0b",
+   "s": 103
+  },
+  "data/295.lua": {
+   "h": "ff1bc1",
+   "s": 99
+  },
+  "data/296.lua": {
+   "h": "669abe",
+   "s": 101
+  },
+  "data/297.lua": {
+   "h": "dcaee9",
+   "s": 98
+  },
+  "data/298.lua": {
+   "h": "cf6857",
+   "s": 955
+  },
+  "data/3.lua": {
+   "h": "1a72de",
+   "s": 4520
+  },
+  "data/30.lua": {
+   "h": "8e7dc2",
+   "s": 8530
+  },
+  "data/31.lua": {
+   "h": "8a079b",
+   "s": 11861
+  },
+  "data/32.lua": {
+   "h": "f99b64",
+   "s": 39013
+  },
+  "data/33.lua": {
+   "h": "542deb",
+   "s": 71017
+  },
+  "data/34.lua": {
+   "h": "005d5d",
+   "s": 46176
+  },
+  "data/35.lua": {
+   "h": "59a8c7",
+   "s": 35596
+  },
+  "data/36.lua": {
+   "h": "395680",
+   "s": 2803
+  },
+  "data/37.lua": {
+   "h": "3c637e",
+   "s": 80160
+  },
+  "data/38.lua": {
+   "h": "b2fc15",
+   "s": 50788
+  },
+  "data/39.lua": {
+   "h": "ea1b34",
+   "s": 198138
+  },
+  "data/4.lua": {
+   "h": "dc54b8",
+   "s": 20767
+  },
+  "data/40.lua": {
+   "h": "4e455b",
+   "s": 214502
+  },
+  "data/41.lua": {
+   "h": "78f548",
+   "s": 164758
+  },
+  "data/42.lua": {
+   "h": "395f63",
+   "s": 33693
+  },
+  "data/45.lua": {
+   "h": "e5db8b",
+   "s": 35884
+  },
+  "data/46.lua": {
+   "h": "d45fd8",
+   "s": 4726
+  },
+  "data/47.lua": {
+   "h": "f5bf1b",
+   "s": 4719
+  },
+  "data/48.lua": {
+   "h": "367d01",
+   "s": 50058
+  },
+  "data/5.lua": {
+   "h": "ed1fb9",
+   "s": 26243
+  },
+  "data/51.lua": {
+   "h": "e16fce",
+   "s": 48873
+  },
+  "data/52.lua": {
+   "h": "83b911",
+   "s": 40261
+  },
+  "data/54.lua": {
+   "h": "950cf1",
+   "s": 81949
+  },
+  "data/55.lua": {
+   "h": "69352a",
+   "s": 16215
+  },
+  "data/56.lua": {
+   "h": "00c044",
+   "s": 15167
+  },
+  "data/57.lua": {
+   "h": "d8283b",
+   "s": 50967
+  },
+  "data/58.lua": {
+   "h": "d3e3c5",
+   "s": 6405
+  },
+  "data/59.lua": {
+   "h": "019c20",
+   "s": 6421
+  },
+  "data/6.lua": {
+   "h": "fc63cd",
+   "s": 2827
+  },
+  "data/60.lua": {
+   "h": "53a54a",
+   "s": 5516
+  },
+  "data/61.lua": {
+   "h": "41390a",
+   "s": 25650
+  },
+  "data/62.lua": {
+   "h": "7c3c0f",
+   "s": 28514
+  },
+  "data/63.lua": {
+   "h": "aa28b5",
+   "s": 12030
+  },
+  "data/64.lua": {
+   "h": "2b8a14",
+   "s": 3615
+  },
+  "data/65.lua": {
+   "h": "8867d7",
+   "s": 39164
+  },
+  "data/66.lua": {
+   "h": "d34d45",
+   "s": 25557
+  },
+  "data/67.lua": {
+   "h": "54d340",
+   "s": 13131
+  },
+  "data/68.lua": {
+   "h": "62a0a1",
+   "s": 15058
+  },
+  "data/69.lua": {
+   "h": "72bcf1",
+   "s": 20833
+  },
+  "data/7.lua": {
+   "h": "277a6c",
+   "s": 26284
+  },
+  "data/71.lua": {
+   "h": "53c10b",
+   "s": 91
+  },
+  "data/72.lua": {
+   "h": "e9229a",
+   "s": 5334
+  },
+  "data/73.lua": {
+   "h": "8bdb75",
+   "s": 71716
+  },
+  "data/74.lua": {
+   "h": "cd4369",
+   "s": 29210
+  },
+  "data/75.lua": {
+   "h": "2137e6",
+   "s": 51804
+  },
+  "data/76.lua": {
+   "h": "e7ab01",
+   "s": 203862
+  },
+  "data/77.lua": {
+   "h": "ad23fc",
+   "s": 115417
+  },
+  "data/78.lua": {
+   "h": "08260a",
+   "s": 37366
+  },
+  "data/79.lua": {
+   "h": "5c85b2",
+   "s": 44373
+  },
+  "data/8.lua": {
+   "h": "43b910",
+   "s": 36024
+  },
+  "data/80.lua": {
+   "h": "3d0bb6",
+   "s": 41225
+  },
+  "data/81.lua": {
+   "h": "1fbf38",
+   "s": 66719
+  },
+  "data/82.lua": {
+   "h": "63c087",
+   "s": 65256
+  },
+  "data/83.lua": {
+   "h": "81c56f",
+   "s": 62307
+  },
+  "data/84.lua": {
+   "h": "477cd1",
+   "s": 65397
+  },
+  "data/85.lua": {
+   "h": "0df0c4",
+   "s": 63514
+  },
+  "data/86.lua": {
+   "h": "519ecc",
+   "s": 94
+  },
+  "data/87.lua": {
+   "h": "514445",
+   "s": 41801
+  },
+  "data/88.lua": {
+   "h": "f89539",
+   "s": 66418
+  },
+  "data/89.lua": {
+   "h": "6ccb3d",
+   "s": 67272
+  },
+  "data/9.lua": {
+   "h": "e5d0f5",
+   "s": 29275
+  },
+  "data/90.lua": {
+   "h": "58eb98",
+   "s": 75855
+  },
+  "data/91.lua": {
+   "h": "14f71d",
+   "s": 72683
+  },
+  "data/92.lua": {
+   "h": "94f23d",
+   "s": 60910
+  },
+  "data/93.lua": {
+   "h": "0d68ba",
+   "s": 932
+  },
+  "data/94.lua": {
+   "h": "41bc13",
+   "s": 44936
+  },
+  "data/95.lua": {
+   "h": "f2f422",
+   "s": 68458
+  },
+  "data/96.lua": {
+   "h": "4acc35",
+   "s": 59896
+  },
+  "data/97.lua": {
+   "h": "bda325",
+   "s": 68280
+  },
+  "data/98.lua": {
+   "h": "d86b31",
+   "s": 63455
+  },
+  "data/99.lua": {
+   "h": "75b4d0",
+   "s": 65269
+  },
+  "database.lua": {
+   "h": "3766b3",
+   "s": 1145
+  },
+  "details.lua": {
+   "h": "7831c0",
+   "s": 12669
+  },
+  "gui.lua": {
+   "h": "468fc6",
+   "s": 7636
+  },
+  "icons/AggroHQ.png": {
+   "h": "04fe4f",
+   "s": 7443
+  },
+  "icons/AggroNQ.png": {
+   "h": "280487",
+   "s": 2857
+  },
+  "icons/AlternativeScent.png": {
+   "h": "143099",
+   "s": 5867
+  },
+  "icons/Blood.png": {
+   "h": "5d393f",
+   "s": 2065
+  },
+  "icons/Dark.png": {
+   "h": "0680fd",
+   "s": 1095
+  },
+  "icons/Earth.png": {
+   "h": "686b59",
+   "s": 1247
+  },
+  "icons/Fire.png": {
+   "h": "13d543",
+   "s": 1709
+  },
+  "icons/H2H.png": {
+   "h": "648797",
+   "s": 1382
+  },
+  "icons/Ice.png": {
+   "h": "f552c0",
+   "s": 6996
+  },
+  "icons/ImmuneBind.png": {
+   "h": "9237a1",
+   "s": 1361
+  },
+  "icons/ImmuneBlind.png": {
+   "h": "f3d6d7",
+   "s": 563
+  },
+  "icons/ImmuneDarkSleep.png": {
+   "h": "1846d6",
+   "s": 1148
+  },
+  "icons/ImmuneElegy.png": {
+   "h": "ae2041",
+   "s": 1439
+  },
+  "icons/ImmuneGravity.png": {
+   "h": "8af144",
+   "s": 1452
+  },
+  "icons/ImmuneLightSleep.png": {
+   "h": "ffb747",
+   "s": 1502
+  },
+  "icons/ImmuneParalyze.png": {
+   "h": "455268",
+   "s": 1070
+  },
+  "icons/ImmunePetrify.png": {
+   "h": "38d658",
+   "s": 900
+  },
+  "icons/ImmunePoison.png": {
+   "h": "45ab95",
+   "s": 1196
+  },
+  "icons/ImmuneRequiem.png": {
+   "h": "ae2041",
+   "s": 1439
+  },
+  "icons/ImmuneSilence.png": {
+   "h": "960b3d",
+   "s": 1142
+  },
+  "icons/ImmuneSleep.png": {
+   "h": "1846d6",
+   "s": 1148
+  },
+  "icons/ImmuneSlow.png": {
+   "h": "55bc8a",
+   "s": 1349
+  },
+  "icons/ImmuneStun.png": {
+   "h": "9237a1",
+   "s": 1361
+  },
+  "icons/Impact.png": {
+   "h": "fd8637",
+   "s": 810
+  },
+  "icons/JA.png": {
+   "h": "1db849",
+   "s": 1169
+  },
+  "icons/Light.png": {
+   "h": "960b70",
+   "s": 1496
+  },
+  "icons/Lightning.png": {
+   "h": "e9b8b9",
+   "s": 1831
+  },
+  "icons/Link.png": {
+   "h": "670ba8",
+   "s": 2846
+  },
+  "icons/Magic.png": {
+   "h": "960b3d",
+   "s": 1142
+  },
+  "icons/PassiveHQ.png": {
+   "h": "864635",
+   "s": 7291
+  },
+  "icons/PassiveNQ.png": {
+   "h": "6e9da7",
+   "s": 2806
+  },
+  "icons/Piercing.png": {
+   "h": "7c3009",
+   "s": 609
+  },
+  "icons/Scent.png": {
+   "h": "3684bd",
+   "s": 6134
+  },
+  "icons/Sight.png": {
+   "h": "50ddd3",
+   "s": 6626
+  },
+  "icons/Slashing.png": {
+   "h": "735c78",
+   "s": 512
+  },
+  "icons/Sound.png": {
+   "h": "dc6755",
+   "s": 5548
+  },
+  "icons/TrueSight.png": {
+   "h": "2be372",
+   "s": 5425
+  },
+  "icons/Water.png": {
+   "h": "48e958",
+   "s": 1237
+  },
+  "icons/Wind.png": {
+   "h": "8e3b42",
+   "s": 1367
+  },
+  "import_custom.lua": {
+   "h": "02074a",
+   "s": 29913
+  },
+  "import_lsb.lua": {
+   "h": "1b0f09",
+   "s": 30333
+  },
+  "import_wings.lua": {
+   "h": "f5ceeb",
+   "s": 29219
+  },
+  "mobdb.lua": {
+   "h": "f7da5f",
+   "s": 4325
+  },
+  "original icons/AggroHQ.png": {
+   "h": "a3c2d7",
+   "s": 1883
+  },
+  "original icons/AggroNQ.png": {
+   "h": "27555f",
+   "s": 1481
+  },
+  "original icons/Blood.png": {
+   "h": "e0c6a8",
+   "s": 1233
+  },
+  "original icons/Dark.png": {
+   "h": "d1fb45",
+   "s": 744
+  },
+  "original icons/Earth.png": {
+   "h": "7a0f1c",
+   "s": 691
+  },
+  "original icons/Fire.png": {
+   "h": "9daa0b",
+   "s": 859
+  },
+  "original icons/H2H.png": {
+   "h": "4d0ebd",
+   "s": 913
+  },
+  "original icons/Ice.png": {
+   "h": "14b8b8",
+   "s": 748
+  },
+  "original icons/ImmuneBind.png": {
+   "h": "9237a1",
+   "s": 1361
+  },
+  "original icons/ImmuneBlind.png": {
+   "h": "f3d6d7",
+   "s": 563
+  },
+  "original icons/ImmuneDarkSleep.png": {
+   "h": "1846d6",
+   "s": 1148
+  },
+  "original icons/ImmuneElegy.png": {
+   "h": "ae2041",
+   "s": 1439
+  },
+  "original icons/ImmuneGravity.png": {
+   "h": "8af144",
+   "s": 1452
+  },
+  "original icons/ImmuneLightSleep.png": {
+   "h": "ffb747",
+   "s": 1502
+  },
+  "original icons/ImmuneParalyze.png": {
+   "h": "455268",
+   "s": 1070
+  },
+  "original icons/ImmunePoison.png": {
+   "h": "45ab95",
+   "s": 1196
+  },
+  "original icons/ImmuneRequiem.png": {
+   "h": "ae2041",
+   "s": 1439
+  },
+  "original icons/ImmuneSilence.png": {
+   "h": "960b3d",
+   "s": 1142
+  },
+  "original icons/ImmuneSleep.png": {
+   "h": "1846d6",
+   "s": 1148
+  },
+  "original icons/ImmuneSlow.png": {
+   "h": "55bc8a",
+   "s": 1349
+  },
+  "original icons/ImmuneStun.png": {
+   "h": "9237a1",
+   "s": 1361
+  },
+  "original icons/Impact.png": {
+   "h": "44f928",
+   "s": 670
+  },
+  "original icons/JA.png": {
+   "h": "1db849",
+   "s": 1169
+  },
+  "original icons/Light.png": {
+   "h": "d253a8",
+   "s": 847
+  },
+  "original icons/Lightning.png": {
+   "h": "8b4804",
+   "s": 743
+  },
+  "original icons/Link.png": {
+   "h": "0ec672",
+   "s": 2562
+  },
+  "original icons/Magic.png": {
+   "h": "960b3d",
+   "s": 1142
+  },
+  "original icons/PassiveHQ.png": {
+   "h": "f6c58b",
+   "s": 1799
+  },
+  "original icons/PassiveNQ.png": {
+   "h": "bd1c29",
+   "s": 1025
+  },
+  "original icons/Piercing.png": {
+   "h": "d65db0",
+   "s": 886
+  },
+  "original icons/Scent.png": {
+   "h": "e115aa",
+   "s": 1008
+  },
+  "original icons/Sight.png": {
+   "h": "a219d1",
+   "s": 986
+  },
+  "original icons/Slashing.png": {
+   "h": "7ac254",
+   "s": 980
+  },
+  "original icons/Sound.png": {
+   "h": "f751b5",
+   "s": 1167
+  },
+  "original icons/TrueSight.png": {
+   "h": "5f704c",
+   "s": 1551
+  },
+  "original icons/Water.png": {
+   "h": "e17028",
+   "s": 679
+  },
+  "original icons/Wind.png": {
+   "h": "9b0244",
+   "s": 843
+  },
+  "settings.lua": {
+   "h": "205e04",
+   "s": 2995
+  },
+  "settingsmanager.lua": {
+   "h": "8b65a2",
+   "s": 8396
+  },
+  "textures.lua": {
+   "h": "a9b7bc",
+   "s": 927
+  },
+  "tokens.lua": {
+   "h": "5b2fb2",
+   "s": 21245
+  }
+ }
+}

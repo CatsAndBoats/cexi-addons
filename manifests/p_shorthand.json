@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "p_shorthand",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/plugins/",
+ "files": {
+  "Shorthand.dll": {
+   "h": "0b97dd",
+   "s": 116224
+  }
+ }
+}

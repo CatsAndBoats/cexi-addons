@@ -1,16 +1,21 @@
+<p align="center">
+  <img src="logo.png" alt="CatsEyeXI addons">
+</p>
+
 # CatsEyeXI addons
 
 The client addons made for the CatsEyeXI server, for Ashita and for VanaCore, each in its own folder laid out the way
 the clients keep them, so a folder copies straight into place.
 
-| Addon | For | Folder | What it is |
-|---|---|---|---|
-| Party Finder 2.14 | Ashita | [`addons/ashita/partyfinder`](addons/ashita/partyfinder) | LFG/LFM listings, Duty Roulette, Mission Help and Venture parties |
-| Party Finder 2.2 | VanaCore | [`addons/vanacore/partyfinder-vanacore`](addons/vanacore/partyfinder-vanacore) | The same finder rewritten for VanaCore's native API: glass cards, slots, themes, sound packs |
-| Auction House 1.0 | VanaCore | [`addons/vanacore/auctionhouse-vanacore`](addons/vanacore/auctionhouse-vanacore) | The auction house as its own window: stock, sale history and graphs, watch list, selling, sold notices |
-| Clawmark 1.0 | VanaCore | [`addons/vanacore/clawmark-vanacore`](addons/vanacore/clawmark-vanacore) | Raid-style marks over targets, shared with your party and alliance; folds into an assist bar |
-| VanaMaps 1.1 | VanaCore | [`addons/vanacore/vanamaps`](addons/vanacore/vanamaps) | Every zone's map as a window: pan and zoom, you and your party on it, signposts into neighbouring zones, pins with notes shared in chat, a bare map that fades as you walk; on CatsEyeXI, every zone's monsters with their spawn points and drops, who drops an item, and a card for the monster you target |
-| VanaRadio 1.1 | VanaCore | [`addons/vanacore/vanaradio`](addons/vanacore/vanaradio) | The game's music as you like it: any song, swaps for towns, fields, dungeons, battle and the rest, and music for the zones that have none |
+| Addon | For | Folder | Download | What it is |
+|---|---|---|---|---|
+| Party Finder 2.14 | Ashita | [`addons/ashita/partyfinder`](addons/ashita/partyfinder) | | LFG/LFM listings, Duty Roulette, Mission Help and Venture parties |
+| Party Finder 2.2 | VanaCore | [`addons/vanacore/partyfinder-vanacore`](addons/vanacore/partyfinder-vanacore) | [partyfinder-vanacore.vcaddon](https://github.com/CatsAndBoats/cexi-addons/releases/download/partyfinder-vanacore-latest/partyfinder-vanacore.vcaddon) | The same finder rewritten for VanaCore's native API: glass cards, slots, themes, sound packs |
+| Auction House 1.0 | VanaCore | [`addons/vanacore/auctionhouse-vanacore`](addons/vanacore/auctionhouse-vanacore) | [auctionhouse-vanacore.vcaddon](https://github.com/CatsAndBoats/cexi-addons/releases/download/auctionhouse-vanacore-latest/auctionhouse-vanacore.vcaddon) | The auction house as its own window: stock, sale history and graphs, watch list, selling, sold notices |
+| Clawmark 1.0 | VanaCore | [`addons/vanacore/clawmark-vanacore`](addons/vanacore/clawmark-vanacore) | [clawmark-vanacore.vcaddon](https://github.com/CatsAndBoats/cexi-addons/releases/download/clawmark-vanacore-latest/clawmark-vanacore.vcaddon) | Raid-style marks over targets, shared with your party and alliance; folds into an assist bar |
+| VanaMaps 1.1 | VanaCore | [`addons/vanacore/vanamaps`](addons/vanacore/vanamaps) | [vanamaps.vcaddon](https://github.com/CatsAndBoats/cexi-addons/releases/download/vanamaps-latest/vanamaps.vcaddon) | Every zone's map as a window: pan and zoom, you and your party on it, signposts into neighbouring zones, pins with notes shared in chat, a bare map that fades as you walk; on CatsEyeXI, every zone's monsters with their spawn points and drops, who drops an item, and a card for the monster you target |
+| VanaRadio 1.2 | VanaCore | [`addons/vanacore/vanaradio`](addons/vanacore/vanaradio) | [vanaradio.vcaddon](https://github.com/CatsAndBoats/cexi-addons/releases/download/vanaradio-latest/vanaradio.vcaddon) | The game's music as you like it: any song, swaps for towns, fields, dungeons, battle and the rest, and music for the zones that have none |
+| VanaCam 1.0 | VanaCore | [`addons/vanacore/vanacam`](addons/vanacore/vanacam) | [vanacam.vcaddon](https://github.com/CatsAndBoats/cexi-addons/releases/download/vanacam-latest/vanacam.vcaddon) | The free camera as a photo studio (`/photo`, `/freecam`): lens, orbit, framing guides, weather and time, looks and depth of field, poses, camera paths, a clean-shot shutter |
 
 Each folder has its own README with what it does, its commands and how it talks to the server.
 
@@ -21,8 +26,29 @@ Each folder has its own README with what it does, its commands and how it talks 
   example `/addon load auctionhouse-vanacore`. Add the same line to `Vanacore\scripts\boot.txt` to load it at start.
 
 Party Finder needs the server's Party Finder module (`party_finder` in the CatsEyeXI modules repo) and Clawmark
-its `target_marks` module; the Auction House, VanaMaps and VanaRadio run on any LandSandBoat server and need nothing server-side (VanaMaps' Monsters tab and card are CatsEyeXI's only: they read catseyexi.com, which lists the venture and manaburn camps once the modules' `dynamic_mob_spawns` is in).
+its `target_marks` module; the Auction House, VanaMaps, VanaRadio and VanaCam run on any LandSandBoat server and need nothing server-side (VanaMaps' Monsters tab and card are CatsEyeXI's only: they read catseyexi.com, which lists the venture and manaburn camps once the modules' `dynamic_mob_spawns` is in).
 VanaMaps shows the XICombinedMaps pack's HD maps when the launcher's Combined Maps is installed, else the game's own.
+
+## Addon packages (.vcaddon)
+
+Each VanaCore addon is also released on its own as a `.vcaddon`, one file a player double-clicks (Windows), installs
+with /vana > Addons > **Install from file**, or opens from a web page as `vanacore://install/<the file's address>`.
+
+- **Releasing (by hand only):** bump `addon.version` in the addon's Lua, push, then **Actions → Release
+  .vcaddon → Run workflow**. It releases every addon whose version is new as `<folder>-v<version>` (for example
+  `vanamaps-v1.0.2`), with its `.vcaddon` and the `vanacore://` link in the notes; an addon whose version is released
+  already is passed over. *addons* narrows it, *force* replaces the package on a version that's out, *dry run* only
+  says what it would do. A push never releases anything by itself.
+- **Fixed download links:** each addon also has a release `<folder>-latest` whose one file, `<folder>.vcaddon`, is
+  replaced by every new version, so its address never changes: the Download column above links those. A web page
+  can link the same address as `vanacore://install/https://github.com/CatsAndBoats/cexi-addons/releases/download/<folder>-latest/<folder>.vcaddon`
+  (GitHub doesn't make `vanacore://` clickable in a README).
+- **Nothing else is kept:** packages are built in the runner's temp folder and deleted once uploaded, no workflow
+  artifact is uploaded, and the run's last step deletes every workflow artifact in the repo, from any workflow (a
+  dry run only lists them). The releases are the only output.
+- **Locally:** `python3 tools/vcaddon/pack.py addons/vanacore/<folder> -o <dir>` makes one; `--check <file>` says
+  whether VanaCore would install it. `pack.py`, `test_pack.py` and the format's README are copies of the launcher's
+  `conflux/tools/vcaddon/` (CatsAndBoats/launcher): change them there and copy them here.
 
 ## Publishing to the launcher
 
@@ -49,21 +75,43 @@ CatsAndBoats/launcher; how it works is in [`.github/scripts/addon_updater/README
 
 ## The launcher's addon list
 
-[`launcher-addons.json`](launcher-addons.json) lists every addon and plugin the launcher can install: its launcher
-row (`launcher`), where its files come from (`source`: this repository or the author's own, followed by release,
-branch or a pinned commit), its folder name (`install`), which client it's for (`targets`: `ashita` or `vanacore`),
-and its `flags` (plugin, auto-enabled on Windows / Steam Deck, locked, hidden on VanaCore). The Ashita addons and
-plugins kept here are in `legacy/ashita/` (Ashita 4.16; 4.30 isn't supported).
+[`addons.json`](addons.json) lists every addon and plugin the launcher can install, and is where the launcher gets
+them from: its launcher row (`launcher`), where its files come from (`source`: this repository or the author's own,
+followed by release, branch or a pinned commit), its folder name (`install`), which client it's for (`targets`:
+`ashita` or `vanacore`), its `flags` (plugin, auto-enabled on Windows / Steam Deck, locked, hidden on VanaCore),
+`exclude` and `allow` (files left out, and files the updater's rules would refuse that are shipped anyway),
+`updated`, and `inc`: true (the default) for an addon the launcher offers, installs and updates; false for one it only
+knows about, so a player who adds it by hand sees its name, author and description, but it is never installed or updated.
+`retired` (top level) names Ashita addon folders that R2's build still carries but are gone from the launcher (`HXUI`, `cam`, which `xicamera` replaced): the launcher no longer downloads them. The Ashita addons and plugins kept here are in `legacy/ashita/` (Ashita 4.16; 4.30 isn't supported).
+
+[`manifests/<id>.json`](manifests) lists the files of each addon with a hash and size each (the launcher's file hash,
+the first 6 hex digits of the SHA-1) and the URL folder they are fetched from, so the launcher compares them with
+the player's copy and downloads only what differs. An author's addon is fetched at its pinned commit; this
+repository's own from `main`.
+
+**Changing an addon here, or a pin in `addons.json`, needs its manifest and `updated` moved too.** `git add` the
+change, then:
+
+```
+python tools/addons_catalog.py build
+```
+
+and commit what it writes (`addons.json`, `manifests/`). An author's addon is fetched at its pinned commit and takes
+that commit's date as `updated`; one of ours takes the time its files changed. The *Check the addon catalogue*
+workflow fails a pull request that leaves a manifest behind, or changes an addon's files without a later `updated`
+(`python tools/addons_catalog.py check --base origin/main` runs the same check). `source.sha` of an author's addon
+is always a full 40-character commit: moving it is how an update reaches players.
+
+The `updater` block on a few entries is only for the Addon Updater, which still publishes those to R2 for launchers
+that haven't moved to GitHub: its `pin` is the commit R2 follows, apart from `source.sha`.
 
 ## Vetting an addon
 
 Addons are checked against the [addon policy](https://catseyexi.com/addon-policy):
 
-- **Actions → Vet an addon → Run workflow** with the addon's repository and its folder: it clones it, runs ClamAV
-  and the static scan, and has Claude propose a tier with the `addon-policy` skill. The job summary has the verdict;
-  `needs_staff` means a person has to look. Needs the `ANTHROPIC_API_KEY` secret for the Claude step.
-- **Locally:** `python tools/addon_vet/scan.py <addon folder>` prints the scan; in Claude Code opened on this
-  repository, ask it to vet an addon and it uses [`.claude/skills/addon-policy`](.claude/skills/addon-policy).
+- `python tools/addon_vet/scan.py <addon folder>` prints the static scan.
+- In Claude Code opened on this repository, ask it to vet an addon: it proposes a tier with the
+  [`addon-policy`](.claude/skills/addon-policy) skill. `needs_staff` means a person has to look.
 - `python tools/addon_vet/sync_policy.py` refreshes `tools/addon_vet/known_addons.json` from the policy page.
 
 ## Layout rules

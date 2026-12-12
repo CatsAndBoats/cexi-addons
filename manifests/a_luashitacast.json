@@ -1,0 +1,61 @@
+{
+ "schema": 1,
+ "id": "a_luashitacast",
+ "sha": "8406d9b48a1d54aaf1306de5304c26204f5987d4",
+ "ref": null,
+ "base": "https://raw.githubusercontent.com/ThornyFFXI/LuAshitacast/8406d9b48a1d54aaf1306de5304c26204f5987d4/addons/luashitacast/",
+ "files": {
+  "commandhandlers.lua": {
+   "h": "93f77e",
+   "s": 9489
+  },
+  "config.lua": {
+   "h": "dac411",
+   "s": 16214
+  },
+  "constants.lua": {
+   "h": "0f6dd5",
+   "s": 67440
+  },
+  "data.lua": {
+   "h": "bf5fda",
+   "s": 25602
+  },
+  "encoding.lua": {
+   "h": "5e0ff4",
+   "s": 1070
+  },
+  "equip.lua": {
+   "h": "b93a6c",
+   "s": 24711
+  },
+  "filetools.lua": {
+   "h": "39b610",
+   "s": 12643
+  },
+  "func.lua": {
+   "h": "7d499a",
+   "s": 20037
+  },
+  "integration.lua": {
+   "h": "cb2005",
+   "s": 7414
+  },
+  "luashitacast.lua": {
+   "h": "ee2fd0",
+   "s": 1560
+  },
+  "packethandlers.lua": {
+   "h": "0acf40",
+   "s": 16436
+  },
+  "setdisplay.lua": {
+   "h": "074755",
+   "s": 6262
+  },
+  "state.lua": {
+   "h": "14328a",
+   "s": 9526
+  }
+ }
+}

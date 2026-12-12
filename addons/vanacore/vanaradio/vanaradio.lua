@@ -30,7 +30,7 @@ Settings: settings\addons\vanaradio\<Character>\settings.json.
 
 addon.name    = 'vanaradio'
 addon.author  = 'vekien'
-addon.version = '1.1.0'
+addon.version = '1.2.1'
 addon.desc    = 'VanaRadio: play any of the game\'s songs, swap its music, and give music to silent zones.'
 
 local imgui = vana.imgui
@@ -66,7 +66,7 @@ local DEFAULTS = {
 }
 local config = vana.settings.register({ scope = 'character', defaults = DEFAULTS, changed = function () if VANARADIO then VANARADIO.changed() end end })
 -- the server's songs as they were when the addon was last unloaded, for a reload in the middle of a zone
--- VanaRadio updating itself (updater.lua): on, from (a test copy of vanaradio.json), skip, pending, checked. The same for every
+-- VanaRadio updating itself (updater.lua): on, from (a test copy of addons.json), skip, pending, checked. The same for every
 -- character: it's read as the addon loads, which can be before one is in
 local updates = vana.settings.register({ name = 'update',
     defaults = { on = true, from = '', skip = '', skip_core = '', pending = '', pending_version = '', checked = 0 } })
@@ -276,6 +276,12 @@ end
 function C.choice_name(choice)
     if choice == nil then return nil end
     if choice == E.MIX then return 'Surprise me' end
+    local pl = E.pl_of(choice)
+    if pl ~= nil then
+        local p = E.pl(pl)
+        return p and p.name or 'A playlist'
+    end
+    if type(choice) ~= 'number' then return tostring(choice) end
     return choice >= 1024 and C.full_title(choice) or C.title(choice)
 end
 

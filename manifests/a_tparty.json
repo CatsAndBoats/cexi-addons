@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_tparty",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/tparty/",
+ "files": {
+  "tparty.lua": {
+   "h": "59bf1c",
+   "s": 8819
+  }
+ }
+}

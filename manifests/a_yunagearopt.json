@@ -1,0 +1,265 @@
+{
+ "schema": 1,
+ "id": "a_yunagearopt",
+ "sha": "e78ef508057a50c8e88ca4fd20d9c3fa000cba30",
+ "ref": "1.1.78",
+ "base": "https://raw.githubusercontent.com/YunasXI/yunagearopt/e78ef508057a50c8e88ca4fd20d9c3fa000cba30/",
+ "files": {
+  "LICENSE": {
+   "h": "31a3d4",
+   "s": 35149
+  },
+  "NOTICE": {
+   "h": "d3cc08",
+   "s": 1105
+  },
+  "augments.lua": {
+   "h": "b38d2f",
+   "s": 10990
+  },
+  "bis.lua": {
+   "h": "eface7",
+   "s": 99621
+  },
+  "core.lua": {
+   "h": "de9aae",
+   "s": 401486
+  },
+  "data.lua": {
+   "h": "b5c053",
+   "s": 148349
+  },
+  "fonts/README.txt": {
+   "h": "1046a2",
+   "s": 233
+  },
+  "fonts/texgyreadventor-regular.otf": {
+   "h": "336a86",
+   "s": 170364
+  },
+  "gearswap/README.txt": {
+   "h": "3bbce2",
+   "s": 137
+  },
+  "images/catseye.png": {
+   "h": "8586dc",
+   "s": 60768
+  },
+  "images/icons/abilities_16.png": {
+   "h": "e6a66e",
+   "s": 297
+  },
+  "images/icons/abilities_20.png": {
+   "h": "f5b71a",
+   "s": 341
+  },
+  "images/icons/abilities_24.png": {
+   "h": "c2078e",
+   "s": 434
+  },
+  "images/icons/abilities_32.png": {
+   "h": "4db059",
+   "s": 565
+  },
+  "images/icons/abilities_40.png": {
+   "h": "f54fa7",
+   "s": 674
+  },
+  "images/icons/abilities_48.png": {
+   "h": "9d727c",
+   "s": 793
+  },
+  "images/icons/defense_16.png": {
+   "h": "794654",
+   "s": 355
+  },
+  "images/icons/defense_20.png": {
+   "h": "c3374f",
+   "s": 422
+  },
+  "images/icons/defense_24.png": {
+   "h": "786097",
+   "s": 473
+  },
+  "images/icons/defense_32.png": {
+   "h": "98854f",
+   "s": 659
+  },
+  "images/icons/defense_40.png": {
+   "h": "fdd443",
+   "s": 825
+  },
+  "images/icons/defense_48.png": {
+   "h": "08b546",
+   "s": 964
+  },
+  "images/icons/magic_16.png": {
+   "h": "be7869",
+   "s": 370
+  },
+  "images/icons/magic_20.png": {
+   "h": "8baf9b",
+   "s": 477
+  },
+  "images/icons/magic_24.png": {
+   "h": "9d2c69",
+   "s": 519
+  },
+  "images/icons/magic_32.png": {
+   "h": "35a14a",
+   "s": 648
+  },
+  "images/icons/magic_40.png": {
+   "h": "e76816",
+   "s": 832
+  },
+  "images/icons/magic_48.png": {
+   "h": "8acf47",
+   "s": 971
+  },
+  "images/icons/melee_16.png": {
+   "h": "5ed5b3",
+   "s": 291
+  },
+  "images/icons/melee_20.png": {
+   "h": "b232ee",
+   "s": 309
+  },
+  "images/icons/melee_24.png": {
+   "h": "719b85",
+   "s": 345
+  },
+  "images/icons/melee_32.png": {
+   "h": "b56728",
+   "s": 475
+  },
+  "images/icons/melee_40.png": {
+   "h": "82f627",
+   "s": 478
+  },
+  "images/icons/melee_48.png": {
+   "h": "7df030",
+   "s": 635
+  },
+  "images/icons/precast_16.png": {
+   "h": "bcec3e",
+   "s": 258
+  },
+  "images/icons/precast_20.png": {
+   "h": "7642ec",
+   "s": 264
+  },
+  "images/icons/precast_24.png": {
+   "h": "a61a23",
+   "s": 343
+  },
+  "images/icons/precast_32.png": {
+   "h": "094ee0",
+   "s": 445
+  },
+  "images/icons/precast_40.png": {
+   "h": "09519b",
+   "s": 547
+  },
+  "images/icons/precast_48.png": {
+   "h": "cb11e1",
+   "s": 623
+  },
+  "images/icons/refresh_16.png": {
+   "h": "f4c186",
+   "s": 371
+  },
+  "images/icons/refresh_20.png": {
+   "h": "dbb165",
+   "s": 472
+  },
+  "images/icons/refresh_24.png": {
+   "h": "b90407",
+   "s": 541
+  },
+  "images/icons/refresh_32.png": {
+   "h": "17c393",
+   "s": 833
+  },
+  "images/icons/settings_16.png": {
+   "h": "fd6420",
+   "s": 367
+  },
+  "images/icons/settings_20.png": {
+   "h": "36a1e1",
+   "s": 431
+  },
+  "images/icons/settings_24.png": {
+   "h": "c4b553",
+   "s": 577
+  },
+  "images/icons/settings_32.png": {
+   "h": "733fad",
+   "s": 737
+  },
+  "images/icons/settings_40.png": {
+   "h": "90194e",
+   "s": 1038
+  },
+  "images/icons/settings_48.png": {
+   "h": "fe62c0",
+   "s": 1412
+  },
+  "images/icons/ws_16.png": {
+   "h": "a132b2",
+   "s": 348
+  },
+  "images/icons/ws_20.png": {
+   "h": "673947",
+   "s": 436
+  },
+  "images/icons/ws_24.png": {
+   "h": "278fc7",
+   "s": 522
+  },
+  "images/icons/ws_32.png": {
+   "h": "b97d6f",
+   "s": 715
+  },
+  "images/icons/ws_40.png": {
+   "h": "c8d4c1",
+   "s": 849
+  },
+  "images/icons/ws_48.png": {
+   "h": "2d820e",
+   "s": 1058
+  },
+  "images/logo.png": {
+   "h": "05914e",
+   "s": 70953
+  },
+  "images/vanacore.png": {
+   "h": "005aa0",
+   "s": 17506
+  },
+  "images/ygo.png": {
+   "h": "a0ae8d",
+   "s": 84781
+  },
+  "lac/README.txt": {
+   "h": "3af609",
+   "s": 240
+  },
+  "legacyac/README.txt": {
+   "h": "e48cbf",
+   "s": 195
+  },
+  "server_stats.lua": {
+   "h": "efa72b",
+   "s": 87396
+  },
+  "stats.lua": {
+   "h": "c1b322",
+   "s": 17753
+  },
+  "yunagearopt.lua": {
+   "h": "8bd61a",
+   "s": 19286
+  }
+ }
+}

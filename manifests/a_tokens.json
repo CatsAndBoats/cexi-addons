@@ -1,0 +1,17 @@
+{
+ "schema": 1,
+ "id": "a_tokens",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/tokens/",
+ "files": {
+  "replacements.lua": {
+   "h": "98c79d",
+   "s": 4759
+  },
+  "tokens.lua": {
+   "h": "3f5946",
+   "s": 1495
+  }
+ }
+}

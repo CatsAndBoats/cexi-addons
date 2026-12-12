@@ -49,6 +49,7 @@ from collections import OrderedDict
 from pathlib import Path
 
 import approvals
+import catalog
 import config
 import r2 as r2_module
 import scanner
@@ -429,10 +430,12 @@ def load_addons_json():
         raise SystemExit(f"addons.json not found at {ADDONS_JSON}")
 
     raw = ADDONS_JSON.read_text(encoding="utf-8-sig")
-    entries = json.loads(raw, object_pairs_hook=OrderedDict)
+    doc = json.loads(raw, object_pairs_hook=OrderedDict)
 
-    if not isinstance(entries, list):
-        raise SystemExit("addons.json must be a JSON array")
+    if not isinstance(doc, list) and not catalog.is_catalog(doc):
+        raise SystemExit("addons.json must be the addon catalogue ({'addons': {...}}) or a JSON array")
+    # The entries with an "updater" block (the catalogue), or every entry (the old array).
+    entries = catalog.entries(doc)
 
     seen = set()
     for entry in entries:

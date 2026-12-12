@@ -42,6 +42,3 @@ secrets.*
 *.zip
 *.7z
 *.pdb
-
-# The "Vet an addon" workflow's working folder, when run locally
-_vet/

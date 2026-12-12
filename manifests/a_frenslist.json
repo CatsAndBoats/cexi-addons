@@ -1,0 +1,53 @@
+{
+ "schema": 1,
+ "id": "a_frenslist",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/frenslist/",
+ "files": {
+  "frenslist.lua": {
+   "h": "c95e99",
+   "s": 82636
+  },
+  "img/anon.png": {
+   "h": "7e038a",
+   "s": 830
+  },
+  "img/away.png": {
+   "h": "8c6252",
+   "s": 617
+  },
+  "img/delete_button.png": {
+   "h": "d2804a",
+   "s": 660
+  },
+  "img/info.png": {
+   "h": "c290a5",
+   "s": 2166
+  },
+  "img/jobs.png": {
+   "h": "7a8953",
+   "s": 12448
+  },
+  "img/party_flag.png": {
+   "h": "2c73d1",
+   "s": 284
+  },
+  "img/settings.png": {
+   "h": "f88ad5",
+   "s": 17387
+  },
+  "lib/blowfish_init.lua": {
+   "h": "e857ff",
+   "s": 13688
+  },
+  "lib/search_client.lua": {
+   "h": "409d40",
+   "s": 37992
+  },
+  "lib/xi_data.lua": {
+   "h": "890d57",
+   "s": 13562
+  }
+ }
+}

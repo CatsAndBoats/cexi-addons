@@ -1,0 +1,121 @@
+{
+ "schema": 1,
+ "id": "a_xivbar",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/xivbar/",
+ "files": {
+  "LICENSE": {
+   "h": "932d4e",
+   "s": 1062
+  },
+  "config.lua": {
+   "h": "614898",
+   "s": 8471
+  },
+  "defaults.lua": {
+   "h": "2df954",
+   "s": 3087
+  },
+  "libs/gdifonts/LICENSE": {
+   "h": "a5ca11",
+   "s": 1067
+  },
+  "libs/gdifonts/fontobject.lua": {
+   "h": "d53608",
+   "s": 5512
+  },
+  "libs/gdifonts/gdifonttexture.dll": {
+   "h": "056d48",
+   "s": 105984
+  },
+  "libs/gdifonts/include.lua": {
+   "h": "df4317",
+   "s": 5401
+  },
+  "libs/sprites.lua": {
+   "h": "c2d43b",
+   "s": 3952
+  },
+  "player.lua": {
+   "h": "6da15a",
+   "s": 1892
+  },
+  "theme.lua": {
+   "h": "c42958",
+   "s": 4648
+  },
+  "themes/ffxi/bar_bg.png": {
+   "h": "41ab28",
+   "s": 2064
+  },
+  "themes/ffxi/bar_compact.png": {
+   "h": "1ab1fc",
+   "s": 2003
+  },
+  "themes/ffxi/hp_fg.png": {
+   "h": "39eea1",
+   "s": 1260
+  },
+  "themes/ffxi/mp_fg.png": {
+   "h": "9eb2da",
+   "s": 1216
+  },
+  "themes/ffxi/tp_fg.png": {
+   "h": "c2fc65",
+   "s": 1367
+  },
+  "themes/ffxiv-legacy/bar_bg.png": {
+   "h": "633565",
+   "s": 2263
+  },
+  "themes/ffxiv-legacy/bar_compact.png": {
+   "h": "2eb239",
+   "s": 2253
+  },
+  "themes/ffxiv-legacy/hp_fg.png": {
+   "h": "e389aa",
+   "s": 1394
+  },
+  "themes/ffxiv-legacy/mp_fg.png": {
+   "h": "41cfab",
+   "s": 1431
+  },
+  "themes/ffxiv-legacy/tp_fg.png": {
+   "h": "e58c7e",
+   "s": 1487
+  },
+  "themes/ffxiv/bar_bg.png": {
+   "h": "04f811",
+   "s": 1381
+  },
+  "themes/ffxiv/bar_compact.png": {
+   "h": "2e29fd",
+   "s": 1231
+  },
+  "themes/ffxiv/hp_fg.png": {
+   "h": "b9c8fb",
+   "s": 1196
+  },
+  "themes/ffxiv/mp_fg.png": {
+   "h": "3f1c1a",
+   "s": 1052
+  },
+  "themes/ffxiv/tp_fg.png": {
+   "h": "29cfa7",
+   "s": 1179
+  },
+  "ui.lua": {
+   "h": "368d08",
+   "s": 6612
+  },
+  "variables.lua": {
+   "h": "ea3c6c",
+   "s": 1925
+  },
+  "xivbar.lua": {
+   "h": "d02a76",
+   "s": 11401
+  }
+ }
+}

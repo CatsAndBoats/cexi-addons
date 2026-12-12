@@ -1,0 +1,21 @@
+{
+ "schema": 1,
+ "id": "a_goldilox-ui",
+ "sha": "52bc8dd2ae1a3631cae5441ac5eca920047e3d60",
+ "ref": "1.2",
+ "base": "https://raw.githubusercontent.com/seekey13/goldilox-ui/52bc8dd2ae1a3631cae5441ac5eca920047e3d60/",
+ "files": {
+  "LICENSE": {
+   "h": "6aa020",
+   "s": 1065
+  },
+  "goldilox-ui.lua": {
+   "h": "0588ff",
+   "s": 17742
+  },
+  "ui.lua": {
+   "h": "28fb48",
+   "s": 24432
+  }
+ }
+}

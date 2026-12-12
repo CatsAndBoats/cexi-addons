@@ -1,0 +1,4101 @@
+{
+ "schema": 1,
+ "id": "a_fancychat",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/fancychat/",
+ "files": {
+  "chatcolors/default_colorset": {
+   "h": "f00113",
+   "s": 517
+  },
+  "combatfilters/example.txt": {
+   "h": "f77451",
+   "s": 1206
+  },
+  "emojis.lua": {
+   "h": "bc3c39",
+   "s": 33078
+  },
+  "fancychat.lua": {
+   "h": "cce392",
+   "s": 2145
+  },
+  "filters/combat/example.txt": {
+   "h": "fa54e0",
+   "s": 1190
+  },
+  "filters/other/example.txt": {
+   "h": "8f9e6d",
+   "s": 855
+  },
+  "gdifonts/consola.ttf": {
+   "h": "64ea05",
+   "s": 453088
+  },
+  "gdifonts/consolab.ttf": {
+   "h": "3339b9",
+   "s": 391756
+  },
+  "gdifonts/consolai.ttf": {
+   "h": "acafa1",
+   "s": 461496
+  },
+  "gdifonts/consolaz.ttf": {
+   "h": "c5f37a",
+   "s": 401732
+  },
+  "gdifonts/encoding.lua": {
+   "h": "28f7e2",
+   "s": 2182
+  },
+  "gdifonts/fontobject.lua": {
+   "h": "69c6ab",
+   "s": 9914
+  },
+  "gdifonts/gameicons.ttf": {
+   "h": "4ba513",
+   "s": 1496276
+  },
+  "gdifonts/gdifonttexture.dll": {
+   "h": "145f13",
+   "s": 314368
+  },
+  "gdifonts/include.lua": {
+   "h": "09f90b",
+   "s": 7853
+  },
+  "gdifonts/rectobject.lua": {
+   "h": "7979ce",
+   "s": 21682
+  },
+  "help.lua": {
+   "h": "19576f",
+   "s": 45370
+  },
+  "images/backgrounds/HXUI_1.png": {
+   "h": "5e8f40",
+   "s": 180143
+  },
+  "images/backgrounds/HXUI_2.png": {
+   "h": "131e3f",
+   "s": 6884
+  },
+  "images/backgrounds/XIUI_1.png": {
+   "h": "a04828",
+   "s": 6969
+  },
+  "images/backgrounds/XIUI_2.png": {
+   "h": "a808e2",
+   "s": 5631
+  },
+  "images/backgrounds/XIUI_3.png": {
+   "h": "3464a8",
+   "s": 155261
+  },
+  "images/backgrounds/_og_bar_bg.png": {
+   "h": "05e7a2",
+   "s": 229
+  },
+  "images/backgrounds/bg10.jpg": {
+   "h": "706a1d",
+   "s": 675956
+  },
+  "images/backgrounds/bg2.jpg": {
+   "h": "5c7528",
+   "s": 3874656
+  },
+  "images/backgrounds/bg3.jpg": {
+   "h": "68c2f5",
+   "s": 1656029
+  },
+  "images/backgrounds/bg4.jpg": {
+   "h": "5e897f",
+   "s": 3100065
+  },
+  "images/backgrounds/bg5.jpg": {
+   "h": "174c19",
+   "s": 421215
+  },
+  "images/backgrounds/bg6.jpg": {
+   "h": "01c706",
+   "s": 869538
+  },
+  "images/backgrounds/bg7.jpg": {
+   "h": "7f02ba",
+   "s": 243226
+  },
+  "images/backgrounds/bg8.jpg": {
+   "h": "8c3ec0",
+   "s": 192782
+  },
+  "images/backgrounds/bg9.jpg": {
+   "h": "cd6245",
+   "s": 1109736
+  },
+  "images/border.png": {
+   "h": "576fb5",
+   "s": 10281
+  },
+  "images/compact.png": {
+   "h": "4fa4a5",
+   "s": 1372
+  },
+  "images/dumpchat.png": {
+   "h": "b16a91",
+   "s": 796
+  },
+  "images/folder.png": {
+   "h": "981f19",
+   "s": 651
+  },
+  "images/guideme.png": {
+   "h": "efbcee",
+   "s": 872
+  },
+  "images/info.png": {
+   "h": "c290a5",
+   "s": 2166
+  },
+  "images/loading.png": {
+   "h": "f43b43",
+   "s": 852
+  },
+  "images/logo.png": {
+   "h": "a1ca89",
+   "s": 86548
+  },
+  "images/logs.png": {
+   "h": "3310dd",
+   "s": 2288
+  },
+  "images/manual.png": {
+   "h": "93364b",
+   "s": 3508
+  },
+  "images/notepad.png": {
+   "h": "bad76d",
+   "s": 5155
+  },
+  "images/refresh.png": {
+   "h": "f589f8",
+   "s": 1445
+  },
+  "images/settings.png": {
+   "h": "f88ad5",
+   "s": 17387
+  },
+  "imguiwrap.lua": {
+   "h": "207bb0",
+   "s": 3269
+  },
+  "lib/bigmode.lua": {
+   "h": "82a575",
+   "s": 13282
+  },
+  "lib/buffer.lua": {
+   "h": "4ae4d2",
+   "s": 19953
+  },
+  "lib/combat.lua": {
+   "h": "18d048",
+   "s": 21624
+  },
+  "lib/combat_packets.lua": {
+   "h": "77864e",
+   "s": 19007
+  },
+  "lib/commands.lua": {
+   "h": "bf5c83",
+   "s": 8648
+  },
+  "lib/defaults.lua": {
+   "h": "18eaf6",
+   "s": 27709
+  },
+  "lib/input.lua": {
+   "h": "518995",
+   "s": 13670
+  },
+  "lib/lifecycle.lua": {
+   "h": "9c7c13",
+   "s": 31463
+  },
+  "lib/parser.lua": {
+   "h": "afa43f",
+   "s": 71892
+  },
+  "lib/render.lua": {
+   "h": "48e975",
+   "s": 153914
+  },
+  "lib/state.lua": {
+   "h": "84d34a",
+   "s": 9354
+  },
+  "lib/ui_helpers.lua": {
+   "h": "fa9e9a",
+   "s": 13823
+  },
+  "lib/ui_panels.lua": {
+   "h": "418a5b",
+   "s": 10934
+  },
+  "lib/ui_settings.lua": {
+   "h": "787a24",
+   "s": 99633
+  },
+  "maps/Abyssea - Altepa/Maps/abyssea_altepa.jpg": {
+   "h": "f68f7c",
+   "s": 127693
+  },
+  "maps/Abyssea - Attohwa/Maps/abyssea_attohwa.jpg": {
+   "h": "0136d6",
+   "s": 129767
+  },
+  "maps/Abyssea - Konschtat/Maps/abyssea_konschtat.jpg": {
+   "h": "5fcc5e",
+   "s": 129566
+  },
+  "maps/Abyssea - La Theine/Maps/abyssea_la_theine.jpg": {
+   "h": "ef1dc4",
+   "s": 135565
+  },
+  "maps/Abyssea - Misareaux/Maps/abyssea_misareaux.jpg": {
+   "h": "46d9fb",
+   "s": 135323
+  },
+  "maps/Abyssea - Tahrongi/Maps/abyssea_tahrongi.jpg": {
+   "h": "ada622",
+   "s": 124897
+  },
+  "maps/Abyssea - Vunkerl/Maps/abyssea_vunkerl.jpg": {
+   "h": "245bbd",
+   "s": 134955
+  },
+  "maps/Aht Urhgan Whitegate/Fishing/AhtUrhganWhitegateFishing.jpg": {
+   "h": "dc4123",
+   "s": 50718
+  },
+  "maps/Aht Urhgan Whitegate/Maps/aht_urhgan_whitegate.jpg": {
+   "h": "422ce8",
+   "s": 172685
+  },
+  "maps/Al Zahbi/Fishing/AlZahbiFishing.jpg": {
+   "h": "2e6a0d",
+   "s": 47205
+  },
+  "maps/Al Zahbi/Maps/al_zahbi.jpg": {
+   "h": "bf7389",
+   "s": 159606
+  },
+  "maps/Al'Taieu/Maps/altaieu.jpg": {
+   "h": "dd323c",
+   "s": 161791
+  },
+  "maps/Altar Room/Maps/altar_room.jpg": {
+   "h": "124626",
+   "s": 129194
+  },
+  "maps/Alzadaal Undersea Ruins/Maps/alzadaal_undersea_ruins_1.jpg": {
+   "h": "70a868",
+   "s": 132530
+  },
+  "maps/Alzadaal Undersea Ruins/Maps/alzadaal_undersea_ruins_10.jpg": {
+   "h": "437d3d",
+   "s": 131429
+  },
+  "maps/Alzadaal Undersea Ruins/Maps/alzadaal_undersea_ruins_11.jpg": {
+   "h": "f1bc26",
+   "s": 131284
+  },
+  "maps/Alzadaal Undersea Ruins/Maps/alzadaal_undersea_ruins_12.jpg": {
+   "h": "5af2ca",
+   "s": 132068
+  },
+  "maps/Alzadaal Undersea Ruins/Maps/alzadaal_undersea_ruins_2.jpg": {
+   "h": "c97ec2",
+   "s": 132669
+  },
+  "maps/Alzadaal Undersea Ruins/Maps/alzadaal_undersea_ruins_3.jpg": {
+   "h": "053e2d",
+   "s": 132754
+  },
+  "maps/Alzadaal Undersea Ruins/Maps/alzadaal_undersea_ruins_4.jpg": {
+   "h": "edfb1f",
+   "s": 132429
+  },
+  "maps/Alzadaal Undersea Ruins/Maps/alzadaal_undersea_ruins_5.jpg": {
+   "h": "657e29",
+   "s": 138444
+  },
+  "maps/Alzadaal Undersea Ruins/Maps/alzadaal_undersea_ruins_6.jpg": {
+   "h": "421dd9",
+   "s": 131232
+  },
+  "maps/Alzadaal Undersea Ruins/Maps/alzadaal_undersea_ruins_7.jpg": {
+   "h": "b9e3b6",
+   "s": 131095
+  },
+  "maps/Alzadaal Undersea Ruins/Maps/alzadaal_undersea_ruins_8.jpg": {
+   "h": "b82d2b",
+   "s": 131161
+  },
+  "maps/Alzadaal Undersea Ruins/Maps/alzadaal_undersea_ruins_9.jpg": {
+   "h": "f83fac",
+   "s": 131407
+  },
+  "maps/Apollyon/Maps/apollyon_1.jpg": {
+   "h": "24775e",
+   "s": 133095
+  },
+  "maps/Apollyon/Maps/apollyon_2.jpg": {
+   "h": "d95928",
+   "s": 133157
+  },
+  "maps/Apollyon/Maps/apollyon_3.jpg": {
+   "h": "93fca1",
+   "s": 142856
+  },
+  "maps/Apollyon/Maps/apollyon_4.jpg": {
+   "h": "502568",
+   "s": 141998
+  },
+  "maps/Apollyon/Maps/apollyon_5.jpg": {
+   "h": "140fb1",
+   "s": 139654
+  },
+  "maps/Apollyon/Maps/apollyon_6.jpg": {
+   "h": "64d6ed",
+   "s": 140352
+  },
+  "maps/Apollyon/Maps/apollyon_7.jpg": {
+   "h": "1f806e",
+   "s": 133487
+  },
+  "maps/Apollyon/Maps/apollyon_8.jpg": {
+   "h": "fd1ab6",
+   "s": 133138
+  },
+  "maps/Arrapago Reef/Maps/arrapago_reef_1.jpg": {
+   "h": "db141f",
+   "s": 145759
+  },
+  "maps/Arrapago Reef/Maps/arrapago_reef_10.jpg": {
+   "h": "f47750",
+   "s": 129765
+  },
+  "maps/Arrapago Reef/Maps/arrapago_reef_11.jpg": {
+   "h": "740c2d",
+   "s": 129678
+  },
+  "maps/Arrapago Reef/Maps/arrapago_reef_2.jpg": {
+   "h": "0ccfaa",
+   "s": 150872
+  },
+  "maps/Arrapago Reef/Maps/arrapago_reef_3.jpg": {
+   "h": "6474d3",
+   "s": 147507
+  },
+  "maps/Arrapago Reef/Maps/arrapago_reef_4.jpg": {
+   "h": "8dddd3",
+   "s": 135985
+  },
+  "maps/Arrapago Reef/Maps/arrapago_reef_5.jpg": {
+   "h": "d37758",
+   "s": 134526
+  },
+  "maps/Arrapago Reef/Maps/arrapago_reef_6.jpg": {
+   "h": "4d3839",
+   "s": 130472
+  },
+  "maps/Arrapago Reef/Maps/arrapago_reef_7.jpg": {
+   "h": "485016",
+   "s": 130910
+  },
+  "maps/Arrapago Reef/Maps/arrapago_reef_8.jpg": {
+   "h": "30cde0",
+   "s": 130406
+  },
+  "maps/Arrapago Reef/Maps/arrapago_reef_9.jpg": {
+   "h": "0a1135",
+   "s": 131093
+  },
+  "maps/Arrapago Reef/Notorious_Monsters/ArrapagoReefNMs1.jpg": {
+   "h": "6b58c7",
+   "s": 78403
+  },
+  "maps/Arrapago Reef/Notorious_Monsters/ArrapagoReefNMs2.jpg": {
+   "h": "d84e34",
+   "s": 75251
+  },
+  "maps/Arrapago Reef/Notorious_Monsters/_nm_index.lua": {
+   "h": "9858dc",
+   "s": 371
+  },
+  "maps/Arrapago Reef/Weather/ArrapagoReefElementals.jpg": {
+   "h": "dd61b9",
+   "s": 74619
+  },
+  "maps/Arrapago Remnants/Maps/arrapago_remnants_1f.jpg": {
+   "h": "ba2243",
+   "s": 440962
+  },
+  "maps/Arrapago Remnants/Maps/arrapago_remnants_2f.jpg": {
+   "h": "17b23f",
+   "s": 449458
+  },
+  "maps/Arrapago Remnants/Maps/arrapago_remnants_3f.jpg": {
+   "h": "f609ab",
+   "s": 423591
+  },
+  "maps/Arrapago Remnants/Maps/arrapago_remnants_4f.jpg": {
+   "h": "839441",
+   "s": 419832
+  },
+  "maps/Arrapago Remnants/Maps/arrapago_remnants_5f.jpg": {
+   "h": "be148f",
+   "s": 422029
+  },
+  "maps/Arrapago Remnants/Maps/arrapago_remnants_6f.jpg": {
+   "h": "bfeb8d",
+   "s": 405267
+  },
+  "maps/Arrapago Remnants/Maps/arrapago_remnants_7f.jpg": {
+   "h": "0c27ee",
+   "s": 365060
+  },
+  "maps/Attohwa Chasm/Excavating/AttohwaChasmExcavating.jpg": {
+   "h": "fa1700",
+   "s": 71512
+  },
+  "maps/Attohwa Chasm/Maps/attohwa_chasm.jpg": {
+   "h": "001283",
+   "s": 145660
+  },
+  "maps/Attohwa Chasm/Notorious_Monsters/Attohwa_Chasm-NMs.jpg": {
+   "h": "e75561",
+   "s": 73825
+  },
+  "maps/Attohwa Chasm/Weather/AttohwaChasmElementals.jpg": {
+   "h": "15511b",
+   "s": 73017
+  },
+  "maps/Aydeewa Subterrane/Maps/aydeewa_subterrane_1.jpg": {
+   "h": "82e3ed",
+   "s": 136175
+  },
+  "maps/Aydeewa Subterrane/Maps/aydeewa_subterrane_2.jpg": {
+   "h": "427e0a",
+   "s": 141859
+  },
+  "maps/Aydeewa Subterrane/Maps/aydeewa_subterrane_3.jpg": {
+   "h": "b5832e",
+   "s": 139114
+  },
+  "maps/Aydeewa Subterrane/Maps/aydeewa_subterrane_4.jpg": {
+   "h": "497cc4",
+   "s": 132733
+  },
+  "maps/Aydeewa Subterrane/Maps/aydeewa_subterrane_5.jpg": {
+   "h": "f3dfa9",
+   "s": 131703
+  },
+  "maps/Aydeewa Subterrane/Maps/aydeewa_subterrane_6.jpg": {
+   "h": "019024",
+   "s": 131418
+  },
+  "maps/Aydeewa Subterrane/Maps/aydeewa_subterrane_7.jpg": {
+   "h": "8b7b74",
+   "s": 134977
+  },
+  "maps/Aydeewa Subterrane/Notorious_Monsters/AydeewaSubterraneNMs2.jpg": {
+   "h": "1606a3",
+   "s": 67988
+  },
+  "maps/Aydeewa Subterrane/Notorious_Monsters/_nm_index.lua": {
+   "h": "f7f54b",
+   "s": 421
+  },
+  "maps/Bastok Markets [S]/Fishing/BastokMarketsFishing.jpg": {
+   "h": "072cc8",
+   "s": 57022
+  },
+  "maps/Bastok Markets [S]/Maps/bastok_markets_s.jpg": {
+   "h": "9e79ea",
+   "s": 169720
+  },
+  "maps/Bastok Markets/Fishing/BastokMarketsFishing.jpg": {
+   "h": "072cc8",
+   "s": 57022
+  },
+  "maps/Bastok Markets/Maps/bastok_markets.jpg": {
+   "h": "97288b",
+   "s": 170534
+  },
+  "maps/Bastok Mines/Maps/bastok_mines.jpg": {
+   "h": "d6cc68",
+   "s": 162817
+  },
+  "maps/Batallia Downs [S]/Fishing/BatalliaDowns-S-Fishing.jpg": {
+   "h": "15ca33",
+   "s": 46124
+  },
+  "maps/Batallia Downs [S]/Maps/batallia_downs_s.jpg": {
+   "h": "12ce5e",
+   "s": 145632
+  },
+  "maps/Batallia Downs/Fishing/BatalliaDownsFishing.jpg": {
+   "h": "03a08d",
+   "s": 44733
+  },
+  "maps/Batallia Downs/Maps/batallia_downs.jpg": {
+   "h": "f7d6a8",
+   "s": 149056
+  },
+  "maps/Batallia Downs/Notorious_Monsters/Batallia-downs_NM.jpg": {
+   "h": "b3e91a",
+   "s": 75403
+  },
+  "maps/Batallia Downs/Notorious_Monsters/_nm_index.lua": {
+   "h": "921254",
+   "s": 330
+  },
+  "maps/Batallia Downs/Weather/BatalliaDownsElementals.jpg": {
+   "h": "8fb6ba",
+   "s": 72981
+  },
+  "maps/Beadeaux [S]/Maps/Beadeaux1.jpg": {
+   "h": "a25d5c",
+   "s": 68957
+  },
+  "maps/Beadeaux [S]/Maps/Beadeaux2.jpg": {
+   "h": "aa8ce6",
+   "s": 64339
+  },
+  "maps/Beadeaux [S]/Maps/beadeaux_s_1.jpg": {
+   "h": "f025a8",
+   "s": 42364
+  },
+  "maps/Beadeaux/Maps/beadeaux_1.jpg": {
+   "h": "199a83",
+   "s": 143708
+  },
+  "maps/Beadeaux/Maps/beadeaux_2.jpg": {
+   "h": "204f41",
+   "s": 136603
+  },
+  "maps/Beadeaux/Notorious_Monsters/Beadeaux-NM.jpg": {
+   "h": "7c4c6b",
+   "s": 73279
+  },
+  "maps/Beadeaux/Notorious_Monsters/_nm_index.lua": {
+   "h": "293d03",
+   "s": 355
+  },
+  "maps/Beadeaux/Treasure/BeadeauxChests.jpg": {
+   "h": "f90013",
+   "s": 69818
+  },
+  "maps/Beadeaux/Treasure/BeadeauxCoffers.jpg": {
+   "h": "5a972c",
+   "s": 64529
+  },
+  "maps/Beadeaux/Weather/BeadeauxElementals.jpg": {
+   "h": "4bf360",
+   "s": 69335
+  },
+  "maps/Beaucedine Glacier [S]/Fishing/BeaucedineGlacierFishing.jpg": {
+   "h": "b850e2",
+   "s": 53360
+  },
+  "maps/Beaucedine Glacier [S]/Maps/Beaucedine-glacier-s-2.jpg": {
+   "h": "9de31c",
+   "s": 42990
+  },
+  "maps/Beaucedine Glacier [S]/Weather/BeaucedineGlacierElementals.jpg": {
+   "h": "747a69",
+   "s": 72415
+  },
+  "maps/Beaucedine Glacier/Fishing/BeaucedineGlacierFishing.jpg": {
+   "h": "b850e2",
+   "s": 53360
+  },
+  "maps/Beaucedine Glacier/Maps/beaucedine_glacier.jpg": {
+   "h": "67b15f",
+   "s": 149613
+  },
+  "maps/Beaucedine Glacier/Notorious_Monsters/Beaucedine-glacier_nm.jpg": {
+   "h": "aefa11",
+   "s": 63733
+  },
+  "maps/Beaucedine Glacier/Notorious_Monsters/_nm_index.lua": {
+   "h": "6f0683",
+   "s": 267
+  },
+  "maps/Beaucedine Glacier/Weather/BeaucedineGlacierElementals.jpg": {
+   "h": "747a69",
+   "s": 72415
+  },
+  "maps/Behemoth's Dominion/Maps/behemoths_dominion.jpg": {
+   "h": "ec60e4",
+   "s": 135440
+  },
+  "maps/Bhaflau Remnants/Maps/Bhaflau_Remnants_1.jpg": {
+   "h": "bcb9f1",
+   "s": 76762
+  },
+  "maps/Bhaflau Remnants/Maps/Bhaflau_Remnants_2.jpg": {
+   "h": "a7d1e9",
+   "s": 67822
+  },
+  "maps/Bhaflau Remnants/Maps/Bhaflau_Remnants_3.jpg": {
+   "h": "3bba12",
+   "s": 65171
+  },
+  "maps/Bhaflau Remnants/Maps/Bhaflau_Remnants_4.jpg": {
+   "h": "4b9e01",
+   "s": 73204
+  },
+  "maps/Bhaflau Remnants/Maps/Bhaflau_Remnants_5.jpg": {
+   "h": "5bf1f3",
+   "s": 51176
+  },
+  "maps/Bhaflau Thickets/Fishing/BhaflauThicketsFishing.jpg": {
+   "h": "8a8ac7",
+   "s": 45136
+  },
+  "maps/Bhaflau Thickets/Harvesting/BhaflauThicketsHarvesting.jpg": {
+   "h": "1b1b2f",
+   "s": 78392
+  },
+  "maps/Bhaflau Thickets/Maps/bhaflau_thickets_1.jpg": {
+   "h": "884a32",
+   "s": 155875
+  },
+  "maps/Bhaflau Thickets/Maps/bhaflau_thickets_2.jpg": {
+   "h": "435fd7",
+   "s": 150241
+  },
+  "maps/Bhaflau Thickets/Notorious_Monsters/BhaflauThicketsNMs1.jpg": {
+   "h": "9fd5f5",
+   "s": 83360
+  },
+  "maps/Bhaflau Thickets/Notorious_Monsters/BhaflauThicketsNMs2.jpg": {
+   "h": "fa0dba",
+   "s": 76802
+  },
+  "maps/Bhaflau Thickets/Notorious_Monsters/_nm_index.lua": {
+   "h": "f0d116",
+   "s": 344
+  },
+  "maps/Bibiki Bay/Fishing/BibikiBayFishing.jpg": {
+   "h": "033e7e",
+   "s": 44310
+  },
+  "maps/Bibiki Bay/Maps/bibiki_bay_1.jpg": {
+   "h": "510172",
+   "s": 138499
+  },
+  "maps/Bibiki Bay/Maps/bibiki_bay_2.jpg": {
+   "h": "d00987",
+   "s": 137648
+  },
+  "maps/Bibiki Bay/Notorious_Monsters/Bibiki-bay-Purgonorgo-Isle_nm.jpg": {
+   "h": "d7e086",
+   "s": 65972
+  },
+  "maps/Bibiki Bay/Notorious_Monsters/Bibiki-bay_nm.jpg": {
+   "h": "edb1eb",
+   "s": 63852
+  },
+  "maps/Bibiki Bay/Notorious_Monsters/_nm_index.lua": {
+   "h": "6846d3",
+   "s": 315
+  },
+  "maps/Bostaunieux Oubliette/Maps/bostaunieux_oubliette_1.jpg": {
+   "h": "77d658",
+   "s": 133156
+  },
+  "maps/Bostaunieux Oubliette/Maps/bostaunieux_oubliette_2.jpg": {
+   "h": "c7d905",
+   "s": 136167
+  },
+  "maps/Bostaunieux Oubliette/Maps/bostaunieux_oubliette_3.jpg": {
+   "h": "f1b500",
+   "s": 131084
+  },
+  "maps/Bostaunieux Oubliette/Notorious_Monsters/Bostaunieux-oubliette_2_NM.jpg": {
+   "h": "b55fc1",
+   "s": 66507
+  },
+  "maps/Bostaunieux Oubliette/Notorious_Monsters/Bostaunieux-oubliette_3_NM.jpg": {
+   "h": "292ebf",
+   "s": 62643
+  },
+  "maps/Bostaunieux Oubliette/Notorious_Monsters/_nm_index.lua": {
+   "h": "4a2462",
+   "s": 389
+  },
+  "maps/Buburimu Peninsula/Fishing/BuburimuPeninsulaFishing.jpg": {
+   "h": "f7d183",
+   "s": 47207
+  },
+  "maps/Buburimu Peninsula/Logging/BuburimuPeninsulaLogging.jpg": {
+   "h": "fb471c",
+   "s": 70723
+  },
+  "maps/Buburimu Peninsula/Maps/buburimu_peninsula.jpg": {
+   "h": "66d39b",
+   "s": 147147
+  },
+  "maps/Buburimu Peninsula/Notorious_Monsters/Buburimu-peninsula_nm.jpg": {
+   "h": "680b86",
+   "s": 71578
+  },
+  "maps/Buburimu Peninsula/Notorious_Monsters/_nm_index.lua": {
+   "h": "7e424c",
+   "s": 281
+  },
+  "maps/Buburimu Peninsula/Weather/BuburimuPeninsulaElementals.jpg": {
+   "h": "3f69cd",
+   "s": 72028
+  },
+  "maps/Caedarva Mire/Logging/CaedarvaMireLogging1.jpg": {
+   "h": "d90ccc",
+   "s": 92066
+  },
+  "maps/Caedarva Mire/Logging/CaedarvaMireLogging2.jpg": {
+   "h": "45a285",
+   "s": 82803
+  },
+  "maps/Caedarva Mire/Maps/caedarva_mire_1.jpg": {
+   "h": "c329dc",
+   "s": 169340
+  },
+  "maps/Caedarva Mire/Maps/caedarva_mire_2.jpg": {
+   "h": "f69b13",
+   "s": 159152
+  },
+  "maps/Caedarva Mire/Maps/caedarva_mire_3.jpg": {
+   "h": "3ff4c8",
+   "s": 140052
+  },
+  "maps/Caedarva Mire/Maps/caedarva_mire_4.jpg": {
+   "h": "dfc80d",
+   "s": 138103
+  },
+  "maps/Cape Teriggan/Fishing/CapeTerigganFishing.jpg": {
+   "h": "ad7ee8",
+   "s": 43856
+  },
+  "maps/Cape Teriggan/Maps/CapeTeriggan.jpg": {
+   "h": "cec951",
+   "s": 67878
+  },
+  "maps/Cape Teriggan/Notorious_Monsters/Cape-teriggan_NM.jpg": {
+   "h": "6df534",
+   "s": 70351
+  },
+  "maps/Cape Teriggan/Notorious_Monsters/_nm_index.lua": {
+   "h": "bf493d",
+   "s": 271
+  },
+  "maps/Cape Teriggan/Weather/CapeTerigganElementals.jpg": {
+   "h": "054150",
+   "s": 69559
+  },
+  "maps/Castle Oztroja [S]/Maps/CastleOztroja1.jpg": {
+   "h": "e4bdc5",
+   "s": 62848
+  },
+  "maps/Castle Oztroja [S]/Maps/CastleOztroja2.jpg": {
+   "h": "69fd00",
+   "s": 62983
+  },
+  "maps/Castle Oztroja [S]/Maps/CastleOztroja3.jpg": {
+   "h": "73e1c2",
+   "s": 64032
+  },
+  "maps/Castle Oztroja [S]/Maps/CastleOztroja4.jpg": {
+   "h": "b82aa2",
+   "s": 59501
+  },
+  "maps/Castle Oztroja [S]/Maps/CastleOztroja5.jpg": {
+   "h": "ab46bc",
+   "s": 64634
+  },
+  "maps/Castle Oztroja [S]/Maps/CastleOztroja6.jpg": {
+   "h": "6cfbf0",
+   "s": 59690
+  },
+  "maps/Castle Oztroja [S]/Maps/CastleOztroja7.jpg": {
+   "h": "4984ad",
+   "s": 60654
+  },
+  "maps/Castle Oztroja [S]/Maps/castle_oztroja_s_1.jpg": {
+   "h": "15111e",
+   "s": 87541
+  },
+  "maps/Castle Oztroja [S]/Maps/castle_oztroja_s_2.jpg": {
+   "h": "adde5d",
+   "s": 89723
+  },
+  "maps/Castle Oztroja [S]/Maps/castle_oztroja_s_3.jpg": {
+   "h": "d3d065",
+   "s": 79944
+  },
+  "maps/Castle Oztroja [S]/Maps/castle_oztroja_s_4.jpg": {
+   "h": "7cc2e2",
+   "s": 122763
+  },
+  "maps/Castle Oztroja [S]/Maps/castle_oztroja_s_5.jpg": {
+   "h": "f5e901",
+   "s": 137604
+  },
+  "maps/Castle Oztroja [S]/Maps/castle_oztroja_s_6.jpg": {
+   "h": "a27ce2",
+   "s": 138624
+  },
+  "maps/Castle Oztroja/Maps/castle_oztroja_1.jpg": {
+   "h": "b2a434",
+   "s": 135154
+  },
+  "maps/Castle Oztroja/Maps/castle_oztroja_2.jpg": {
+   "h": "eb11b8",
+   "s": 136335
+  },
+  "maps/Castle Oztroja/Maps/castle_oztroja_3.jpg": {
+   "h": "b414a1",
+   "s": 130669
+  },
+  "maps/Castle Oztroja/Maps/castle_oztroja_4.jpg": {
+   "h": "06b87f",
+   "s": 138664
+  },
+  "maps/Castle Oztroja/Maps/castle_oztroja_5.jpg": {
+   "h": "0450d3",
+   "s": 131375
+  },
+  "maps/Castle Oztroja/Maps/castle_oztroja_6.jpg": {
+   "h": "2e9970",
+   "s": 132039
+  },
+  "maps/Castle Oztroja/Maps/castle_oztroja_7.jpg": {
+   "h": "507102",
+   "s": 134667
+  },
+  "maps/Castle Oztroja/Notorious_Monsters/CastleOztrojaNMs1.jpg": {
+   "h": "809264",
+   "s": 65445
+  },
+  "maps/Castle Oztroja/Notorious_Monsters/CastleOztrojaNMs3.jpg": {
+   "h": "df0625",
+   "s": 65997
+  },
+  "maps/Castle Oztroja/Notorious_Monsters/CastleOztrojaNMs5.jpg": {
+   "h": "dcffd5",
+   "s": 67310
+  },
+  "maps/Castle Oztroja/Notorious_Monsters/CastleOztrojaNMs6.jpg": {
+   "h": "60e3ee",
+   "s": 60692
+  },
+  "maps/Castle Oztroja/Notorious_Monsters/CastleOztrojaNMs7.jpg": {
+   "h": "c1f4e6",
+   "s": 61740
+  },
+  "maps/Castle Oztroja/Notorious_Monsters/_nm_index.lua": {
+   "h": "aea1af",
+   "s": 596
+  },
+  "maps/Castle Oztroja/Treasure/CastleOztrojaChests1.jpg": {
+   "h": "6e013d",
+   "s": 63213
+  },
+  "maps/Castle Oztroja/Treasure/CastleOztrojaChests2.jpg": {
+   "h": "a0ea55",
+   "s": 64325
+  },
+  "maps/Castle Oztroja/Treasure/CastleOztrojaChests3.jpg": {
+   "h": "b7974f",
+   "s": 59962
+  },
+  "maps/Castle Oztroja/Treasure/CastleOztrojaChests4.jpg": {
+   "h": "6c43a4",
+   "s": 60915
+  },
+  "maps/Castle Oztroja/Treasure/CastleOztrojaCoffers1.jpg": {
+   "h": "491689",
+   "s": 59494
+  },
+  "maps/Castle Oztroja/Treasure/CastleOztrojaCoffers2.jpg": {
+   "h": "aa9454",
+   "s": 59845
+  },
+  "maps/Castle Oztroja/Treasure/CastleOztrojaCoffers3.jpg": {
+   "h": "144b6d",
+   "s": 64737
+  },
+  "maps/Castle Oztroja/Weather/CastleOztrojaElementals1.jpg": {
+   "h": "152d11",
+   "s": 61685
+  },
+  "maps/Castle Oztroja/Weather/CastleOztrojaElementals2.jpg": {
+   "h": "13d5c1",
+   "s": 62534
+  },
+  "maps/Castle Zvahl Baileys [S]/Maps/CastleZvahlBaileys1.jpg": {
+   "h": "84a645",
+   "s": 52229
+  },
+  "maps/Castle Zvahl Baileys [S]/Maps/CastleZvahlBaileys2.jpg": {
+   "h": "414b2d",
+   "s": 61879
+  },
+  "maps/Castle Zvahl Baileys [S]/Maps/CastleZvahlBaileys3.jpg": {
+   "h": "697d3e",
+   "s": 60612
+  },
+  "maps/Castle Zvahl Baileys [S]/Maps/CastleZvahlBaileys4.jpg": {
+   "h": "a67afe",
+   "s": 59155
+  },
+  "maps/Castle Zvahl Baileys [S]/Maps/castle_zvahl_baileys_s_1.jpg": {
+   "h": "91e049",
+   "s": 92660
+  },
+  "maps/Castle Zvahl Baileys [S]/Maps/castle_zvahl_baileys_s_2.jpg": {
+   "h": "e98995",
+   "s": 92993
+  },
+  "maps/Castle Zvahl Baileys [S]/Maps/castle_zvahl_baileys_s_3.jpg": {
+   "h": "308092",
+   "s": 88968
+  },
+  "maps/Castle Zvahl Baileys [S]/Maps/castle_zvahl_baileys_s_4.jpg": {
+   "h": "cf8d60",
+   "s": 83544
+  },
+  "maps/Castle Zvahl Baileys/Maps/castle_zvahl_baileys_1.jpg": {
+   "h": "dfbefe",
+   "s": 132385
+  },
+  "maps/Castle Zvahl Baileys/Maps/castle_zvahl_baileys_2.jpg": {
+   "h": "50046b",
+   "s": 134408
+  },
+  "maps/Castle Zvahl Baileys/Maps/castle_zvahl_baileys_3.jpg": {
+   "h": "499569",
+   "s": 133982
+  },
+  "maps/Castle Zvahl Baileys/Maps/castle_zvahl_baileys_4.jpg": {
+   "h": "61585a",
+   "s": 130344
+  },
+  "maps/Castle Zvahl Baileys/Notorious_Monsters/Castle-zvahl-baileys_NM.jpg": {
+   "h": "40d82b",
+   "s": 65861
+  },
+  "maps/Castle Zvahl Baileys/Notorious_Monsters/Castle-zvahl-baileys_NM_2.jpg": {
+   "h": "5510ae",
+   "s": 52738
+  },
+  "maps/Castle Zvahl Baileys/Notorious_Monsters/_nm_index.lua": {
+   "h": "067682",
+   "s": 349
+  },
+  "maps/Castle Zvahl Baileys/Treasure/CastleZvahlBaileysChests1.jpg": {
+   "h": "ba27a2",
+   "s": 52536
+  },
+  "maps/Castle Zvahl Baileys/Treasure/CastleZvahlBaileysChests2.jpg": {
+   "h": "509e7c",
+   "s": 62212
+  },
+  "maps/Castle Zvahl Baileys/Treasure/CastleZvahlBaileysCoffers.jpg": {
+   "h": "b072bc",
+   "s": 61061
+  },
+  "maps/Castle Zvahl Baileys/Weather/CastleZvahlBaileysElementals.jpg": {
+   "h": "442a1f",
+   "s": 63639
+  },
+  "maps/Castle Zvahl Keep [S]/Maps/CastleZvahlKeep1.jpg": {
+   "h": "44b05e",
+   "s": 61752
+  },
+  "maps/Castle Zvahl Keep [S]/Maps/CastleZvahlKeep2.jpg": {
+   "h": "dc5d82",
+   "s": 59444
+  },
+  "maps/Castle Zvahl Keep [S]/Maps/CastleZvahlKeep3.jpg": {
+   "h": "b49e1d",
+   "s": 60787
+  },
+  "maps/Castle Zvahl Keep [S]/Maps/CastleZvahlKeep4.jpg": {
+   "h": "d24b97",
+   "s": 59674
+  },
+  "maps/Castle Zvahl Keep [S]/Maps/castle_zvahl_keep_s_1.jpg": {
+   "h": "02927c",
+   "s": 82638
+  },
+  "maps/Castle Zvahl Keep [S]/Maps/castle_zvahl_keep_s_2.jpg": {
+   "h": "cdbb29",
+   "s": 79202
+  },
+  "maps/Castle Zvahl Keep [S]/Maps/castle_zvahl_keep_s_3.jpg": {
+   "h": "354cad",
+   "s": 141028
+  },
+  "maps/Castle Zvahl Keep [S]/Maps/castle_zvahl_keep_s_4.jpg": {
+   "h": "173eb5",
+   "s": 79566
+  },
+  "maps/Castle Zvahl Keep/Maps/castle_zvahl_keep_1.jpg": {
+   "h": "c0626a",
+   "s": 132939
+  },
+  "maps/Castle Zvahl Keep/Maps/castle_zvahl_keep_2.jpg": {
+   "h": "6a643e",
+   "s": 131395
+  },
+  "maps/Castle Zvahl Keep/Maps/castle_zvahl_keep_3.jpg": {
+   "h": "d7d412",
+   "s": 131300
+  },
+  "maps/Castle Zvahl Keep/Maps/castle_zvahl_keep_4.jpg": {
+   "h": "1c505a",
+   "s": 131015
+  },
+  "maps/Castle Zvahl Keep/Notorious_Monsters/Castle-zvahl-keep_NM.jpg": {
+   "h": "529e11",
+   "s": 64424
+  },
+  "maps/Castle Zvahl Keep/Notorious_Monsters/_nm_index.lua": {
+   "h": "2d67f9",
+   "s": 290
+  },
+  "maps/Castle Zvahl Keep/Treasure/CastleZvahlKeepChests1.jpg": {
+   "h": "e4e51f",
+   "s": 61880
+  },
+  "maps/Castle Zvahl Keep/Treasure/CastleZvahlKeepChests2.jpg": {
+   "h": "773627",
+   "s": 59702
+  },
+  "maps/Castle Zvahl Keep/Treasure/CastleZvahlKeepChests3.jpg": {
+   "h": "9781f4",
+   "s": 60889
+  },
+  "maps/Ceizak Battlegrounds/Gathering/Ceizak_Battlegrounds_Gathering_Points.png": {
+   "h": "287229",
+   "s": 159633
+  },
+  "maps/Ceizak Battlegrounds/Maps/ceizak_battlegrounds.jpg": {
+   "h": "f41066",
+   "s": 162150
+  },
+  "maps/Chocobo Circuit/Maps/Chocobo_Circuit_2.JPG": {
+   "h": "d4f89c",
+   "s": 41376
+  },
+  "maps/Chocobo Circuit/Maps/Chocobo_Circuit_3.JPG": {
+   "h": "c92f00",
+   "s": 40629
+  },
+  "maps/Chocobo Circuit/Maps/Chocobo_Circuit_4.JPG": {
+   "h": "40bc10",
+   "s": 40666
+  },
+  "maps/Chocobo Circuit/Maps/Chocobo_Circuit_5.JPG": {
+   "h": "984f6a",
+   "s": 40646
+  },
+  "maps/Chocobo Circuit/Maps/Chocobo_Circuit_6.JPG": {
+   "h": "a2a691",
+   "s": 40913
+  },
+  "maps/Château d'Oraguille/Maps/chateau_doraguille.jpg": {
+   "h": "e47c56",
+   "s": 149150
+  },
+  "maps/Cirdas Caverns [U]/Maps/cirdas_caverns_1.jpg": {
+   "h": "b93c4e",
+   "s": 176171
+  },
+  "maps/Cirdas Caverns [U]/Maps/cirdas_caverns_2.jpg": {
+   "h": "0b2b3d",
+   "s": 135355
+  },
+  "maps/Cirdas Caverns/Maps/cirdas_caverns_1.jpg": {
+   "h": "b93c4e",
+   "s": 176171
+  },
+  "maps/Cirdas Caverns/Maps/cirdas_caverns_2.jpg": {
+   "h": "0b2b3d",
+   "s": 135355
+  },
+  "maps/Crawlers' Nest/Maps/crawlers_nest_1.jpg": {
+   "h": "0dbf41",
+   "s": 136230
+  },
+  "maps/Crawlers' Nest/Maps/crawlers_nest_2.jpg": {
+   "h": "b3c90a",
+   "s": 137361
+  },
+  "maps/Crawlers' Nest/Maps/crawlers_nest_3.jpg": {
+   "h": "02f1f0",
+   "s": 134042
+  },
+  "maps/Dangruf Wadi/Maps/dangruf_wadi.jpg": {
+   "h": "88a2c0",
+   "s": 149907
+  },
+  "maps/Dangruf Wadi/Notorious_Monsters/DangrufWadiNMs.jpg": {
+   "h": "8d119d",
+   "s": 74613
+  },
+  "maps/Dangruf Wadi/Notorious_Monsters/_nm_index.lua": {
+   "h": "5f7e13",
+   "s": 249
+  },
+  "maps/Dangruf Wadi/Treasure/DangrufWadiChests.jpg": {
+   "h": "a33f6e",
+   "s": 73391
+  },
+  "maps/Davoi/Fishing/DavoiFishing.jpg": {
+   "h": "72f73c",
+   "s": 53120
+  },
+  "maps/Davoi/Maps/davoi.jpg": {
+   "h": "3b04f1",
+   "s": 148292
+  },
+  "maps/Davoi/Notorious_Monsters/DavoiNMs.jpg": {
+   "h": "68c500",
+   "s": 83062
+  },
+  "maps/Davoi/Notorious_Monsters/_nm_index.lua": {
+   "h": "3c9805",
+   "s": 336
+  },
+  "maps/Davoi/Treasure/DavoiChests1.jpg": {
+   "h": "0a9b74",
+   "s": 76402
+  },
+  "maps/Davoi/Weather/DavoiElementals.jpg": {
+   "h": "58037b",
+   "s": 78067
+  },
+  "maps/Den of Rancor/Fishing/DenofRancorFishing1.jpg": {
+   "h": "2b10fa",
+   "s": 39627
+  },
+  "maps/Den of Rancor/Fishing/DenofRancorFishing2.jpg": {
+   "h": "64d77a",
+   "s": 49274
+  },
+  "maps/Den of Rancor/Maps/DenofRancor1.jpg": {
+   "h": "bc10cd",
+   "s": 52889
+  },
+  "maps/Den of Rancor/Maps/DenofRancor2.jpg": {
+   "h": "5c10f7",
+   "s": 49926
+  },
+  "maps/Den of Rancor/Maps/DenofRancor3.jpg": {
+   "h": "8256b6",
+   "s": 47219
+  },
+  "maps/Den of Rancor/Maps/DenofRancor4.jpg": {
+   "h": "26354a",
+   "s": 62770
+  },
+  "maps/Den of Rancor/Maps/DenofRancor5.jpg": {
+   "h": "6bcacb",
+   "s": 60770
+  },
+  "maps/Den of Rancor/Maps/DenofRancor6.jpg": {
+   "h": "362fb3",
+   "s": 61251
+  },
+  "maps/Den of Rancor/Maps/DenofRancor7.jpg": {
+   "h": "6c924a",
+   "s": 62788
+  },
+  "maps/Den of Rancor/Maps/DenofRancor8.jpg": {
+   "h": "9b25e2",
+   "s": 61297
+  },
+  "maps/Den of Rancor/Maps/DenofRancor9.jpg": {
+   "h": "0d8aeb",
+   "s": 61455
+  },
+  "maps/Den of Rancor/Treasure/DenofRancorCoffers1.jpg": {
+   "h": "4dc375",
+   "s": 69322
+  },
+  "maps/Den of Rancor/Treasure/DenofRancorCoffers2.jpg": {
+   "h": "9e6522",
+   "s": 66457
+  },
+  "maps/Den of Rancor/Treasure/DenofRancorCoffers3.jpg": {
+   "h": "513832",
+   "s": 64241
+  },
+  "maps/Den of Rancor/Weather/DenofRancorElementals.jpg": {
+   "h": "8186b6",
+   "s": 63090
+  },
+  "maps/Dho Gates/Maps/dho_gates_1.jpg": {
+   "h": "a101a1",
+   "s": 148358
+  },
+  "maps/Dho Gates/Maps/dho_gates_2.jpg": {
+   "h": "f3a966",
+   "s": 137130
+  },
+  "maps/Dynamis - Bastok [D]/Maps/dynamis_bastok_d.jpg": {
+   "h": "d98e35",
+   "s": 136606
+  },
+  "maps/Dynamis - Bastok/Maps/dynamis_bastok.jpg": {
+   "h": "25905d",
+   "s": 136731
+  },
+  "maps/Dynamis - Bastok/Notorious_Monsters/Dynamis-Bastok-NMs.jpg": {
+   "h": "b44291",
+   "s": 91727
+  },
+  "maps/Dynamis - Beaucedine/Maps/dynamis_beaucedine.jpg": {
+   "h": "d017d4",
+   "s": 133630
+  },
+  "maps/Dynamis - Buburimu/Maps/dynamis_buburimu.jpg": {
+   "h": "3cef40",
+   "s": 129102
+  },
+  "maps/Dynamis - Buburimu/Notorious_Monsters/Dynamis-Buburimu-NMs.jpg": {
+   "h": "70a506",
+   "s": 106509
+  },
+  "maps/Dynamis - Jeuno [D]/Maps/dynamis_jeuno_d.jpg": {
+   "h": "fb3fbf",
+   "s": 142316
+  },
+  "maps/Dynamis - Jeuno/Maps/dynamis_jeuno.jpg": {
+   "h": "791123",
+   "s": 142330
+  },
+  "maps/Dynamis - Qufim/Maps/dynamis_qufim.jpg": {
+   "h": "b3363a",
+   "s": 127975
+  },
+  "maps/Dynamis - San d'Oria [D]/Maps/dynamis_san_doria_d.jpg": {
+   "h": "7c054c",
+   "s": 142273
+  },
+  "maps/Dynamis - San d'Oria/Maps/dynamis_san_doria.jpg": {
+   "h": "d0dbc0",
+   "s": 142279
+  },
+  "maps/Dynamis - Tavnazia/Maps/dynamis_tavnazia_1.jpg": {
+   "h": "431047",
+   "s": 130098
+  },
+  "maps/Dynamis - Tavnazia/Maps/dynamis_tavnazia_2.jpg": {
+   "h": "c69891",
+   "s": 132662
+  },
+  "maps/Dynamis - Tavnazia/Maps/dynamis_tavnazia_3.jpg": {
+   "h": "c9e582",
+   "s": 126927
+  },
+  "maps/Dynamis - Valkurm/Maps/dynamis_valkurm.jpg": {
+   "h": "983087",
+   "s": 129991
+  },
+  "maps/Dynamis - Valkurm/Notorious_Monsters/Dynamis-Valkurm-NMs.jpg": {
+   "h": "a534d5",
+   "s": 104664
+  },
+  "maps/Dynamis - Windurst [D]/Maps/dynamis_windurst_d.jpg": {
+   "h": "bb034c",
+   "s": 146789
+  },
+  "maps/Dynamis - Windurst/Maps/dynamis_windurst.jpg": {
+   "h": "c6caaf",
+   "s": 146722
+  },
+  "maps/Dynamis - Xarcabard/Maps/dynamis_xarcabard.jpg": {
+   "h": "757be4",
+   "s": 126563
+  },
+  "maps/East Ronfaure [S]/Fishing/EastRonfaure-S-Fishing.jpg": {
+   "h": "da837f",
+   "s": 39071
+  },
+  "maps/East Ronfaure [S]/Logging/East_Ronfaure_(S)_Logging.jpg": {
+   "h": "d5e237",
+   "s": 71590
+  },
+  "maps/East Ronfaure [S]/Maps/east_ronfaure_s.jpg": {
+   "h": "bcefec",
+   "s": 139468
+  },
+  "maps/East Ronfaure/Fishing/EastRonfaureFishing.jpg": {
+   "h": "da837f",
+   "s": 39071
+  },
+  "maps/East Ronfaure/Logging/EastRonfaureLogging.jpg": {
+   "h": "f877a8",
+   "s": 67305
+  },
+  "maps/East Ronfaure/Maps/east_ronfaure.jpg": {
+   "h": "20b125",
+   "s": 146601
+  },
+  "maps/East Sarutabaruta/Fishing/EastSarutabarutaFishing.jpg": {
+   "h": "b43514",
+   "s": 54563
+  },
+  "maps/East Sarutabaruta/Maps/east_sarutabaruta.jpg": {
+   "h": "420667",
+   "s": 158013
+  },
+  "maps/Eastern Adoulin/Maps/eastern_adoulin.jpg": {
+   "h": "6ce092",
+   "s": 166833
+  },
+  "maps/Eastern Altepa Desert/Fishing/EasternAltepaDesertFishing.jpg": {
+   "h": "cab96f",
+   "s": 43034
+  },
+  "maps/Eastern Altepa Desert/Maps/Eastern_Altepa_Desert_Map.jpg": {
+   "h": "a77254",
+   "s": 60724
+  },
+  "maps/Eastern Altepa Desert/Weather/EasternAltepaDesertElementals.jpg": {
+   "h": "76869f",
+   "s": 71894
+  },
+  "maps/Escha - Ru'Aun/Maps/escha_ruaun.jpg": {
+   "h": "33226e",
+   "s": 140175
+  },
+  "maps/Escha - Zi'Tah/Maps/escha_zitah.jpg": {
+   "h": "72f44f",
+   "s": 137032
+  },
+  "maps/Everbloom Hollow/Maps/EverbloomHollow1.jpg": {
+   "h": "be951f",
+   "s": 60257
+  },
+  "maps/Everbloom Hollow/Maps/EverbloomHollow10.jpg": {
+   "h": "c8ffd8",
+   "s": 60611
+  },
+  "maps/Everbloom Hollow/Maps/EverbloomHollow11.jpg": {
+   "h": "e1a572",
+   "s": 62668
+  },
+  "maps/Everbloom Hollow/Maps/EverbloomHollow12.jpg": {
+   "h": "3bf5bf",
+   "s": 60673
+  },
+  "maps/Everbloom Hollow/Maps/EverbloomHollow13.jpg": {
+   "h": "36a554",
+   "s": 60229
+  },
+  "maps/Everbloom Hollow/Maps/EverbloomHollow14.jpg": {
+   "h": "b4204c",
+   "s": 60839
+  },
+  "maps/Everbloom Hollow/Maps/EverbloomHollow15.jpg": {
+   "h": "ac9bc4",
+   "s": 61046
+  },
+  "maps/Everbloom Hollow/Maps/EverbloomHollow16.jpg": {
+   "h": "69a4ae",
+   "s": 60914
+  },
+  "maps/Everbloom Hollow/Maps/EverbloomHollow17.jpg": {
+   "h": "c28136",
+   "s": 61061
+  },
+  "maps/Everbloom Hollow/Maps/EverbloomHollow18.jpg": {
+   "h": "2a8b16",
+   "s": 60112
+  },
+  "maps/Everbloom Hollow/Maps/EverbloomHollow2.jpg": {
+   "h": "195898",
+   "s": 60083
+  },
+  "maps/Everbloom Hollow/Maps/EverbloomHollow3.jpg": {
+   "h": "741078",
+   "s": 59838
+  },
+  "maps/Everbloom Hollow/Maps/EverbloomHollow4.jpg": {
+   "h": "df6ec9",
+   "s": 59781
+  },
+  "maps/Everbloom Hollow/Maps/EverbloomHollow5.jpg": {
+   "h": "53cd77",
+   "s": 60672
+  },
+  "maps/Everbloom Hollow/Maps/EverbloomHollow6.jpg": {
+   "h": "81c2cf",
+   "s": 60473
+  },
+  "maps/Everbloom Hollow/Maps/EverbloomHollow7.jpg": {
+   "h": "203dc5",
+   "s": 60756
+  },
+  "maps/Everbloom Hollow/Maps/EverbloomHollow8.jpg": {
+   "h": "19e6b4",
+   "s": 60300
+  },
+  "maps/Everbloom Hollow/Maps/EverbloomHollow9.jpg": {
+   "h": "0ea5c4",
+   "s": 60653
+  },
+  "maps/Foret de Hennetiel/Gathering/Foret_de_Hennetiel_Gathering_Points.png": {
+   "h": "eeb28e",
+   "s": 206296
+  },
+  "maps/Foret de Hennetiel/Maps/foret_de_hennetiel.jpg": {
+   "h": "6b843e",
+   "s": 170136
+  },
+  "maps/Fort Ghelsba/Maps/fort_ghelsba.jpg": {
+   "h": "cfb666",
+   "s": 141207
+  },
+  "maps/Fort Ghelsba/Notorious_Monsters/Fort-ghelsba-NM.jpg": {
+   "h": "2b97d5",
+   "s": 68606
+  },
+  "maps/Fort Ghelsba/Notorious_Monsters/_nm_index.lua": {
+   "h": "8fbea5",
+   "s": 304
+  },
+  "maps/Fort Ghelsba/Treasure/FortGhelsbaChests.jpg": {
+   "h": "29aa48",
+   "s": 66936
+  },
+  "maps/Fort Karugo-Narugo [S]/Logging/FortKarugo-Narugo-S-Logging.jpg": {
+   "h": "d56fcc",
+   "s": 74640
+  },
+  "maps/Fort Karugo-Narugo [S]/Maps/Fort-Karugo-Narugo-1.jpg": {
+   "h": "1a1902",
+   "s": 64076
+  },
+  "maps/Fort Karugo-Narugo [S]/Maps/Fort-Karugo-Narugo-2.jpg": {
+   "h": "691f25",
+   "s": 70116
+  },
+  "maps/Fort Karugo-Narugo [S]/Maps/FortKarugo-Narugo-S_Ratatoskr.jpg": {
+   "h": "1ce9f4",
+   "s": 75442
+  },
+  "maps/Garlaige Citadel [S]/Maps/Garlaige-Citadel-S-1.jpg": {
+   "h": "c1636e",
+   "s": 67017
+  },
+  "maps/Garlaige Citadel [S]/Maps/Garlaige-Citadel-S-2.jpg": {
+   "h": "fcbed9",
+   "s": 69291
+  },
+  "maps/Garlaige Citadel [S]/Maps/Garlaige-Citadel-S-3.jpg": {
+   "h": "23d4d7",
+   "s": 64469
+  },
+  "maps/Garlaige Citadel [S]/Maps/Garlaige-Citadel-S-4.jpg": {
+   "h": "226b65",
+   "s": 61017
+  },
+  "maps/Garlaige Citadel/Maps/garlaige_citadel_1.jpg": {
+   "h": "737792",
+   "s": 133498
+  },
+  "maps/Garlaige Citadel/Maps/garlaige_citadel_2.jpg": {
+   "h": "6bc3e1",
+   "s": 136999
+  },
+  "maps/Garlaige Citadel/Maps/garlaige_citadel_3.jpg": {
+   "h": "da6066",
+   "s": 131980
+  },
+  "maps/Garlaige Citadel/Maps/garlaige_citadel_4.jpg": {
+   "h": "dba1d2",
+   "s": 131982
+  },
+  "maps/Garlaige Citadel/Notorious_Monsters/GarlaigeCitadelNMs2.jpg": {
+   "h": "5b1b1e",
+   "s": 66213
+  },
+  "maps/Garlaige Citadel/Notorious_Monsters/GarlaigeCitadelNMs3.jpg": {
+   "h": "d52993",
+   "s": 61885
+  },
+  "maps/Garlaige Citadel/Notorious_Monsters/GarlaigeCitadelNMs4.jpg": {
+   "h": "c72b9b",
+   "s": 60861
+  },
+  "maps/Garlaige Citadel/Notorious_Monsters/_nm_index.lua": {
+   "h": "b0cc60",
+   "s": 382
+  },
+  "maps/Garlaige Citadel/Treasure/GarlaigeCitadelChests1.jpg": {
+   "h": "0ddf85",
+   "s": 65048
+  },
+  "maps/Garlaige Citadel/Treasure/GarlaigeCitadelChests2.jpg": {
+   "h": "15fbd6",
+   "s": 60140
+  },
+  "maps/Garlaige Citadel/Treasure/GarlaigeCitadelCoffers.jpg": {
+   "h": "514514",
+   "s": 61503
+  },
+  "maps/Garlaige Citadel/Weather/GarlaigeCitadelElementals1.jpg": {
+   "h": "2023c5",
+   "s": 66176
+  },
+  "maps/Garlaige Citadel/Weather/GarlaigeCitadelElementals2.jpg": {
+   "h": "44f75a",
+   "s": 63012
+  },
+  "maps/Garlaige Citadel/Weather/GarlaigeCitadelElementals3.jpg": {
+   "h": "98e15a",
+   "s": 62265
+  },
+  "maps/Ghelsba Outpost/Fishing/GhelsbaOutpostFishing.jpg": {
+   "h": "1ec6d3",
+   "s": 45270
+  },
+  "maps/Ghelsba Outpost/Logging/GhelsbaOutpostlogging.jpg": {
+   "h": "d2aeef",
+   "s": 65625
+  },
+  "maps/Ghelsba Outpost/Maps/ghelsba_outpost_1.jpg": {
+   "h": "b824c8",
+   "s": 142139
+  },
+  "maps/Ghelsba Outpost/Maps/ghelsba_outpost_2.jpg": {
+   "h": "c4ac72",
+   "s": 134574
+  },
+  "maps/Ghelsba Outpost/Notorious_Monsters/Ghelsba-outpost_1-NM.jpg": {
+   "h": "972943",
+   "s": 65248
+  },
+  "maps/Ghelsba Outpost/Notorious_Monsters/_nm_index.lua": {
+   "h": "aec813",
+   "s": 247
+  },
+  "maps/Giddeus/Fishing/GiddeusFishing.jpg": {
+   "h": "04b72d",
+   "s": 50522
+  },
+  "maps/Giddeus/Harvesting/GiddeusHarvesting.jpg": {
+   "h": "d84960",
+   "s": 71589
+  },
+  "maps/Giddeus/Maps/giddeus_1.jpg": {
+   "h": "c36725",
+   "s": 144153
+  },
+  "maps/Giddeus/Maps/giddeus_2.jpg": {
+   "h": "53110b",
+   "s": 131210
+  },
+  "maps/Giddeus/Notorious_Monsters/Giddeus_NM.jpg": {
+   "h": "ecc708",
+   "s": 77053
+  },
+  "maps/Giddeus/Notorious_Monsters/_nm_index.lua": {
+   "h": "75e804",
+   "s": 312
+  },
+  "maps/Giddeus/Treasure/GiddeusChests.jpg": {
+   "h": "eb0746",
+   "s": 70733
+  },
+  "maps/Grauberg [S]/Fishing/Grauberg-S-Fishing.jpg": {
+   "h": "53b7c7",
+   "s": 49503
+  },
+  "maps/Grauberg [S]/Harvesting/Grauberg-S-Harvesting.jpg": {
+   "h": "971c5a",
+   "s": 73099
+  },
+  "maps/Grauberg [S]/Maps/Grauberg_S.jpg": {
+   "h": "3166fb",
+   "s": 45805
+  },
+  "maps/Gusgen Mines/Fishing/GusgenMinesFishing1.jpg": {
+   "h": "b0d132",
+   "s": 40769
+  },
+  "maps/Gusgen Mines/Fishing/GusgenMinesFishing2.jpg": {
+   "h": "d0f562",
+   "s": 40646
+  },
+  "maps/Gusgen Mines/Fishing/GusgenMinesFishing3.jpg": {
+   "h": "07caf3",
+   "s": 40851
+  },
+  "maps/Gusgen Mines/Maps/gusgen_mines_1.jpg": {
+   "h": "caaa85",
+   "s": 136246
+  },
+  "maps/Gusgen Mines/Maps/gusgen_mines_2.jpg": {
+   "h": "d6c59e",
+   "s": 135616
+  },
+  "maps/Gusgen Mines/Maps/gusgen_mines_3.jpg": {
+   "h": "c2c7d7",
+   "s": 134180
+  },
+  "maps/Gusgen Mines/Maps/gusgen_mines_4.jpg": {
+   "h": "a080b9",
+   "s": 130213
+  },
+  "maps/Gusgen Mines/Mining/GusgenMinesMining1.jpg": {
+   "h": "61b037",
+   "s": 62195
+  },
+  "maps/Gusgen Mines/Mining/GusgenMinesMining2.jpg": {
+   "h": "5c875d",
+   "s": 63734
+  },
+  "maps/Gusgen Mines/Mining/GusgenMinesMining3.jpg": {
+   "h": "513a30",
+   "s": 62475
+  },
+  "maps/Gusgen Mines/Mining/GusgenMinesMining4.jpg": {
+   "h": "fe420c",
+   "s": 62558
+  },
+  "maps/Gusgen Mines/Treasure/GusgenMinesChests1.jpg": {
+   "h": "88a9da",
+   "s": 62149
+  },
+  "maps/Gusgen Mines/Treasure/GusgenMinesChests2.jpg": {
+   "h": "bc0938",
+   "s": 63983
+  },
+  "maps/Gusgen Mines/Weather/GusgenMinesElementals1.jpg": {
+   "h": "a745b1",
+   "s": 65652
+  },
+  "maps/Gusgen Mines/Weather/GusgenMinesElementals2.jpg": {
+   "h": "1a2028",
+   "s": 64254
+  },
+  "maps/Gustav Tunnel/Maps/gustav_tunnel_1.jpg": {
+   "h": "67949d",
+   "s": 134209
+  },
+  "maps/Gustav Tunnel/Maps/gustav_tunnel_2.jpg": {
+   "h": "3bc295",
+   "s": 136261
+  },
+  "maps/Gustav Tunnel/Notorious_Monsters/Gustav-tunnel_1_NM.jpg": {
+   "h": "a20565",
+   "s": 62519
+  },
+  "maps/Gustav Tunnel/Notorious_Monsters/Gustav-tunnel_2_NM.jpg": {
+   "h": "1d8d88",
+   "s": 66199
+  },
+  "maps/Gustav Tunnel/Notorious_Monsters/_nm_index.lua": {
+   "h": "51e638",
+   "s": 360
+  },
+  "maps/Hall of Transference/Maps/Hall-of-Transference-1.jpg": {
+   "h": "02375b",
+   "s": 48744
+  },
+  "maps/Hall of the Gods/Maps/hall_of_the_gods.jpg": {
+   "h": "a3464f",
+   "s": 39618
+  },
+  "maps/Halvung/Maps/Halvung1-2.jpg": {
+   "h": "df810e",
+   "s": 83520
+  },
+  "maps/Halvung/Maps/Halvung2-3.jpg": {
+   "h": "91baa9",
+   "s": 72868
+  },
+  "maps/Halvung/Maps/Halvung3.jpg": {
+   "h": "c21ee0",
+   "s": 69429
+  },
+  "maps/Halvung/Maps/Halvung4.jpg": {
+   "h": "d03715",
+   "s": 66780
+  },
+  "maps/Halvung/Mining/HalvungMining.jpg": {
+   "h": "2c4e82",
+   "s": 82181
+  },
+  "maps/Halvung/Notorious_Monsters/HalvungNMs1.jpg": {
+   "h": "1887f7",
+   "s": 83700
+  },
+  "maps/Halvung/Notorious_Monsters/HalvungNMs2.jpg": {
+   "h": "a285a8",
+   "s": 75879
+  },
+  "maps/Halvung/Notorious_Monsters/_nm_index.lua": {
+   "h": "2f4db1",
+   "s": 381
+  },
+  "maps/Heavens Tower/Maps/HeavensTower1.jpg": {
+   "h": "3fe011",
+   "s": 67073
+  },
+  "maps/Heavens Tower/Maps/HeavensTower2.jpg": {
+   "h": "1a0bc3",
+   "s": 68554
+  },
+  "maps/Heavens Tower/Maps/HeavensTower3.jpg": {
+   "h": "c8cbf0",
+   "s": 67896
+  },
+  "maps/Heavens Tower/Maps/HeavensTower4.jpg": {
+   "h": "8b9b33",
+   "s": 67192
+  },
+  "maps/Ilrusi Atoll/Maps/IlrusiAtoll1.jpg": {
+   "h": "0b5cfb",
+   "s": 68373
+  },
+  "maps/Ilrusi Atoll/Maps/IlrusiAtoll10.jpg": {
+   "h": "845070",
+   "s": 67779
+  },
+  "maps/Ilrusi Atoll/Maps/IlrusiAtoll2.jpg": {
+   "h": "a2de93",
+   "s": 68725
+  },
+  "maps/Ilrusi Atoll/Maps/IlrusiAtoll3.jpg": {
+   "h": "e536bb",
+   "s": 68194
+  },
+  "maps/Ilrusi Atoll/Maps/IlrusiAtoll4.jpg": {
+   "h": "f84cb1",
+   "s": 69088
+  },
+  "maps/Ilrusi Atoll/Maps/IlrusiAtoll5.jpg": {
+   "h": "5dfbca",
+   "s": 67437
+  },
+  "maps/Ilrusi Atoll/Maps/IlrusiAtoll6.jpg": {
+   "h": "f2e75e",
+   "s": 67944
+  },
+  "maps/Ilrusi Atoll/Maps/IlrusiAtoll7.jpg": {
+   "h": "b86450",
+   "s": 68047
+  },
+  "maps/Ilrusi Atoll/Maps/IlrusiAtoll8.jpg": {
+   "h": "17fd7f",
+   "s": 71071
+  },
+  "maps/Ilrusi Atoll/Maps/IlrusiAtoll9.jpg": {
+   "h": "8176c8",
+   "s": 68525
+  },
+  "maps/Inner Horutoto Ruins/Maps/inner_horutoto_ruins_1.jpg": {
+   "h": "4f67e7",
+   "s": 133180
+  },
+  "maps/Inner Horutoto Ruins/Maps/inner_horutoto_ruins_2.jpg": {
+   "h": "afb56a",
+   "s": 136163
+  },
+  "maps/Inner Horutoto Ruins/Maps/inner_horutoto_ruins_3.jpg": {
+   "h": "651a44",
+   "s": 132011
+  },
+  "maps/Inner Horutoto Ruins/Maps/inner_horutoto_ruins_4.jpg": {
+   "h": "b4766b",
+   "s": 131874
+  },
+  "maps/Inner Horutoto Ruins/Treasure/InnerHorutotoRuinsChests.jpg": {
+   "h": "a57f09",
+   "s": 61954
+  },
+  "maps/Jugner Forest [S]/Fishing/JugnerForest-S-Fishing.jpg": {
+   "h": "17b31a",
+   "s": 52103
+  },
+  "maps/Jugner Forest [S]/Logging/Jugner_Forest_S_logging.jpg": {
+   "h": "09ccb7",
+   "s": 77431
+  },
+  "maps/Jugner Forest [S]/Maps/Jugner_Forest_S.JPG": {
+   "h": "42cd09",
+   "s": 76251
+  },
+  "maps/Jugner Forest/Fishing/JugnerForestFishing.jpg": {
+   "h": "a52d08",
+   "s": 65644
+  },
+  "maps/Jugner Forest/Logging/JugnerForestLogging.jpg": {
+   "h": "a19e90",
+   "s": 73799
+  },
+  "maps/Jugner Forest/Maps/jugner_forest.jpg": {
+   "h": "86e348",
+   "s": 155894
+  },
+  "maps/Jugner Forest/Notorious_Monsters/Jugner-forest_NM.jpg": {
+   "h": "28abee",
+   "s": 77625
+  },
+  "maps/Jugner Forest/Notorious_Monsters/_nm_index.lua": {
+   "h": "ed9ac6",
+   "s": 342
+  },
+  "maps/Jugner Forest/Weather/JugnerForestElementals.jpg": {
+   "h": "bd2f53",
+   "s": 75724
+  },
+  "maps/Kamihr Drifts/Maps/kamihr_drifts.jpg": {
+   "h": "0e5378",
+   "s": 154680
+  },
+  "maps/Kamihr Drifts/Mining/Kamihr_Drifts_Mining.png": {
+   "h": "662ae6",
+   "s": 188705
+  },
+  "maps/Kazham/Maps/Kazham.jpg": {
+   "h": "c29644",
+   "s": 65305
+  },
+  "maps/Konschtat Highlands/Maps/konschtat_highlands.jpg": {
+   "h": "20c217",
+   "s": 149073
+  },
+  "maps/Konschtat Highlands/Weather/KonschtatHighlandsElementals.jpg": {
+   "h": "eab8c0",
+   "s": 76762
+  },
+  "maps/Korroloka Tunnel/Excavating/KorrolokaTunnelExcavation1.jpg": {
+   "h": "7b0a65",
+   "s": 64516
+  },
+  "maps/Korroloka Tunnel/Excavating/KorrolokaTunnelExcavation2.jpg": {
+   "h": "2bba86",
+   "s": 64840
+  },
+  "maps/Korroloka Tunnel/Excavating/KorrolokaTunnelExcavation3.jpg": {
+   "h": "c6736f",
+   "s": 63272
+  },
+  "maps/Korroloka Tunnel/Excavating/KorrolokaTunnelExcavation4.jpg": {
+   "h": "f7aa98",
+   "s": 60346
+  },
+  "maps/Korroloka Tunnel/Excavating/KorrolokaTunnelExcavation5.jpg": {
+   "h": "e8d7cc",
+   "s": 65502
+  },
+  "maps/Korroloka Tunnel/Fishing/KorrolokaTunnelFishing1.jpg": {
+   "h": "633927",
+   "s": 45139
+  },
+  "maps/Korroloka Tunnel/Fishing/KorrolokaTunnelFishing2.jpg": {
+   "h": "d5ecb7",
+   "s": 43677
+  },
+  "maps/Korroloka Tunnel/Fishing/KorrolokaTunnelFishing3.jpg": {
+   "h": "f65ee5",
+   "s": 42819
+  },
+  "maps/Korroloka Tunnel/Fishing/KorrolokaTunnelFishing4.jpg": {
+   "h": "3ac9ac",
+   "s": 42291
+  },
+  "maps/Korroloka Tunnel/Fishing/KorrolokaTunnelFishing5.jpg": {
+   "h": "40a33f",
+   "s": 43346
+  },
+  "maps/Korroloka Tunnel/Maps/korroloka_tunnel_1.jpg": {
+   "h": "a5c5b4",
+   "s": 137618
+  },
+  "maps/Korroloka Tunnel/Maps/korroloka_tunnel_2.jpg": {
+   "h": "61e61e",
+   "s": 138357
+  },
+  "maps/Korroloka Tunnel/Maps/korroloka_tunnel_3.jpg": {
+   "h": "dde8b5",
+   "s": 133999
+  },
+  "maps/Korroloka Tunnel/Maps/korroloka_tunnel_4.jpg": {
+   "h": "86f515",
+   "s": 133188
+  },
+  "maps/Korroloka Tunnel/Maps/korroloka_tunnel_5.jpg": {
+   "h": "bb35bd",
+   "s": 138768
+  },
+  "maps/Korroloka Tunnel/Notorious_Monsters/KorrolokaTunnelNMs1.jpg": {
+   "h": "f2def2",
+   "s": 54252
+  },
+  "maps/Korroloka Tunnel/Notorious_Monsters/KorrolokaTunnelNMs2.jpg": {
+   "h": "27ff4a",
+   "s": 52031
+  },
+  "maps/Korroloka Tunnel/Notorious_Monsters/KorrolokaTunnelNMs3.jpg": {
+   "h": "4a0d5a",
+   "s": 56339
+  },
+  "maps/Korroloka Tunnel/Notorious_Monsters/KorrolokaTunnelNMs4.jpg": {
+   "h": "919bd4",
+   "s": 54555
+  },
+  "maps/Korroloka Tunnel/Notorious_Monsters/_nm_index.lua": {
+   "h": "01a462",
+   "s": 549
+  },
+  "maps/Korroloka Tunnel/Weather/KorrolokaTunnelElementals1.jpg": {
+   "h": "1d8a40",
+   "s": 62651
+  },
+  "maps/Korroloka Tunnel/Weather/KorrolokaTunnelElementals2.jpg": {
+   "h": "bf5ca9",
+   "s": 67017
+  },
+  "maps/Kuftal Tunnel/Fishing/KuftalTunnelFishing.jpg": {
+   "h": "46ce3f",
+   "s": 39702
+  },
+  "maps/Kuftal Tunnel/Maps/kuftal_tunnel_1.jpg": {
+   "h": "75b543",
+   "s": 132871
+  },
+  "maps/Kuftal Tunnel/Maps/kuftal_tunnel_2.jpg": {
+   "h": "d71cce",
+   "s": 143270
+  },
+  "maps/Kuftal Tunnel/Maps/kuftal_tunnel_3.jpg": {
+   "h": "c27871",
+   "s": 133734
+  },
+  "maps/Kuftal Tunnel/Maps/kuftal_tunnel_4.jpg": {
+   "h": "006df1",
+   "s": 134621
+  },
+  "maps/Kuftal Tunnel/Notorious_Monsters/Kuftal-tunnel_1_NM.jpg": {
+   "h": "be0606",
+   "s": 62163
+  },
+  "maps/Kuftal Tunnel/Notorious_Monsters/Kuftal-tunnel_2_NM.jpg": {
+   "h": "580398",
+   "s": 69094
+  },
+  "maps/Kuftal Tunnel/Notorious_Monsters/Kuftal-tunnel_3_NM.jpg": {
+   "h": "6fd053",
+   "s": 61747
+  },
+  "maps/Kuftal Tunnel/Notorious_Monsters/Kuftal-tunnel_4_NM.jpg": {
+   "h": "30a02b",
+   "s": 64396
+  },
+  "maps/Kuftal Tunnel/Notorious_Monsters/_nm_index.lua": {
+   "h": "c0ba9a",
+   "s": 455
+  },
+  "maps/Kuftal Tunnel/Treasure/KuftalTunnelChests1.jpg": {
+   "h": "8ac390",
+   "s": 64348
+  },
+  "maps/Kuftal Tunnel/Treasure/KuftalTunnelChests2.jpg": {
+   "h": "14b6de",
+   "s": 66250
+  },
+  "maps/Kuftal Tunnel/Weather/KuftalTunnelElementals.jpg": {
+   "h": "4ed816",
+   "s": 68195
+  },
+  "maps/La Theine Plateau/Fishing/LaTheinePlateauFishing.jpg": {
+   "h": "abd4aa",
+   "s": 57021
+  },
+  "maps/La Theine Plateau/Maps/la_theine_plateau.jpg": {
+   "h": "047798",
+   "s": 159331
+  },
+  "maps/La Theine Plateau/Notorious_Monsters/Latheine-plateau_NM.jpg": {
+   "h": "3b71ac",
+   "s": 80884
+  },
+  "maps/La Theine Plateau/Notorious_Monsters/_nm_index.lua": {
+   "h": "1a831e",
+   "s": 344
+  },
+  "maps/La Theine Plateau/Weather/LaTheinePlateauElementals.jpg": {
+   "h": "32cb7d",
+   "s": 78867
+  },
+  "maps/La Vaule [S]/Maps/La_Vaule_-S-.jpg": {
+   "h": "ccbebe",
+   "s": 58136
+  },
+  "maps/Labyrinth of Onzozo/Fishing/LabyrinthofOnzozoFishing.jpg": {
+   "h": "397d7e",
+   "s": 41613
+  },
+  "maps/Labyrinth of Onzozo/Maps/Labyrinth_of_onzozo.jpg": {
+   "h": "5bb5a2",
+   "s": 64846
+  },
+  "maps/Labyrinth of Onzozo/Treasure/LabyrinthofOnzozoChests.jpg": {
+   "h": "f688ce",
+   "s": 65726
+  },
+  "maps/Labyrinth of Onzozo/Weather/LabyrinthofOnzozoElementals.jpg": {
+   "h": "81ef00",
+   "s": 66731
+  },
+  "maps/Leafallia/Maps/Leafallia.jpg": {
+   "h": "2f4a16",
+   "s": 101590
+  },
+  "maps/Lebros Cavern/Maps/LebrosCavern1.jpg": {
+   "h": "ba8c2d",
+   "s": 68542
+  },
+  "maps/Lebros Cavern/Maps/LebrosCavern10.jpg": {
+   "h": "3be19f",
+   "s": 67563
+  },
+  "maps/Lebros Cavern/Maps/LebrosCavern2.jpg": {
+   "h": "16a3b4",
+   "s": 67775
+  },
+  "maps/Lebros Cavern/Maps/LebrosCavern3.jpg": {
+   "h": "a03612",
+   "s": 67636
+  },
+  "maps/Lebros Cavern/Maps/LebrosCavern4.jpg": {
+   "h": "0bce1d",
+   "s": 69341
+  },
+  "maps/Lebros Cavern/Maps/LebrosCavern5.jpg": {
+   "h": "c0ce42",
+   "s": 68216
+  },
+  "maps/Lebros Cavern/Maps/LebrosCavern6.jpg": {
+   "h": "3dedd7",
+   "s": 68136
+  },
+  "maps/Lebros Cavern/Maps/LebrosCavern7.jpg": {
+   "h": "0cc7e6",
+   "s": 67470
+  },
+  "maps/Lebros Cavern/Maps/LebrosCavern8.jpg": {
+   "h": "78a0ee",
+   "s": 68541
+  },
+  "maps/Lebros Cavern/Maps/LebrosCavern9.jpg": {
+   "h": "0dbb21",
+   "s": 68828
+  },
+  "maps/Leujaoam Sanctum/Maps/LeujaoamSanctum1.jpg": {
+   "h": "aa83c0",
+   "s": 67228
+  },
+  "maps/Leujaoam Sanctum/Maps/LeujaoamSanctum10.jpg": {
+   "h": "3175de",
+   "s": 67148
+  },
+  "maps/Leujaoam Sanctum/Maps/LeujaoamSanctum2.jpg": {
+   "h": "db535a",
+   "s": 67561
+  },
+  "maps/Leujaoam Sanctum/Maps/LeujaoamSanctum3.jpg": {
+   "h": "eccd79",
+   "s": 67210
+  },
+  "maps/Leujaoam Sanctum/Maps/LeujaoamSanctum4.jpg": {
+   "h": "5a7801",
+   "s": 67947
+  },
+  "maps/Leujaoam Sanctum/Maps/LeujaoamSanctum5.jpg": {
+   "h": "fe2bac",
+   "s": 67393
+  },
+  "maps/Leujaoam Sanctum/Maps/LeujaoamSanctum6.jpg": {
+   "h": "b73bf9",
+   "s": 67340
+  },
+  "maps/Leujaoam Sanctum/Maps/LeujaoamSanctum7.jpg": {
+   "h": "31ffbd",
+   "s": 69808
+  },
+  "maps/Leujaoam Sanctum/Maps/LeujaoamSanctum8.jpg": {
+   "h": "986650",
+   "s": 67531
+  },
+  "maps/Leujaoam Sanctum/Maps/LeujaoamSanctum9.jpg": {
+   "h": "04d8d5",
+   "s": 67231
+  },
+  "maps/Lower Delkfutt's Tower/Maps/lower_delkfutts_tower_1.jpg": {
+   "h": "ee959c",
+   "s": 140757
+  },
+  "maps/Lower Delkfutt's Tower/Maps/lower_delkfutts_tower_2.jpg": {
+   "h": "32e891",
+   "s": 140662
+  },
+  "maps/Lower Delkfutt's Tower/Maps/lower_delkfutts_tower_3.jpg": {
+   "h": "f8ca94",
+   "s": 138291
+  },
+  "maps/Lower Delkfutt's Tower/Maps/lower_delkfutts_tower_4.jpg": {
+   "h": "4b75e6",
+   "s": 136520
+  },
+  "maps/Lower Jeuno/Maps/lower_jeuno.jpg": {
+   "h": "ae9428",
+   "s": 161431
+  },
+  "maps/Lufaise Meadows/Fishing/LufaiseMeadowsFishing.jpg": {
+   "h": "3d166b",
+   "s": 58391
+  },
+  "maps/Lufaise Meadows/Logging/LufaiseMeadowsLogging.jpg": {
+   "h": "23dc68",
+   "s": 72059
+  },
+  "maps/Lufaise Meadows/Maps/lufaise_meadows.jpg": {
+   "h": "426b06",
+   "s": 153075
+  },
+  "maps/Lufaise Meadows/Notorious_Monsters/Lufaise-meadows_NM.jpg": {
+   "h": "92a4dc",
+   "s": 79253
+  },
+  "maps/Lufaise Meadows/Notorious_Monsters/_nm_index.lua": {
+   "h": "2489fb",
+   "s": 345
+  },
+  "maps/Lufaise Meadows/Weather/LufaiseMeadowsElementals.jpg": {
+   "h": "7f8f7c",
+   "s": 73865
+  },
+  "maps/Mamook/Fishing/MamookFishing.jpg": {
+   "h": "f5846e",
+   "s": 49513
+  },
+  "maps/Mamook/Logging/MamookLogging.jpg": {
+   "h": "756119",
+   "s": 81461
+  },
+  "maps/Mamook/Maps/mamook_1.jpg": {
+   "h": "09e242",
+   "s": 152522
+  },
+  "maps/Mamook/Maps/mamook_2.jpg": {
+   "h": "c7099b",
+   "s": 134307
+  },
+  "maps/Mamook/Maps/mamook_3.jpg": {
+   "h": "267da3",
+   "s": 133381
+  },
+  "maps/Mamook/Notorious_Monsters/MamookNMs1.jpg": {
+   "h": "c4e17c",
+   "s": 84438
+  },
+  "maps/Mamook/Notorious_Monsters/MamookNMs2.jpg": {
+   "h": "06a297",
+   "s": 67848
+  },
+  "maps/Mamook/Notorious_Monsters/_nm_index.lua": {
+   "h": "100a3f",
+   "s": 392
+  },
+  "maps/Mamool Ja Training Grounds/Maps/MamoolJaTrainingGrounds1.jpg": {
+   "h": "3f609b",
+   "s": 67700
+  },
+  "maps/Mamool Ja Training Grounds/Maps/MamoolJaTrainingGrounds10.jpg": {
+   "h": "8c4c05",
+   "s": 67891
+  },
+  "maps/Mamool Ja Training Grounds/Maps/MamoolJaTrainingGrounds2.jpg": {
+   "h": "6d77b2",
+   "s": 70084
+  },
+  "maps/Mamool Ja Training Grounds/Maps/MamoolJaTrainingGrounds3.jpg": {
+   "h": "c7d5a7",
+   "s": 67777
+  },
+  "maps/Mamool Ja Training Grounds/Maps/MamoolJaTrainingGrounds4.jpg": {
+   "h": "8fb41c",
+   "s": 67758
+  },
+  "maps/Mamool Ja Training Grounds/Maps/MamoolJaTrainingGrounds5.jpg": {
+   "h": "18b60f",
+   "s": 68493
+  },
+  "maps/Mamool Ja Training Grounds/Maps/MamoolJaTrainingGrounds6.jpg": {
+   "h": "4890ce",
+   "s": 68059
+  },
+  "maps/Mamool Ja Training Grounds/Maps/MamoolJaTrainingGrounds7.jpg": {
+   "h": "647b00",
+   "s": 67481
+  },
+  "maps/Mamool Ja Training Grounds/Maps/MamoolJaTrainingGrounds8.jpg": {
+   "h": "1d3330",
+   "s": 67661
+  },
+  "maps/Mamool Ja Training Grounds/Maps/MamoolJaTrainingGrounds9.jpg": {
+   "h": "7137df",
+   "s": 67691
+  },
+  "maps/Manaclipper/Fishing/ManaclipperFishing.jpg": {
+   "h": "c2276a",
+   "s": 49115
+  },
+  "maps/Manaclipper/Maps/Manaclipper.jpg": {
+   "h": "9a17e9",
+   "s": 51668
+  },
+  "maps/Marjami Ravine/Maps/marjami_ravine.jpg": {
+   "h": "49135e",
+   "s": 161969
+  },
+  "maps/Maze of Shakhrami/Excavating/MazeofShakhramiExcavation.jpg": {
+   "h": "9cc1f9",
+   "s": 67324
+  },
+  "maps/Maze of Shakhrami/Maps/maze_of_shakhrami_1.jpg": {
+   "h": "8d46d1",
+   "s": 142708
+  },
+  "maps/Maze of Shakhrami/Maps/maze_of_shakhrami_2.jpg": {
+   "h": "6a08d2",
+   "s": 138963
+  },
+  "maps/Maze of Shakhrami/Notorious_Monsters/MazeofShakhramiNM2.jpg": {
+   "h": "7cc928",
+   "s": 68379
+  },
+  "maps/Maze of Shakhrami/Notorious_Monsters/MazeofShakhramiNMs.jpg": {
+   "h": "9355e8",
+   "s": 67272
+  },
+  "maps/Maze of Shakhrami/Notorious_Monsters/_nm_index.lua": {
+   "h": "0f2453",
+   "s": 348
+  },
+  "maps/Maze of Shakhrami/Treasure/MazeofShakhramiChests1.jpg": {
+   "h": "220900",
+   "s": 66766
+  },
+  "maps/Maze of Shakhrami/Treasure/MazeofShakhramiChests2.jpg": {
+   "h": "f07df0",
+   "s": 65798
+  },
+  "maps/Maze of Shakhrami/Weather/MazeofShakhramiElementals1.jpg": {
+   "h": "3ace47",
+   "s": 68461
+  },
+  "maps/Maze of Shakhrami/Weather/MazeofShakhramiElementals2.jpg": {
+   "h": "6b6085",
+   "s": 66938
+  },
+  "maps/Meriphataud Mountains [S]/Maps/Meriphataud-Mountains-S.jpg": {
+   "h": "52b48a",
+   "s": 74380
+  },
+  "maps/Meriphataud Mountains/Maps/meriphataud_mountains.jpg": {
+   "h": "2d4e71",
+   "s": 152183
+  },
+  "maps/Meriphataud Mountains/Notorious_Monsters/MeriphataudMountainsNMs.jpg": {
+   "h": "6d371a",
+   "s": 76189
+  },
+  "maps/Meriphataud Mountains/Notorious_Monsters/_nm_index.lua": {
+   "h": "d7621a",
+   "s": 371
+  },
+  "maps/Meriphataud Mountains/Weather/Meriphataud_MountainsElementals.jpg": {
+   "h": "c810ab",
+   "s": 74491
+  },
+  "maps/Metalworks/Maps/metalworks.jpg": {
+   "h": "799905",
+   "s": 154340
+  },
+  "maps/Mhaura/Maps/mhaura.jpg": {
+   "h": "e0cb68",
+   "s": 152596
+  },
+  "maps/Middle Delkfutt's Tower/Maps/middle_delkfutts_tower_1.jpg": {
+   "h": "74df67",
+   "s": 141594
+  },
+  "maps/Middle Delkfutt's Tower/Maps/middle_delkfutts_tower_2.jpg": {
+   "h": "a7f3fe",
+   "s": 136502
+  },
+  "maps/Middle Delkfutt's Tower/Maps/middle_delkfutts_tower_3.jpg": {
+   "h": "19f4bf",
+   "s": 136590
+  },
+  "maps/Middle Delkfutt's Tower/Maps/middle_delkfutts_tower_4.jpg": {
+   "h": "ce2499",
+   "s": 135271
+  },
+  "maps/Middle Delkfutt's Tower/Maps/middle_delkfutts_tower_5.jpg": {
+   "h": "3550c1",
+   "s": 136171
+  },
+  "maps/Middle Delkfutt's Tower/Maps/middle_delkfutts_tower_6.jpg": {
+   "h": "c05885",
+   "s": 138462
+  },
+  "maps/Misareaux Coast/Fishing/MisareauxCoastFishing.jpg": {
+   "h": "5d208b",
+   "s": 58511
+  },
+  "maps/Misareaux Coast/Logging/MisareauxCoastLogging.jpg": {
+   "h": "db9da1",
+   "s": 82556
+  },
+  "maps/Misareaux Coast/Maps/misareaux_coast.jpg": {
+   "h": "f61ecd",
+   "s": 154834
+  },
+  "maps/Misareaux Coast/Notorious_Monsters/Misareaux-coast_NM.jpg": {
+   "h": "35cb1c",
+   "s": 83478
+  },
+  "maps/Misareaux Coast/Notorious_Monsters/_nm_index.lua": {
+   "h": "c7f7f0",
+   "s": 284
+  },
+  "maps/Misareaux Coast/Weather/MisareauxCoastElementals.jpg": {
+   "h": "472ff6",
+   "s": 83378
+  },
+  "maps/Moh Gates/Maps/moh_gates_1.jpg": {
+   "h": "219c53",
+   "s": 146971
+  },
+  "maps/Moh Gates/Maps/moh_gates_2.jpg": {
+   "h": "f54d86",
+   "s": 137402
+  },
+  "maps/Monastic Cavern/Maps/monastic_cavern.jpg": {
+   "h": "fcb491",
+   "s": 135636
+  },
+  "maps/Monastic Cavern/Notorious_Monsters/Monastic-cavern_NM.jpg": {
+   "h": "e6b957",
+   "s": 67141
+  },
+  "maps/Monastic Cavern/Notorious_Monsters/_nm_index.lua": {
+   "h": "fea407",
+   "s": 299
+  },
+  "maps/Monastic Cavern/Treasure/MonasticCavernCoffers.jpg": {
+   "h": "7301b2",
+   "s": 63070
+  },
+  "maps/Morimar Basalt Fields/Maps/morimar_basalt_fields.jpg": {
+   "h": "16141c",
+   "s": 156935
+  },
+  "maps/Mount Zhayolm/Maps/mount_zhayolm.jpg": {
+   "h": "2a457c",
+   "s": 156668
+  },
+  "maps/Mount Zhayolm/Mining/MountZhayolmMining.jpg": {
+   "h": "9440c5",
+   "s": 87542
+  },
+  "maps/Mount Zhayolm/Notorious_Monsters/MountZhayolmNMs.jpg": {
+   "h": "ae74d2",
+   "s": 89154
+  },
+  "maps/Mount Zhayolm/Notorious_Monsters/_nm_index.lua": {
+   "h": "b321df",
+   "s": 319
+  },
+  "maps/Nashmau/Fishing/NashmauFishing.jpg": {
+   "h": "bc9865",
+   "s": 38875
+  },
+  "maps/Nashmau/Maps/nashmau.jpg": {
+   "h": "bce57a",
+   "s": 143158
+  },
+  "maps/Newton Movalpolos/Maps/NewtonMovalpolos.jpg": {
+   "h": "a5d4e3",
+   "s": 70197
+  },
+  "maps/Newton Movalpolos/Mining/NewtonMovalpolosMining.jpg": {
+   "h": "91daf6",
+   "s": 70806
+  },
+  "maps/Newton Movalpolos/Notorious_Monsters/NewtonMovalpolosNMs.jpg": {
+   "h": "c99d33",
+   "s": 75332
+  },
+  "maps/Newton Movalpolos/Notorious_Monsters/_nm_index.lua": {
+   "h": "239989",
+   "s": 310
+  },
+  "maps/Newton Movalpolos/Treasure/NewtonMovalpolosCoffers.jpg": {
+   "h": "f0bdd4",
+   "s": 70648
+  },
+  "maps/Newton Movalpolos/Weather/NewtonMovalpolosElementals.jpg": {
+   "h": "ff2a2b",
+   "s": 71872
+  },
+  "maps/Norg/Maps/norg.jpg": {
+   "h": "018865",
+   "s": 144835
+  },
+  "maps/North Gustaberg [S]/Fishing/NorthGustaberg-S-Fishing.jpg": {
+   "h": "1fb824",
+   "s": 43074
+  },
+  "maps/North Gustaberg [S]/Maps/north_gustaberg.jpg": {
+   "h": "67817c",
+   "s": 151691
+  },
+  "maps/North Gustaberg [S]/Maps/north_gustaberg_s.png": {
+   "h": "a58adb",
+   "s": 344082
+  },
+  "maps/North Gustaberg [S]/Mining/NorthGustaberg-S-Mining.jpg": {
+   "h": "7eeff9",
+   "s": 54432
+  },
+  "maps/North Gustaberg/Fishing/NorthGustabergFishing.jpg": {
+   "h": "d3d334",
+   "s": 49504
+  },
+  "maps/North Gustaberg/Maps/north_gustaberg.jpg": {
+   "h": "67817c",
+   "s": 151691
+  },
+  "maps/North Gustaberg/Notorious_Monsters/NorthGustabergNMs.jpg": {
+   "h": "b3eff4",
+   "s": 68040
+  },
+  "maps/North Gustaberg/Notorious_Monsters/_nm_index.lua": {
+   "h": "dd4939",
+   "s": 257
+  },
+  "maps/Northern San d'Oria/Maps/northern_san_doria.jpg": {
+   "h": "2056b5",
+   "s": 171519
+  },
+  "maps/Nyzul Isle/Maps/nyzul_isle_1.jpg": {
+   "h": "b68ae6",
+   "s": 130422
+  },
+  "maps/Nyzul Isle/Maps/nyzul_isle_2.jpg": {
+   "h": "23b6a0",
+   "s": 133606
+  },
+  "maps/Nyzul Isle/Maps/nyzul_isle_3.jpg": {
+   "h": "f1c7e6",
+   "s": 131539
+  },
+  "maps/Nyzul Isle/Maps/nyzul_isle_4.jpg": {
+   "h": "02e4dd",
+   "s": 131597
+  },
+  "maps/Nyzul Isle/Maps/nyzul_isle_5.jpg": {
+   "h": "4d5870",
+   "s": 131566
+  },
+  "maps/Nyzul Isle/Maps/nyzul_isle_6.jpg": {
+   "h": "a21417",
+   "s": 134747
+  },
+  "maps/Nyzul Isle/Maps/nyzul_isle_7.jpg": {
+   "h": "ad2eee",
+   "s": 129998
+  },
+  "maps/Nyzul Isle/Maps/nyzul_isle_8.jpg": {
+   "h": "bf8baf",
+   "s": 129046
+  },
+  "maps/Oldton Movalpolos/Fishing/OldtonMovalpolosFishing.jpg": {
+   "h": "a6936a",
+   "s": 51410
+  },
+  "maps/Oldton Movalpolos/Maps/oldton_movalpolos.jpg": {
+   "h": "3132aa",
+   "s": 129336
+  },
+  "maps/Oldton Movalpolos/Mining/OldtonMovalpolosMining.jpg": {
+   "h": "dc782e",
+   "s": 61766
+  },
+  "maps/Oldton Movalpolos/Treasure/OldtonMovalpolosChests.jpg": {
+   "h": "e3564b",
+   "s": 72669
+  },
+  "maps/Oldton Movalpolos/Weather/OldtonMovalpolosElementals.jpg": {
+   "h": "ac85cf",
+   "s": 73498
+  },
+  "maps/Outer Horutoto Ruins/Maps/OuterHorutotoRuins1.jpg": {
+   "h": "df200e",
+   "s": 60573
+  },
+  "maps/Outer Horutoto Ruins/Maps/OuterHorutotoRuins2.jpg": {
+   "h": "541484",
+   "s": 60784
+  },
+  "maps/Outer Horutoto Ruins/Maps/OuterHorutotoRuins3.jpg": {
+   "h": "762409",
+   "s": 62036
+  },
+  "maps/Outer Horutoto Ruins/Maps/OuterHorutotoRuins4.jpg": {
+   "h": "ad6605",
+   "s": 62287
+  },
+  "maps/Outer Horutoto Ruins/Maps/OuterHorutotoRuins5.jpg": {
+   "h": "33b782",
+   "s": 60817
+  },
+  "maps/Outer Horutoto Ruins/Treasure/OuterHorutotoRuinsChests1.jpg": {
+   "h": "8cbf4a",
+   "s": 62592
+  },
+  "maps/Outer Horutoto Ruins/Treasure/OuterHorutotoRuinsChests2.jpg": {
+   "h": "5c3c81",
+   "s": 61152
+  },
+  "maps/Outer Ra'Kaznar/Maps/outer_rakaznar_1.jpg": {
+   "h": "b05435",
+   "s": 154775
+  },
+  "maps/Outer Ra'Kaznar/Maps/outer_rakaznar_2.jpg": {
+   "h": "f89589",
+   "s": 149574
+  },
+  "maps/Palborough Mines/Maps/palborough_mines_1.jpg": {
+   "h": "3a19b4",
+   "s": 134937
+  },
+  "maps/Palborough Mines/Maps/palborough_mines_2.jpg": {
+   "h": "c28077",
+   "s": 134491
+  },
+  "maps/Palborough Mines/Maps/palborough_mines_3.jpg": {
+   "h": "68d089",
+   "s": 138186
+  },
+  "maps/Palborough Mines/Mining/PalboroughMinesMining1.jpg": {
+   "h": "3f739e",
+   "s": 62222
+  },
+  "maps/Palborough Mines/Mining/PalboroughMinesMining2.jpg": {
+   "h": "8b7d3e",
+   "s": 61442
+  },
+  "maps/Palborough Mines/Mining/PalboroughMinesMining3.jpg": {
+   "h": "c2c959",
+   "s": 68604
+  },
+  "maps/Palborough Mines/Notorious_Monsters/PalboroughMinesNMs1.jpg": {
+   "h": "81cf24",
+   "s": 62729
+  },
+  "maps/Palborough Mines/Notorious_Monsters/PalboroughMinesNMs2.jpg": {
+   "h": "8ace5d",
+   "s": 71583
+  },
+  "maps/Palborough Mines/Notorious_Monsters/_nm_index.lua": {
+   "h": "8c23d8",
+   "s": 366
+  },
+  "maps/Pashhow Marshlands [S]/Fishing/PashhowMarshlandsSFishing.jpg": {
+   "h": "fde977",
+   "s": 46643
+  },
+  "maps/Pashhow Marshlands [S]/Maps/Pashhow_Marshlands-S-.jpg": {
+   "h": "4d9b41",
+   "s": 69067
+  },
+  "maps/Pashhow Marshlands/Fishing/PashhowMarshlandsFishing.jpg": {
+   "h": "a8620f",
+   "s": 43636
+  },
+  "maps/Pashhow Marshlands/Maps/pashhow_marshlands.jpg": {
+   "h": "1bee36",
+   "s": 145688
+  },
+  "maps/Pashhow Marshlands/Weather/PashhowMarshlandsElementals.jpg": {
+   "h": "9407ef",
+   "s": 72291
+  },
+  "maps/Periqia/Maps/Periqia1.jpg": {
+   "h": "21402e",
+   "s": 67088
+  },
+  "maps/Periqia/Maps/Periqia10.jpg": {
+   "h": "d0d6ab",
+   "s": 67666
+  },
+  "maps/Periqia/Maps/Periqia2.jpg": {
+   "h": "da6aae",
+   "s": 67717
+  },
+  "maps/Periqia/Maps/Periqia3.jpg": {
+   "h": "1c591b",
+   "s": 67896
+  },
+  "maps/Periqia/Maps/Periqia4.jpg": {
+   "h": "ec6dde",
+   "s": 68084
+  },
+  "maps/Periqia/Maps/Periqia5.jpg": {
+   "h": "52d165",
+   "s": 68280
+  },
+  "maps/Periqia/Maps/Periqia6.jpg": {
+   "h": "e7bb0a",
+   "s": 68442
+  },
+  "maps/Periqia/Maps/Periqia7.jpg": {
+   "h": "b9c404",
+   "s": 67920
+  },
+  "maps/Periqia/Maps/Periqia8.jpg": {
+   "h": "de8a7d",
+   "s": 67550
+  },
+  "maps/Periqia/Maps/Periqia9.jpg": {
+   "h": "526832",
+   "s": 68069
+  },
+  "maps/Phanauet Channel/Fishing/PhanauetChannelFishing.jpg": {
+   "h": "e8f23d",
+   "s": 55040
+  },
+  "maps/Phanauet Channel/Maps/PhanauetChannel.jpg": {
+   "h": "1c59bc",
+   "s": 68920
+  },
+  "maps/Phomiuna Aqueducts/Maps/PhomiunaAqueducts1.jpg": {
+   "h": "4e4b60",
+   "s": 61899
+  },
+  "maps/Phomiuna Aqueducts/Maps/PhomiunaAqueducts2.jpg": {
+   "h": "56f7d5",
+   "s": 66768
+  },
+  "maps/Phomiuna Aqueducts/Maps/PhomiunaAqueducts3.jpg": {
+   "h": "ac66b5",
+   "s": 64443
+  },
+  "maps/Phomiuna Aqueducts/Notorious_Monsters/Phomiuna-aqueducts_2_NM.jpg": {
+   "h": "f3dc37",
+   "s": 78215
+  },
+  "maps/Phomiuna Aqueducts/Notorious_Monsters/_nm_index.lua": {
+   "h": "f56844",
+   "s": 259
+  },
+  "maps/Phomiuna Aqueducts/Weather/PhomiunaAqueductsElementals.jpg": {
+   "h": "df55d2",
+   "s": 68807
+  },
+  "maps/Port Bastok/Maps/port_bastok.jpg": {
+   "h": "64f1e6",
+   "s": 166596
+  },
+  "maps/Port Jeuno/Maps/port_jeuno.jpg": {
+   "h": "ab7c8f",
+   "s": 159606
+  },
+  "maps/Port San d'Oria/Maps/port_san_doria.jpg": {
+   "h": "c46ade",
+   "s": 151662
+  },
+  "maps/Port Windurst/Maps/port_windurst.jpg": {
+   "h": "86420c",
+   "s": 174284
+  },
+  "maps/Promyvion - Dem/Maps/promyvion_dem.jpg": {
+   "h": "35f5b2",
+   "s": 155643
+  },
+  "maps/Promyvion - Holla/Maps/promyvion_holla.jpg": {
+   "h": "58c049",
+   "s": 146042
+  },
+  "maps/Promyvion - Mea/Maps/promyvion_mea.jpg": {
+   "h": "584b8b",
+   "s": 152482
+  },
+  "maps/Promyvion - Vahzl/Maps/promyvion_vahzl.jpg": {
+   "h": "8ade23",
+   "s": 149382
+  },
+  "maps/Pso'Xja/Maps/psoxja_1.jpg": {
+   "h": "921e18",
+   "s": 132197
+  },
+  "maps/Pso'Xja/Maps/psoxja_10.jpg": {
+   "h": "eb2e9b",
+   "s": 130731
+  },
+  "maps/Pso'Xja/Maps/psoxja_11.jpg": {
+   "h": "b98ccf",
+   "s": 131465
+  },
+  "maps/Pso'Xja/Maps/psoxja_12.jpg": {
+   "h": "66319f",
+   "s": 132739
+  },
+  "maps/Pso'Xja/Maps/psoxja_13.jpg": {
+   "h": "9e44bf",
+   "s": 131033
+  },
+  "maps/Pso'Xja/Maps/psoxja_14.jpg": {
+   "h": "d74313",
+   "s": 133855
+  },
+  "maps/Pso'Xja/Maps/psoxja_15.jpg": {
+   "h": "cc5ba7",
+   "s": 134316
+  },
+  "maps/Pso'Xja/Maps/psoxja_16.jpg": {
+   "h": "031ffe",
+   "s": 133165
+  },
+  "maps/Pso'Xja/Maps/psoxja_17.jpg": {
+   "h": "1540a1",
+   "s": 129103
+  },
+  "maps/Pso'Xja/Maps/psoxja_18.jpg": {
+   "h": "05b153",
+   "s": 129119
+  },
+  "maps/Pso'Xja/Maps/psoxja_19.jpg": {
+   "h": "faee60",
+   "s": 130299
+  },
+  "maps/Pso'Xja/Maps/psoxja_2.jpg": {
+   "h": "5e1498",
+   "s": 131266
+  },
+  "maps/Pso'Xja/Maps/psoxja_20.jpg": {
+   "h": "48651d",
+   "s": 131989
+  },
+  "maps/Pso'Xja/Maps/psoxja_3.jpg": {
+   "h": "aaeff1",
+   "s": 134339
+  },
+  "maps/Pso'Xja/Maps/psoxja_4.jpg": {
+   "h": "8419a0",
+   "s": 131036
+  },
+  "maps/Pso'Xja/Maps/psoxja_5.jpg": {
+   "h": "b05d32",
+   "s": 132623
+  },
+  "maps/Pso'Xja/Maps/psoxja_6.jpg": {
+   "h": "48d27b",
+   "s": 131370
+  },
+  "maps/Pso'Xja/Maps/psoxja_7.jpg": {
+   "h": "fd6d32",
+   "s": 131153
+  },
+  "maps/Pso'Xja/Maps/psoxja_8.jpg": {
+   "h": "f5f3fc",
+   "s": 132055
+  },
+  "maps/Pso'Xja/Maps/psoxja_9.jpg": {
+   "h": "8c7c0f",
+   "s": 134636
+  },
+  "maps/Qufim Island/Fishing/QufimIslandFishing.jpg": {
+   "h": "5d7cbe",
+   "s": 51152
+  },
+  "maps/Qufim Island/Maps/qufim_island.jpg": {
+   "h": "e18727",
+   "s": 144299
+  },
+  "maps/Qufim Island/Notorious_Monsters/Qufim-island-NM.jpg": {
+   "h": "bb0ab5",
+   "s": 77913
+  },
+  "maps/Qufim Island/Notorious_Monsters/_nm_index.lua": {
+   "h": "2b2cbe",
+   "s": 297
+  },
+  "maps/Qufim Island/Weather/QufimIslandElementals.jpg": {
+   "h": "3b9ade",
+   "s": 70757
+  },
+  "maps/Quicksand Caves/Fishing/QuicksandCavesFishing.jpg": {
+   "h": "5999a8",
+   "s": 43932
+  },
+  "maps/Quicksand Caves/Maps/Quicksand-caves_1.jpg": {
+   "h": "2e30f6",
+   "s": 68857
+  },
+  "maps/Quicksand Caves/Maps/Quicksand-caves_2.jpg": {
+   "h": "512dc6",
+   "s": 66815
+  },
+  "maps/Quicksand Caves/Maps/Quicksand-caves_3.jpg": {
+   "h": "6652a6",
+   "s": 64312
+  },
+  "maps/Quicksand Caves/Maps/Quicksand-caves_4.jpg": {
+   "h": "9fa447",
+   "s": 66696
+  },
+  "maps/Quicksand Caves/Maps/Quicksand-caves_5.jpg": {
+   "h": "aa1e5c",
+   "s": 64448
+  },
+  "maps/Quicksand Caves/Maps/Quicksand-caves_6.jpg": {
+   "h": "2ec111",
+   "s": 63743
+  },
+  "maps/Quicksand Caves/Maps/Quicksand-caves_7.jpg": {
+   "h": "97de95",
+   "s": 61931
+  },
+  "maps/Quicksand Caves/Maps/Quicksand-caves_8.jpg": {
+   "h": "33d534",
+   "s": 62261
+  },
+  "maps/Quicksand Caves/Notorious_Monsters/Quicksand-caves_1_nm.jpg": {
+   "h": "22d211",
+   "s": 69829
+  },
+  "maps/Quicksand Caves/Notorious_Monsters/Quicksand-caves_2_nm.jpg": {
+   "h": "a8be21",
+   "s": 67908
+  },
+  "maps/Quicksand Caves/Notorious_Monsters/Quicksand-caves_3_nm.jpg": {
+   "h": "a07d77",
+   "s": 67126
+  },
+  "maps/Quicksand Caves/Notorious_Monsters/Quicksand-caves_4_nm.jpg": {
+   "h": "347fc6",
+   "s": 67296
+  },
+  "maps/Quicksand Caves/Notorious_Monsters/Quicksand-caves_5_nm.jpg": {
+   "h": "0079f6",
+   "s": 68179
+  },
+  "maps/Quicksand Caves/Notorious_Monsters/Quicksand-caves_6_nm.jpg": {
+   "h": "5df1d2",
+   "s": 66750
+  },
+  "maps/Quicksand Caves/Notorious_Monsters/Quicksand-caves_7_nm.jpg": {
+   "h": "8ca282",
+   "s": 63081
+  },
+  "maps/Quicksand Caves/Notorious_Monsters/Quicksand-caves_8_nm.jpg": {
+   "h": "321720",
+   "s": 63424
+  },
+  "maps/Quicksand Caves/Notorious_Monsters/_nm_index.lua": {
+   "h": "eb08f2",
+   "s": 821
+  },
+  "maps/Quicksand Caves/Treasure/QuicksandCavesChests1.jpg": {
+   "h": "80e47a",
+   "s": 69839
+  },
+  "maps/Quicksand Caves/Treasure/QuicksandCavesChests2.jpg": {
+   "h": "eb5603",
+   "s": 67550
+  },
+  "maps/Qulun Dome/Maps/qulun_dome.jpg": {
+   "h": "c3aec5",
+   "s": 131641
+  },
+  "maps/Qulun Dome/Notorious_Monsters/Qulun-dome-NM.jpg": {
+   "h": "1f4643",
+   "s": 67302
+  },
+  "maps/Qulun Dome/Notorious_Monsters/_nm_index.lua": {
+   "h": "531e82",
+   "s": 287
+  },
+  "maps/Ra'Kaznar Inner Court/Maps/rakaznar_inner_court_1.jpg": {
+   "h": "a4d288",
+   "s": 153475
+  },
+  "maps/Ra'Kaznar Inner Court/Maps/rakaznar_inner_court_2.jpg": {
+   "h": "959867",
+   "s": 153888
+  },
+  "maps/Ra'Kaznar Turris/Maps/rakaznar_turris_1.jpg": {
+   "h": "430316",
+   "s": 130772
+  },
+  "maps/Ra'Kaznar Turris/Maps/rakaznar_turris_2.jpg": {
+   "h": "95e5c8",
+   "s": 129939
+  },
+  "maps/Rabao/Maps/Rabao.jpg": {
+   "h": "11c332",
+   "s": 60311
+  },
+  "maps/Rala Waterways [U]/Maps/rala_waterways.jpg": {
+   "h": "2ea4a2",
+   "s": 149600
+  },
+  "maps/Rala Waterways/Maps/rala_waterways.jpg": {
+   "h": "2ea4a2",
+   "s": 149600
+  },
+  "maps/Ranguemont Pass/Maps/RanguemontPass.jpg": {
+   "h": "106341",
+   "s": 66257
+  },
+  "maps/Ranguemont Pass/Notorious_Monsters/RanguemontPassNMs.jpg": {
+   "h": "a325de",
+   "s": 68686
+  },
+  "maps/Ranguemont Pass/Notorious_Monsters/RanguemontPass_NM.jpg": {
+   "h": "60abcf",
+   "s": 68939
+  },
+  "maps/Ranguemont Pass/Notorious_Monsters/_nm_index.lua": {
+   "h": "99c356",
+   "s": 333
+  },
+  "maps/Reisenjima Henge/Maps/reisenjima_henge_1.jpg": {
+   "h": "0ece9c",
+   "s": 145570
+  },
+  "maps/Reisenjima Henge/Maps/reisenjima_henge_2.jpg": {
+   "h": "ce6bd2",
+   "s": 145244
+  },
+  "maps/Reisenjima Henge/Maps/reisenjima_henge_3.jpg": {
+   "h": "2ec74a",
+   "s": 145202
+  },
+  "maps/Reisenjima Henge/Maps/reisenjima_henge_4.jpg": {
+   "h": "90d3cd",
+   "s": 144309
+  },
+  "maps/Reisenjima Henge/Maps/reisenjima_henge_5.jpg": {
+   "h": "fa5a0e",
+   "s": 145497
+  },
+  "maps/Reisenjima Henge/Maps/reisenjima_henge_6.jpg": {
+   "h": "a81e40",
+   "s": 147798
+  },
+  "maps/Reisenjima Henge/Maps/reisenjima_henge_7.jpg": {
+   "h": "475342",
+   "s": 146036
+  },
+  "maps/Reisenjima/Maps/reisenjima_1.jpg": {
+   "h": "703519",
+   "s": 155154
+  },
+  "maps/Reisenjima/Maps/reisenjima_2.jpg": {
+   "h": "651829",
+   "s": 145345
+  },
+  "maps/Reisenjima/Maps/reisenjima_3.jpg": {
+   "h": "a5375a",
+   "s": 144729
+  },
+  "maps/Reisenjima/Maps/reisenjima_4.jpg": {
+   "h": "f8e761",
+   "s": 144174
+  },
+  "maps/Reisenjima/Maps/reisenjima_5.jpg": {
+   "h": "291df6",
+   "s": 145559
+  },
+  "maps/Riverne - Site -A01/Maps/riverne_site_-a01.jpg": {
+   "h": "4a2efe",
+   "s": 142696
+  },
+  "maps/Riverne - Site -B01/Maps/riverne_site_-b01.jpg": {
+   "h": "74cb3e",
+   "s": 142120
+  },
+  "maps/Ro'Maeve/Maps/romaeve.jpg": {
+   "h": "c29118",
+   "s": 136331
+  },
+  "maps/Rolanberry Fields [S]/Fishing/RolanberryFieldsSFishing.jpg": {
+   "h": "d091ac",
+   "s": 58428
+  },
+  "maps/Rolanberry Fields [S]/Maps/rolanberry_fields_s.jpg": {
+   "h": "dc159d",
+   "s": 154564
+  },
+  "maps/Rolanberry Fields/Fishing/RolanberryFieldsFishing.jpg": {
+   "h": "d37931",
+   "s": 52716
+  },
+  "maps/Rolanberry Fields/Maps/rolanberry_fields.jpg": {
+   "h": "6cdb5a",
+   "s": 157780
+  },
+  "maps/Rolanberry Fields/Notorious_Monsters/RolanberryFieldsNMs.jpg": {
+   "h": "88fb41",
+   "s": 75816
+  },
+  "maps/Rolanberry Fields/Notorious_Monsters/_nm_index.lua": {
+   "h": "045c39",
+   "s": 329
+  },
+  "maps/Rolanberry Fields/Weather/RolanberryFieldsElementals.jpg": {
+   "h": "a8ede0",
+   "s": 74254
+  },
+  "maps/Ru'Aun Gardens/Maps/ruaun_gardens.jpg": {
+   "h": "f37b05",
+   "s": 150819
+  },
+  "maps/Ru'Lude Gardens/Maps/rulude_gardens.jpg": {
+   "h": "607ad5",
+   "s": 163757
+  },
+  "maps/Sacrarium/Maps/Sacrarium_1.jpg": {
+   "h": "2f14e2",
+   "s": 77215
+  },
+  "maps/Sacrarium/Maps/Sacrarium_2.jpg": {
+   "h": "b6b43b",
+   "s": 68769
+  },
+  "maps/Sacrarium/Notorious_Monsters/Sacrarium_NM.jpg": {
+   "h": "0c47c1",
+   "s": 77298
+  },
+  "maps/Sacrarium/Notorious_Monsters/_nm_index.lua": {
+   "h": "b6a983",
+   "s": 305
+  },
+  "maps/Sacrarium/Treasure/SacrariumChests.jpg": {
+   "h": "490047",
+   "s": 69410
+  },
+  "maps/Sacrarium/Weather/SacrariumElementals.jpg": {
+   "h": "229e09",
+   "s": 70548
+  },
+  "maps/Sauromugue Champaign [S]/Maps/Sauromugue-Champaign-S.jpg": {
+   "h": "5e75ee",
+   "s": 63013
+  },
+  "maps/Sauromugue Champaign/Maps/sauromugue_champaign.jpg": {
+   "h": "cfef2d",
+   "s": 149419
+  },
+  "maps/Sea Serpent Grotto/Fishing/SeaSerpentGrottoFishing1.jpg": {
+   "h": "7c31e9",
+   "s": 53825
+  },
+  "maps/Sea Serpent Grotto/Fishing/SeaSerpentGrottoFishing2.jpg": {
+   "h": "36322e",
+   "s": 46312
+  },
+  "maps/Sea Serpent Grotto/Fishing/SeaSerpentGrottoFishing3.jpg": {
+   "h": "ba06b7",
+   "s": 46513
+  },
+  "maps/Sea Serpent Grotto/Maps/sea_serpent_grotto_1.jpg": {
+   "h": "6d2161",
+   "s": 153178
+  },
+  "maps/Sea Serpent Grotto/Maps/sea_serpent_grotto_2.jpg": {
+   "h": "d35b8c",
+   "s": 137498
+  },
+  "maps/Sea Serpent Grotto/Maps/sea_serpent_grotto_3.jpg": {
+   "h": "378315",
+   "s": 140332
+  },
+  "maps/Sea Serpent Grotto/Maps/sea_serpent_grotto_4.jpg": {
+   "h": "7dbcb6",
+   "s": 141874
+  },
+  "maps/Sea Serpent Grotto/Maps/sea_serpent_grotto_5.jpg": {
+   "h": "a5a683",
+   "s": 133004
+  },
+  "maps/Sea Serpent Grotto/Notorious_Monsters/SeaSerpentGrottoNM1.jpg": {
+   "h": "ef4c7f",
+   "s": 71195
+  },
+  "maps/Sea Serpent Grotto/Notorious_Monsters/SeaSerpentGrottoNM2.jpg": {
+   "h": "a7d092",
+   "s": 65357
+  },
+  "maps/Sea Serpent Grotto/Notorious_Monsters/SeaSerpentGrottoNM3.jpg": {
+   "h": "099327",
+   "s": 69350
+  },
+  "maps/Sea Serpent Grotto/Notorious_Monsters/SeaSerpentGrottoNM4.jpg": {
+   "h": "8f586f",
+   "s": 68744
+  },
+  "maps/Sea Serpent Grotto/Notorious_Monsters/SeaSerpentGrottoNM5.jpg": {
+   "h": "3f5272",
+   "s": 65310
+  },
+  "maps/Sea Serpent Grotto/Notorious_Monsters/_nm_index.lua": {
+   "h": "ad39de",
+   "s": 746
+  },
+  "maps/Sea Serpent Grotto/Treasure/SeaSerpentGrottoChests1.jpg": {
+   "h": "73d408",
+   "s": 69949
+  },
+  "maps/Sea Serpent Grotto/Treasure/SeaSerpentGrottoChests2.jpg": {
+   "h": "a3b686",
+   "s": 65789
+  },
+  "maps/Sea Serpent Grotto/Treasure/SeaSerpentGrottoCoffers.jpg": {
+   "h": "60b06d",
+   "s": 142906
+  },
+  "maps/Sea Serpent Grotto/Weather/SeaSerpentGrottoElementals.jpg": {
+   "h": "f0a37e",
+   "s": 65190
+  },
+  "maps/Selbina/Maps/selbina.jpg": {
+   "h": "ce165f",
+   "s": 150204
+  },
+  "maps/Sih Gates/Maps/sih_gates_1.jpg": {
+   "h": "955a6d",
+   "s": 144070
+  },
+  "maps/Sih Gates/Maps/sih_gates_2.jpg": {
+   "h": "9e92aa",
+   "s": 137875
+  },
+  "maps/Silver Sea Remnants/Maps/Silver_sea_remnants_1_annotated.jpg": {
+   "h": "0895ad",
+   "s": 85658
+  },
+  "maps/Silver Sea Remnants/Maps/Silver_sea_remnants_2_annotated.jpg": {
+   "h": "bb8ffb",
+   "s": 82677
+  },
+  "maps/Silver Sea Remnants/Maps/Silver_sea_remnants_3_annotated.jpg": {
+   "h": "5d4825",
+   "s": 84885
+  },
+  "maps/Silver Sea Remnants/Maps/Silver_sea_remnants_4_annotated.jpg": {
+   "h": "277cf4",
+   "s": 101643
+  },
+  "maps/Silver Sea Remnants/Maps/Silver_sea_remnants_5.jpg": {
+   "h": "ec9071",
+   "s": 51424
+  },
+  "maps/South Gustaberg/Fishing/SouthGustabergFishing.jpg": {
+   "h": "1f18fc",
+   "s": 46960
+  },
+  "maps/South Gustaberg/Maps/south_gustaberg.jpg": {
+   "h": "9c7c1d",
+   "s": 146466
+  },
+  "maps/South Gustaberg/Notorious_Monsters/SouthGustabergNMs.jpg": {
+   "h": "8eba32",
+   "s": 62167
+  },
+  "maps/South Gustaberg/Notorious_Monsters/_nm_index.lua": {
+   "h": "fb17a4",
+   "s": 257
+  },
+  "maps/Southern San d'Oria [S]/Maps/southern_san_doria_s.jpg": {
+   "h": "2e28c8",
+   "s": 162918
+  },
+  "maps/Southern San d'Oria/Maps/southern_san_doria.jpg": {
+   "h": "86c436",
+   "s": 174614
+  },
+  "maps/Tahrongi Canyon/Excavating/TahrongiCanyonExcavation.jpg": {
+   "h": "3de507",
+   "s": 70261
+  },
+  "maps/Tahrongi Canyon/Maps/tahrongi_canyon.jpg": {
+   "h": "b34b64",
+   "s": 145516
+  },
+  "maps/Tahrongi Canyon/Notorious_Monsters/TahrongiCanyonNMs.jpg": {
+   "h": "90b548",
+   "s": 71879
+  },
+  "maps/Tahrongi Canyon/Notorious_Monsters/_nm_index.lua": {
+   "h": "bd11cd",
+   "s": 320
+  },
+  "maps/Tahrongi Canyon/Weather/TahrongiCanyonElementals.jpg": {
+   "h": "859049",
+   "s": 72331
+  },
+  "maps/Talacca Cove/Maps/TalaccaCove.jpg": {
+   "h": "f97ce2",
+   "s": 55231
+  },
+  "maps/Tavnazian Safehold/Maps/tavnazian_safehold_1.jpg": {
+   "h": "a4ffcd",
+   "s": 142699
+  },
+  "maps/Tavnazian Safehold/Maps/tavnazian_safehold_2.jpg": {
+   "h": "f977b6",
+   "s": 150772
+  },
+  "maps/Tavnazian Safehold/Maps/tavnazian_safehold_3.jpg": {
+   "h": "b2853e",
+   "s": 141264
+  },
+  "maps/Temenos/Maps/temenos_1.jpg": {
+   "h": "4fecee",
+   "s": 132358
+  },
+  "maps/Temenos/Maps/temenos_10.jpg": {
+   "h": "76b136",
+   "s": 130649
+  },
+  "maps/Temenos/Maps/temenos_11.jpg": {
+   "h": "06e6f4",
+   "s": 129935
+  },
+  "maps/Temenos/Maps/temenos_12.jpg": {
+   "h": "6b05b5",
+   "s": 131369
+  },
+  "maps/Temenos/Maps/temenos_13.jpg": {
+   "h": "2c2c34",
+   "s": 130753
+  },
+  "maps/Temenos/Maps/temenos_14.jpg": {
+   "h": "d09e26",
+   "s": 130503
+  },
+  "maps/Temenos/Maps/temenos_15.jpg": {
+   "h": "90d7da",
+   "s": 132312
+  },
+  "maps/Temenos/Maps/temenos_16.jpg": {
+   "h": "4b5d51",
+   "s": 132095
+  },
+  "maps/Temenos/Maps/temenos_17.jpg": {
+   "h": "5b3a03",
+   "s": 130713
+  },
+  "maps/Temenos/Maps/temenos_18.jpg": {
+   "h": "b9bf4b",
+   "s": 129994
+  },
+  "maps/Temenos/Maps/temenos_19.jpg": {
+   "h": "05da5d",
+   "s": 131419
+  },
+  "maps/Temenos/Maps/temenos_2.jpg": {
+   "h": "876940",
+   "s": 132167
+  },
+  "maps/Temenos/Maps/temenos_20.jpg": {
+   "h": "893a63",
+   "s": 130831
+  },
+  "maps/Temenos/Maps/temenos_21.jpg": {
+   "h": "f62180",
+   "s": 130605
+  },
+  "maps/Temenos/Maps/temenos_22.jpg": {
+   "h": "d21ee5",
+   "s": 134678
+  },
+  "maps/Temenos/Maps/temenos_23.jpg": {
+   "h": "c7f0ef",
+   "s": 136184
+  },
+  "maps/Temenos/Maps/temenos_24.jpg": {
+   "h": "18dca6",
+   "s": 135144
+  },
+  "maps/Temenos/Maps/temenos_25.jpg": {
+   "h": "058b5f",
+   "s": 138843
+  },
+  "maps/Temenos/Maps/temenos_26.jpg": {
+   "h": "9eb9b0",
+   "s": 136315
+  },
+  "maps/Temenos/Maps/temenos_27.jpg": {
+   "h": "2f5eaa",
+   "s": 130271
+  },
+  "maps/Temenos/Maps/temenos_3.jpg": {
+   "h": "215528",
+   "s": 130759
+  },
+  "maps/Temenos/Maps/temenos_4.jpg": {
+   "h": "be32b7",
+   "s": 130063
+  },
+  "maps/Temenos/Maps/temenos_5.jpg": {
+   "h": "529029",
+   "s": 131445
+  },
+  "maps/Temenos/Maps/temenos_6.jpg": {
+   "h": "782c03",
+   "s": 130869
+  },
+  "maps/Temenos/Maps/temenos_7.jpg": {
+   "h": "41a751",
+   "s": 130630
+  },
+  "maps/Temenos/Maps/temenos_8.jpg": {
+   "h": "de3d40",
+   "s": 132200
+  },
+  "maps/Temenos/Maps/temenos_9.jpg": {
+   "h": "a7eed6",
+   "s": 132101
+  },
+  "maps/Temple of Uggalepih/Maps/temple_of_uggalepih_1.jpg": {
+   "h": "278b2d",
+   "s": 137612
+  },
+  "maps/Temple of Uggalepih/Maps/temple_of_uggalepih_2.jpg": {
+   "h": "d63aeb",
+   "s": 144024
+  },
+  "maps/Temple of Uggalepih/Maps/temple_of_uggalepih_3.jpg": {
+   "h": "c492e5",
+   "s": 136738
+  },
+  "maps/Temple of Uggalepih/Maps/temple_of_uggalepih_4.jpg": {
+   "h": "c7a45e",
+   "s": 132991
+  },
+  "maps/Temple of Uggalepih/Notorious_Monsters/TempleofUggalepihNM1.jpg": {
+   "h": "c84fc8",
+   "s": 71344
+  },
+  "maps/Temple of Uggalepih/Notorious_Monsters/TempleofUggalepihNM2.jpg": {
+   "h": "5b4d3f",
+   "s": 76177
+  },
+  "maps/Temple of Uggalepih/Notorious_Monsters/TempleofUggalepihNM3.jpg": {
+   "h": "298314",
+   "s": 68109
+  },
+  "maps/Temple of Uggalepih/Notorious_Monsters/_nm_index.lua": {
+   "h": "21b5d2",
+   "s": 556
+  },
+  "maps/Temple of Uggalepih/Treasure/TempleofUggalepihCoffers.jpg": {
+   "h": "83d64d",
+   "s": 74290
+  },
+  "maps/The Boyahda Tree/Fishing/TheBoyahdaTreeFishing1.jpg": {
+   "h": "8ab985",
+   "s": 42843
+  },
+  "maps/The Boyahda Tree/Fishing/TheBoyahdaTreeFishing2.jpg": {
+   "h": "97ce88",
+   "s": 46664
+  },
+  "maps/The Boyahda Tree/Maps/the_boyahda_tree_1.jpg": {
+   "h": "7cd05c",
+   "s": 149028
+  },
+  "maps/The Boyahda Tree/Maps/the_boyahda_tree_2.jpg": {
+   "h": "22490b",
+   "s": 136432
+  },
+  "maps/The Boyahda Tree/Maps/the_boyahda_tree_3.jpg": {
+   "h": "7046ca",
+   "s": 139642
+  },
+  "maps/The Boyahda Tree/Maps/the_boyahda_tree_4.jpg": {
+   "h": "c47d13",
+   "s": 135605
+  },
+  "maps/The Boyahda Tree/Notorious_Monsters/Boyahda-tree_1_NM.jpg": {
+   "h": "66a873",
+   "s": 65940
+  },
+  "maps/The Boyahda Tree/Notorious_Monsters/Boyahda-tree_3_NM.jpg": {
+   "h": "0a65b4",
+   "s": 63855
+  },
+  "maps/The Boyahda Tree/Notorious_Monsters/Boyahda-tree_4_NM.jpg": {
+   "h": "8b5dbe",
+   "s": 63445
+  },
+  "maps/The Boyahda Tree/Notorious_Monsters/_nm_index.lua": {
+   "h": "c0efdd",
+   "s": 363
+  },
+  "maps/The Boyahda Tree/Treasure/BoyahdaTreeCoffers.jpg": {
+   "h": "f8cee0",
+   "s": 67215
+  },
+  "maps/The Boyahda Tree/Weather/TheBoyahdaTreeElementals1.jpg": {
+   "h": "5fb0a1",
+   "s": 67239
+  },
+  "maps/The Boyahda Tree/Weather/TheBoyahdaTreeElementals2.jpg": {
+   "h": "1bd165",
+   "s": 65129
+  },
+  "maps/The Boyahda Tree/Weather/TheBoyahdaTreeElementals3.jpg": {
+   "h": "ccfd20",
+   "s": 67425
+  },
+  "maps/The Colosseum/Maps/Colosseum-1.jpg": {
+   "h": "a7f28c",
+   "s": 51718
+  },
+  "maps/The Colosseum/Maps/Colosseum-2.jpg": {
+   "h": "2b90b7",
+   "s": 53935
+  },
+  "maps/The Eldieme Necropolis [S]/Maps/the_eldieme_necropolis_s_1.jpg": {
+   "h": "c43eaa",
+   "s": 133875
+  },
+  "maps/The Eldieme Necropolis [S]/Maps/the_eldieme_necropolis_s_2.jpg": {
+   "h": "eb3879",
+   "s": 143015
+  },
+  "maps/The Eldieme Necropolis [S]/Maps/the_eldieme_necropolis_s_3.jpg": {
+   "h": "4e0c6d",
+   "s": 129121
+  },
+  "maps/The Eldieme Necropolis/Maps/the_eldieme_necropolis_1.jpg": {
+   "h": "84c54a",
+   "s": 137367
+  },
+  "maps/The Eldieme Necropolis/Maps/the_eldieme_necropolis_2.jpg": {
+   "h": "951716",
+   "s": 146166
+  },
+  "maps/The Eldieme Necropolis/Maps/the_eldieme_necropolis_3.jpg": {
+   "h": "56baf7",
+   "s": 132281
+  },
+  "maps/The Eldieme Necropolis/Notorious_Monsters/Eldieme-necropolis_1_NM.jpg": {
+   "h": "7d2172",
+   "s": 61372
+  },
+  "maps/The Eldieme Necropolis/Notorious_Monsters/Eldieme-necropolis_3_NM.jpg": {
+   "h": "62541a",
+   "s": 79094
+  },
+  "maps/The Eldieme Necropolis/Notorious_Monsters/_nm_index.lua": {
+   "h": "652220",
+   "s": 407
+  },
+  "maps/The Eldieme Necropolis/Treasure/TheEldiemeNecropolisTreasure1.jpg": {
+   "h": "15b8f2",
+   "s": 66206
+  },
+  "maps/The Eldieme Necropolis/Treasure/TheEldiemeNecropolisTreasure2.jpg": {
+   "h": "7f4721",
+   "s": 76463
+  },
+  "maps/The Eldieme Necropolis/Weather/TheEldiemeNecropolisElementals1.jpg": {
+   "h": "757261",
+   "s": 66234
+  },
+  "maps/The Eldieme Necropolis/Weather/TheEldiemeNecropolisElementals2.jpg": {
+   "h": "0982fa",
+   "s": 76191
+  },
+  "maps/The Sanctuary of Zi'Tah/Maps/the_sanctuary_of_zitah.jpg": {
+   "h": "940c4e",
+   "s": 149719
+  },
+  "maps/Throne Room [S]/Maps/throne_room_s.jpg": {
+   "h": "65fa00",
+   "s": 36344
+  },
+  "maps/Toraimarai Canal/Maps/ToraimaraiCanal1.jpg": {
+   "h": "a9f750",
+   "s": 65690
+  },
+  "maps/Toraimarai Canal/Maps/ToraimaraiCanal2.jpg": {
+   "h": "5bf978",
+   "s": 65362
+  },
+  "maps/Toraimarai Canal/Treasure/ToraimaraiCanalCoffers1.jpg": {
+   "h": "f7fc95",
+   "s": 57814
+  },
+  "maps/Toraimarai Canal/Treasure/ToraimaraiCanalCoffers2.jpg": {
+   "h": "bc537a",
+   "s": 61150
+  },
+  "maps/Uleguerand Range/Maps/uleguerand_range_1.jpg": {
+   "h": "b86e80",
+   "s": 146409
+  },
+  "maps/Uleguerand Range/Maps/uleguerand_range_2.jpg": {
+   "h": "78901e",
+   "s": 138131
+  },
+  "maps/Uleguerand Range/Notorious_Monsters/Uleguerand-range_NM.jpg": {
+   "h": "5cc0f4",
+   "s": 82677
+  },
+  "maps/Uleguerand Range/Notorious_Monsters/_nm_index.lua": {
+   "h": "e40fb3",
+   "s": 382
+  },
+  "maps/Uleguerand Range/Weather/UleguerandRangeElementals.jpg": {
+   "h": "a8db4f",
+   "s": 79920
+  },
+  "maps/Upper Delkfutt's Tower/Maps/upper_delkfutts_tower_1.jpg": {
+   "h": "45a748",
+   "s": 138153
+  },
+  "maps/Upper Delkfutt's Tower/Maps/upper_delkfutts_tower_2.jpg": {
+   "h": "3fca37",
+   "s": 134561
+  },
+  "maps/Upper Delkfutt's Tower/Maps/upper_delkfutts_tower_3.jpg": {
+   "h": "c4ac5b",
+   "s": 134448
+  },
+  "maps/Upper Delkfutt's Tower/Maps/upper_delkfutts_tower_4.jpg": {
+   "h": "56ea88",
+   "s": 131575
+  },
+  "maps/Upper Delkfutt's Tower/Maps/upper_delkfutts_tower_5.jpg": {
+   "h": "a18e1f",
+   "s": 131285
+  },
+  "maps/Upper Delkfutt's Tower/Maps/upper_delkfutts_tower_6.jpg": {
+   "h": "7c02f9",
+   "s": 131448
+  },
+  "maps/Upper Jeuno/Maps/upper_jeuno.jpg": {
+   "h": "c628d3",
+   "s": 162738
+  },
+  "maps/Valkurm Dunes/Maps/valkurm_dunes.jpg": {
+   "h": "37a5fa",
+   "s": 147674
+  },
+  "maps/Valkurm Dunes/Weather/ValkurmDunesElementals.jpg": {
+   "h": "5820af",
+   "s": 72429
+  },
+  "maps/Valley of Sorrows/Maps/ValleyofSorrows.jpg": {
+   "h": "9ad17f",
+   "s": 65085
+  },
+  "maps/Valley of Sorrows/Weather/ValleyofSorrowsElementals.jpg": {
+   "h": "f3a11b",
+   "s": 65326
+  },
+  "maps/Vunkerl Inlet [S]/Fishing/VunkerlInletFishing.jpg": {
+   "h": "1dc94f",
+   "s": 50937
+  },
+  "maps/Vunkerl Inlet [S]/Maps/Vunkerl_inlet_map.jpg": {
+   "h": "dcecc1",
+   "s": 44157
+  },
+  "maps/Wajaom Woodlands/Fishing/WajaomWoodlandsFishing.jpg": {
+   "h": "200dfe",
+   "s": 56525
+  },
+  "maps/Wajaom Woodlands/Harvesting/WajaomWoodlandsHarvesting.jpg": {
+   "h": "a8b92f",
+   "s": 89263
+  },
+  "maps/Wajaom Woodlands/Maps/wajaom_woodlands.jpg": {
+   "h": "79e846",
+   "s": 175844
+  },
+  "maps/Wajaom Woodlands/Notorious_Monsters/WajaomWoodlandsNMs.jpg": {
+   "h": "687f24",
+   "s": 95350
+  },
+  "maps/Wajaom Woodlands/Notorious_Monsters/_nm_index.lua": {
+   "h": "71317f",
+   "s": 340
+  },
+  "maps/Walk of Echoes [P2]/Maps/walk_of_echoes_p2_1.jpg": {
+   "h": "81983c",
+   "s": 126470
+  },
+  "maps/Walk of Echoes [P2]/Maps/walk_of_echoes_p2_10.jpg": {
+   "h": "6b89be",
+   "s": 126306
+  },
+  "maps/Walk of Echoes [P2]/Maps/walk_of_echoes_p2_11.jpg": {
+   "h": "86ca11",
+   "s": 125694
+  },
+  "maps/Walk of Echoes [P2]/Maps/walk_of_echoes_p2_12.jpg": {
+   "h": "421558",
+   "s": 127396
+  },
+  "maps/Walk of Echoes [P2]/Maps/walk_of_echoes_p2_13.jpg": {
+   "h": "469d76",
+   "s": 124560
+  },
+  "maps/Walk of Echoes [P2]/Maps/walk_of_echoes_p2_14.jpg": {
+   "h": "ac3562",
+   "s": 126743
+  },
+  "maps/Walk of Echoes [P2]/Maps/walk_of_echoes_p2_15.jpg": {
+   "h": "6c1b80",
+   "s": 124006
+  },
+  "maps/Walk of Echoes [P2]/Maps/walk_of_echoes_p2_16.jpg": {
+   "h": "f63300",
+   "s": 125458
+  },
+  "maps/Walk of Echoes [P2]/Maps/walk_of_echoes_p2_17.jpg": {
+   "h": "72ae66",
+   "s": 124935
+  },
+  "maps/Walk of Echoes [P2]/Maps/walk_of_echoes_p2_18.jpg": {
+   "h": "1f2379",
+   "s": 120790
+  },
+  "maps/Walk of Echoes [P2]/Maps/walk_of_echoes_p2_19.jpg": {
+   "h": "ac28f5",
+   "s": 121367
+  },
+  "maps/Walk of Echoes [P2]/Maps/walk_of_echoes_p2_2.jpg": {
+   "h": "20d57a",
+   "s": 125951
+  },
+  "maps/Walk of Echoes [P2]/Maps/walk_of_echoes_p2_3.jpg": {
+   "h": "4e731c",
+   "s": 124851
+  },
+  "maps/Walk of Echoes [P2]/Maps/walk_of_echoes_p2_4.jpg": {
+   "h": "659478",
+   "s": 124585
+  },
+  "maps/Walk of Echoes [P2]/Maps/walk_of_echoes_p2_5.jpg": {
+   "h": "d16c7e",
+   "s": 126888
+  },
+  "maps/Walk of Echoes [P2]/Maps/walk_of_echoes_p2_6.jpg": {
+   "h": "55c647",
+   "s": 123993
+  },
+  "maps/Walk of Echoes [P2]/Maps/walk_of_echoes_p2_7.jpg": {
+   "h": "7c89b3",
+   "s": 125163
+  },
+  "maps/Walk of Echoes [P2]/Maps/walk_of_echoes_p2_8.jpg": {
+   "h": "6aab08",
+   "s": 125678
+  },
+  "maps/Walk of Echoes [P2]/Maps/walk_of_echoes_p2_9.jpg": {
+   "h": "6963e5",
+   "s": 124092
+  },
+  "maps/Walk of Echoes/Maps/walk_of_echoes_1.jpg": {
+   "h": "b4940b",
+   "s": 130179
+  },
+  "maps/Walk of Echoes/Maps/walk_of_echoes_10.jpg": {
+   "h": "36ef06",
+   "s": 124366
+  },
+  "maps/Walk of Echoes/Maps/walk_of_echoes_11.jpg": {
+   "h": "97648d",
+   "s": 126485
+  },
+  "maps/Walk of Echoes/Maps/walk_of_echoes_12.jpg": {
+   "h": "8cce7f",
+   "s": 125024
+  },
+  "maps/Walk of Echoes/Maps/walk_of_echoes_13.jpg": {
+   "h": "7f630a",
+   "s": 123907
+  },
+  "maps/Walk of Echoes/Maps/walk_of_echoes_14.jpg": {
+   "h": "1c295e",
+   "s": 125641
+  },
+  "maps/Walk of Echoes/Maps/walk_of_echoes_15.jpg": {
+   "h": "35d372",
+   "s": 125117
+  },
+  "maps/Walk of Echoes/Maps/walk_of_echoes_16.jpg": {
+   "h": "185d55",
+   "s": 124530
+  },
+  "maps/Walk of Echoes/Maps/walk_of_echoes_17.jpg": {
+   "h": "97207f",
+   "s": 122524
+  },
+  "maps/Walk of Echoes/Maps/walk_of_echoes_18.jpg": {
+   "h": "ac28f5",
+   "s": 121367
+  },
+  "maps/Walk of Echoes/Maps/walk_of_echoes_2.jpg": {
+   "h": "e6010d",
+   "s": 123413
+  },
+  "maps/Walk of Echoes/Maps/walk_of_echoes_3.jpg": {
+   "h": "c03290",
+   "s": 124235
+  },
+  "maps/Walk of Echoes/Maps/walk_of_echoes_4.jpg": {
+   "h": "3dd309",
+   "s": 125586
+  },
+  "maps/Walk of Echoes/Maps/walk_of_echoes_5.jpg": {
+   "h": "3c1e56",
+   "s": 125213
+  },
+  "maps/Walk of Echoes/Maps/walk_of_echoes_6.jpg": {
+   "h": "7df98e",
+   "s": 124106
+  },
+  "maps/Walk of Echoes/Maps/walk_of_echoes_7.jpg": {
+   "h": "d9a9a0",
+   "s": 125785
+  },
+  "maps/Walk of Echoes/Maps/walk_of_echoes_8.jpg": {
+   "h": "fdeee4",
+   "s": 126042
+  },
+  "maps/Walk of Echoes/Maps/walk_of_echoes_9.jpg": {
+   "h": "85d2d2",
+   "s": 124023
+  },
+  "maps/Waughroon Shrine/Maps/waughroon_shrine_1.jpg": {
+   "h": "d9ab4d",
+   "s": 130856
+  },
+  "maps/Waughroon Shrine/Maps/waughroon_shrine_2.jpg": {
+   "h": "7877d2",
+   "s": 131365
+  },
+  "maps/Waughroon Shrine/Maps/waughroon_shrine_3.jpg": {
+   "h": "213b1f",
+   "s": 129640
+  },
+  "maps/West Ronfaure/Maps/west_ronfaure.jpg": {
+   "h": "eb3618",
+   "s": 147833
+  },
+  "maps/West Sarutabaruta [S]/Fishing/WestSarutabaruta-S-Fishing.jpg": {
+   "h": "77a67d",
+   "s": 51342
+  },
+  "maps/West Sarutabaruta [S]/Harvesting/WestSarutabaruta(S)Harvesting.jpg": {
+   "h": "0e8add",
+   "s": 70503
+  },
+  "maps/West Sarutabaruta [S]/Maps/west_sarutabaruta.jpg": {
+   "h": "99bd47",
+   "s": 155570
+  },
+  "maps/West Sarutabaruta [S]/Maps/west_sarutabaruta_s.png": {
+   "h": "370957",
+   "s": 109959
+  },
+  "maps/West Sarutabaruta/Fishing/WestSarutabarutaFishing.jpg": {
+   "h": "3a0143",
+   "s": 48275
+  },
+  "maps/West Sarutabaruta/Maps/west_sarutabaruta.jpg": {
+   "h": "99bd47",
+   "s": 155570
+  },
+  "maps/Western Adoulin/Maps/western_adoulin.jpg": {
+   "h": "7bcd9f",
+   "s": 173526
+  },
+  "maps/Western Altepa Desert/Fishing/WesternAltepaDesertFishing.jpg": {
+   "h": "bc1f14",
+   "s": 51305
+  },
+  "maps/Western Altepa Desert/Maps/Western_Altepa_Desert_Map.jpg": {
+   "h": "db7c89",
+   "s": 64469
+  },
+  "maps/Western Altepa Desert/Weather/WesternAltepaDesertElementals.jpg": {
+   "h": "ebc4a6",
+   "s": 74449
+  },
+  "maps/Windurst Walls/Maps/windurst_walls.jpg": {
+   "h": "d7aa19",
+   "s": 171085
+  },
+  "maps/Windurst Waters [S]/Maps/Windurst-Waters-North-S.jpg": {
+   "h": "d39b0a",
+   "s": 69612
+  },
+  "maps/Windurst Waters [S]/Maps/Windurst-Waters-South-S.jpg": {
+   "h": "69e209",
+   "s": 64633
+  },
+  "maps/Windurst Waters/Maps/windurst_waters_1.jpg": {
+   "h": "8a7a45",
+   "s": 169042
+  },
+  "maps/Windurst Waters/Maps/windurst_waters_2.jpg": {
+   "h": "de5ba2",
+   "s": 157889
+  },
+  "maps/Windurst Woods/Maps/windurst_woods.jpg": {
+   "h": "a4e367",
+   "s": 176050
+  },
+  "maps/Woh Gates/Maps/woh_gates_1.jpg": {
+   "h": "01657b",
+   "s": 148815
+  },
+  "maps/Woh Gates/Maps/woh_gates_2.jpg": {
+   "h": "4f8824",
+   "s": 137499
+  },
+  "maps/Xarcabard [S]/Maps/Xarcabard-s.jpg": {
+   "h": "0f8aec",
+   "s": 80386
+  },
+  "maps/Xarcabard [S]/Weather/XarcabardElementals.jpg": {
+   "h": "07518c",
+   "s": 72211
+  },
+  "maps/Xarcabard/Maps/xarcabard.jpg": {
+   "h": "c7db6a",
+   "s": 140499
+  },
+  "maps/Yahse Hunting Grounds/Maps/yahse_hunting_grounds.jpg": {
+   "h": "f818db",
+   "s": 168364
+  },
+  "maps/Yhoator Jungle/Fishing/YhoatorJungleFishing.jpg": {
+   "h": "e4a6ed",
+   "s": 64687
+  },
+  "maps/Yhoator Jungle/Logging/YhoatorJungleLogging.jpg": {
+   "h": "b40bdf",
+   "s": 80357
+  },
+  "maps/Yhoator Jungle/Maps/yhoator_jungle.jpg": {
+   "h": "81ff03",
+   "s": 159175
+  },
+  "maps/Yhoator Jungle/Notorious_Monsters/YhoatorJungleNM.jpg": {
+   "h": "6b3bc3",
+   "s": 88176
+  },
+  "maps/Yhoator Jungle/Notorious_Monsters/_nm_index.lua": {
+   "h": "e98fc2",
+   "s": 332
+  },
+  "maps/Yhoator Jungle/Weather/YhoatorJungleElementals.jpg": {
+   "h": "2f9f6a",
+   "s": 81991
+  },
+  "maps/Yorcia Weald [U]/Maps/yorcia_weald.jpg": {
+   "h": "4c8f3a",
+   "s": 151659
+  },
+  "maps/Yorcia Weald/Maps/yorcia_weald.jpg": {
+   "h": "4c8f3a",
+   "s": 151659
+  },
+  "maps/Yughott Grotto/Maps/yughott_grotto_1.jpg": {
+   "h": "4187fe",
+   "s": 135555
+  },
+  "maps/Yughott Grotto/Maps/yughott_grotto_2.jpg": {
+   "h": "f34bb8",
+   "s": 134978
+  },
+  "maps/Yughott Grotto/Mining/YughottGrottoMining.jpg": {
+   "h": "c374af",
+   "s": 64336
+  },
+  "maps/Yughott Grotto/Notorious_Monsters/Yughott-grotto_1-NM.jpg": {
+   "h": "685178",
+   "s": 63769
+  },
+  "maps/Yughott Grotto/Notorious_Monsters/_nm_index.lua": {
+   "h": "ab5b06",
+   "s": 241
+  },
+  "maps/Yughott Grotto/Treasure/YughottGrottoChests.jpg": {
+   "h": "e4418d",
+   "s": 63195
+  },
+  "maps/Yuhtunga Jungle/Fishing/YuhtungaJungleFishing.jpg": {
+   "h": "2f9810",
+   "s": 67123
+  },
+  "maps/Yuhtunga Jungle/Harvesting/YuhtungaJungleHarvesting.jpg": {
+   "h": "3eccf0",
+   "s": 77956
+  },
+  "maps/Yuhtunga Jungle/Logging/YuhtungaJungleLogging.jpg": {
+   "h": "3eccf0",
+   "s": 77956
+  },
+  "maps/Yuhtunga Jungle/Maps/yuhtunga_jungle.jpg": {
+   "h": "c56c9a",
+   "s": 160992
+  },
+  "maps/Yuhtunga Jungle/Notorious_Monsters/Yuhtunga-jungle-NM.jpg": {
+   "h": "fe332f",
+   "s": 84356
+  },
+  "maps/Yuhtunga Jungle/Notorious_Monsters/_nm_index.lua": {
+   "h": "cdd398",
+   "s": 303
+  },
+  "maps/Yuhtunga Jungle/Weather/YuhtungaJungleElementals.jpg": {
+   "h": "d26dd8",
+   "s": 79664
+  },
+  "maps/Zeruhn Mines/Fishing/ZeruhnMinesFishing.jpg": {
+   "h": "67639a",
+   "s": 41816
+  },
+  "maps/Zeruhn Mines/Maps/zeruhn_mines.jpg": {
+   "h": "206a19",
+   "s": 137363
+  },
+  "maps/Zeruhn Mines/Mining/ZeruhnMinesMining.jpg": {
+   "h": "a14283",
+   "s": 64564
+  },
+  "maps/Zhayolm Remnants/Maps/Zhayolm_remnants_1.jpg": {
+   "h": "b80d44",
+   "s": 63002
+  },
+  "maps/Zhayolm Remnants/Maps/Zhayolm_remnants_2.jpg": {
+   "h": "85ffe6",
+   "s": 61983
+  },
+  "maps/Zhayolm Remnants/Maps/Zhayolm_remnants_3.jpg": {
+   "h": "c7964f",
+   "s": 91542
+  },
+  "maps/Zhayolm Remnants/Maps/Zhayolm_remnants_4.jpg": {
+   "h": "2b72d0",
+   "s": 58804
+  },
+  "maps/Zhayolm Remnants/Maps/Zhayolm_remnants_5.jpg": {
+   "h": "7bc148",
+   "s": 110411
+  },
+  "maps/Zhayolm Remnants/Maps/Zhayolm_remnants_6.jpg": {
+   "h": "e27327",
+   "s": 56120
+  },
+  "maps/Zhayolm Remnants/Maps/Zhayolm_remnants_7.jpg": {
+   "h": "ba63f9",
+   "s": 51281
+  },
+  "notifications/notification_1.wav": {
+   "h": "5dfcf2",
+   "s": 133676
+  },
+  "notifications/notification_1B.wav": {
+   "h": "3a38c1",
+   "s": 133676
+  },
+  "notifications/notification_2.wav": {
+   "h": "1230eb",
+   "s": 94508
+  },
+  "notifications/notification_2B.wav": {
+   "h": "6dc1cc",
+   "s": 94418
+  },
+  "notifications/notification_3.wav": {
+   "h": "a34cef",
+   "s": 43820
+  },
+  "notifications/notification_3B.wav": {
+   "h": "342bf3",
+   "s": 43704
+  },
+  "notifications/notification_4.wav": {
+   "h": "04f362",
+   "s": 77228
+  },
+  "notifications/notification_4B.wav": {
+   "h": "b525a9",
+   "s": 77220
+  },
+  "notifications/notification_5.wav": {
+   "h": "2716e5",
+   "s": 77228
+  },
+  "notifications/notification_5B.wav": {
+   "h": "34f13c",
+   "s": 77220
+  },
+  "notifications/notification_6.wav": {
+   "h": "8c3daf",
+   "s": 77228
+  },
+  "notifications/notification_6B.wav": {
+   "h": "592bc8",
+   "s": 77220
+  },
+  "targets.lua": {
+   "h": "3fb942",
+   "s": 11002
+  },
+  "utils.lua": {
+   "h": "7230bb",
+   "s": 106429
+  }
+ }
+}

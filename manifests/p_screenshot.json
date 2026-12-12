@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "p_screenshot",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/plugins/",
+ "files": {
+  "Screenshot.dll": {
+   "h": "fae9a5",
+   "s": 243200
+  }
+ }
+}

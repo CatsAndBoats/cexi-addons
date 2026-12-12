@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "p_minimap",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/plugins/",
+ "files": {
+  "Minimap.dll": {
+   "h": "2bc80b",
+   "s": 671232
+  }
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "schema": 1,
+ "id": "a_crystalbuff",
+ "sha": "fa11ccbd723c722e856d2f9e5deefa2fe055d04f",
+ "ref": "1.5",
+ "base": "https://raw.githubusercontent.com/seekey13/CrystalBuff/fa11ccbd723c722e856d2f9e5deefa2fe055d04f/",
+ "files": {
+  "LICENSE": {
+   "h": "c935ab",
+   "s": 1065
+  },
+  "crystalbuff.lua": {
+   "h": "0fa07a",
+   "s": 7542
+  }
+ }
+}

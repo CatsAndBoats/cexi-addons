@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_goldilox",
+ "sha": "02c47d6ef6aa7fc2b696522c3f879f22f1b2f731",
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/ChadBrowick/Goldilox-Vanacore/02c47d6ef6aa7fc2b696522c3f879f22f1b2f731/Goldilox-v3.8/Goldilox/",
+ "files": {
+  "Goldilox.lua": {
+   "h": "df82e0",
+   "s": 60604
+  }
+ }
+}

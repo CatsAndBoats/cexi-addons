@@ -1,0 +1,29 @@
+{
+ "schema": 1,
+ "id": "a_trackmebooty",
+ "sha": "c8823b486db264314c46ee849ee143de341f95a6",
+ "ref": null,
+ "base": "https://raw.githubusercontent.com/ariel-logos/TrackMeBooty/c8823b486db264314c46ee849ee143de341f95a6/",
+ "files": {
+  "LICENSE": {
+   "h": "a1838f",
+   "s": 1064
+  },
+  "img/bubble.png": {
+   "h": "79e60b",
+   "s": 1713263
+  },
+  "img/pirate.png": {
+   "h": "2d42be",
+   "s": 2337447
+  },
+  "imguiwrap.lua": {
+   "h": "99a174",
+   "s": 3350
+  },
+  "trackmebooty.lua": {
+   "h": "a5e16d",
+   "s": 14817
+  }
+ }
+}

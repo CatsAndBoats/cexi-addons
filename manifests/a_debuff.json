@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_debuff",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/debuff/",
+ "files": {
+  "debuff.lua": {
+   "h": "af1b7a",
+   "s": 3262
+  }
+ }
+}

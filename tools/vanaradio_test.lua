@@ -554,5 +554,61 @@ do
     check('deleting what is not there', w.E.pl_delete(id), false)
 end
 
+-- a playlist in a swap: one of its songs at each zone-in (the same by day and by night, not the last one again), the next
+-- as one ends; the server's while it is empty, and once it is deleted
+do
+    local heard = { song = nil, playing = true, at = 0, length = 100 }
+    local real = make
+    make = function (env)
+        env.where = function () return heard end
+        env.restart = function () heard.at = 0 end
+        return real(env)
+    end
+    w = world({ favs = { [101] = true } })
+    make = real
+    local id = w.E.pl_new('Town', 109)
+    w.E.pl_toggle(id, 152)
+    w.E.pl_toggle(id, 110)
+    w.set(SANDY, { day = 'pl:' .. id, night = 'pl:' .. id })
+    w.roll = 0
+    w.zone(SANDY, 107)
+    check('a playlist: one of its songs', w.game[0], 109)
+    check('the same by night', w.game[1], 109)
+    w.zone(SANDY, 107)
+    check('another at the next visit', w.game[0], 152)
+    heard.song, heard.at = 152, 50
+    w.run(1)
+    heard.at = 99.8
+    w.run(1)
+    check('the next as it ends', w.game[0], 109)
+    heard.song, heard.at = 109, 40
+    w.run(3)
+    heard.at = 2
+    w.run(1)
+    check('and as it comes round', w.game[0], 152)
+    check('the radio left alone', w.cfg.radio.on, false)
+    -- a song chosen in its place, by Server, is heard at once; a mix changed to the playlist too
+    w.set(SANDY, { day = 'mix', night = 'mix' })
+    w.zone(SANDY, 107)
+    check('a mix', w.game[0], 101)
+    w.set(SANDY, { day = 'pl:' .. id })
+    w.run(2)
+    check('changed to the playlist while there', w.E.pl_has(id, w.game[0]), true)
+    local sends = w.sends
+    w.run(10)
+    check('a playlist by day and a mix by night: each keeps its song', w.sends, sends)
+    check('the mix by night still', w.game[1], 101)
+    -- empty: the server's
+    local empty = w.E.pl_new('Empty')
+    w.set(SANDY, { day = 'pl:' .. empty, night = 'pl:' .. empty })
+    w.zone(SANDY, 107)
+    check("an empty playlist: the server's", w.game[0], 107)
+    -- deleted: the swaps that had it are the server's again
+    w.set(SANDY, { day = 'pl:' .. id })
+    w.E.pl_delete(id)
+    check('deleted: out of the swaps', w.E.row(SANDY).day, nil)
+    check("another playlist's cell kept", w.E.row(SANDY).night, 'pl:' .. empty)
+end
+
 print(('%d checks, %d failed'):format(ran, failed))
 os.exit(failed == 0 and 0 or 1)

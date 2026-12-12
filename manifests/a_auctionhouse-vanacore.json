@@ -1,0 +1,121 @@
+{
+ "schema": 1,
+ "id": "a_auctionhouse-vanacore",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/vanacore/auctionhouse-vanacore/",
+ "files": {
+  "auctionhouse-vanacore.lua": {
+   "h": "27ae28",
+   "s": 247170
+  },
+  "bf_tables.lua": {
+   "h": "0118fa",
+   "s": 11796
+  },
+  "clerks.lua": {
+   "h": "934fe0",
+   "s": 4943
+  },
+  "compare.lua": {
+   "h": "b5b2c6",
+   "s": 30495
+  },
+  "fonts/Inter-Bold.ttf": {
+   "h": "9461e7",
+   "s": 420428
+  },
+  "fonts/Inter-Regular.ttf": {
+   "h": "6e3430",
+   "s": 411640
+  },
+  "fonts/Inter-SemiBold.ttf": {
+   "h": "b4bdaf",
+   "s": 419744
+  },
+  "fonts/LICENSE-Inter.txt": {
+   "h": "174b03",
+   "s": 4380
+  },
+  "fonts/LICENSE-Rajdhani.txt": {
+   "h": "061a0e",
+   "s": 4373
+  },
+  "fonts/Rajdhani-Bold.ttf": {
+   "h": "fb82c1",
+   "s": 400680
+  },
+  "fonts/Rajdhani-Regular.ttf": {
+   "h": "b15421",
+   "s": 377860
+  },
+  "fonts/Rajdhani-SemiBold.ttf": {
+   "h": "631daa",
+   "s": 390340
+  },
+  "images/badge_cat.png": {
+   "h": "37d502",
+   "s": 103205
+  },
+  "images/jobs.png": {
+   "h": "bd4537",
+   "s": 10656
+  },
+  "items.lua": {
+   "h": "085a7f",
+   "s": 19139
+  },
+  "lang.lua": {
+   "h": "3e58d8",
+   "s": 21349
+  },
+  "ledger.lua": {
+   "h": "858a98",
+   "s": 4543
+  },
+  "pad.lua": {
+   "h": "f0870a",
+   "s": 26250
+  },
+  "prices.lua": {
+   "h": "90c706",
+   "s": 11116
+  },
+  "search.lua": {
+   "h": "c032dc",
+   "s": 16852
+  },
+  "sounds/README.txt": {
+   "h": "277c80",
+   "s": 664
+  },
+  "sounds/chapel_bell.wav": {
+   "h": "d1963e",
+   "s": 158804
+  },
+  "sounds/counter_bell.wav": {
+   "h": "0d5642",
+   "s": 123522
+  },
+  "sounds/crystal_chime.wav": {
+   "h": "da47c4",
+   "s": 105884
+  },
+  "sounds/door_chime.wav": {
+   "h": "04f116",
+   "s": 167624
+  },
+  "sounds/small_bell.wav": {
+   "h": "6e4654",
+   "s": 247002
+  },
+  "sounds/tiny_bell.wav": {
+   "h": "455fa7",
+   "s": 66194
+  },
+  "ui.lua": {
+   "h": "16bc4e",
+   "s": 43259
+  }
+ }
+}

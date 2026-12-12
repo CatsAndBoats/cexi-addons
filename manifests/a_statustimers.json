@@ -1,0 +1,49 @@
+{
+ "schema": 1,
+ "id": "a_statustimers",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/statustimers/",
+ "files": {
+  "block_native.lua": {
+   "h": "9df92a",
+   "s": 3249
+  },
+  "compat.lua": {
+   "h": "62888d",
+   "s": 6615
+  },
+  "conf_filters_ui.lua": {
+   "h": "f63567",
+   "s": 11005
+  },
+  "conf_ui.lua": {
+   "h": "cba4ad",
+   "s": 10519
+  },
+  "helpers.lua": {
+   "h": "66d37e",
+   "s": 4591
+  },
+  "ladybug.png": {
+   "h": "364b00",
+   "s": 5433
+  },
+  "main_ui.lua": {
+   "h": "2f7701",
+   "s": 24539
+  },
+  "party.lua": {
+   "h": "f9e588",
+   "s": 9235
+  },
+  "resources.lua": {
+   "h": "c706d2",
+   "s": 9739
+  },
+  "statustimers.lua": {
+   "h": "7ad334",
+   "s": 4627
+  }
+ }
+}

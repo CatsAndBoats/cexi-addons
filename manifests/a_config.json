@@ -1,0 +1,13 @@
+{
+ "schema": 1,
+ "id": "a_config",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/config/",
+ "files": {
+  "config.lua": {
+   "h": "bcf8a7",
+   "s": 9034
+  }
+ }
+}

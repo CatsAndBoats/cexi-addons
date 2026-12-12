@@ -1,0 +1,21 @@
+{
+ "schema": 1,
+ "id": "a_fancytrusts",
+ "sha": "fb93d213c43f2a618b34156afafb5170e74a4d86",
+ "ref": null,
+ "base": "https://raw.githubusercontent.com/ariel-logos/FancyTrusts/fb93d213c43f2a618b34156afafb5170e74a4d86/FancyTrusts/",
+ "files": {
+  "FancyTrusts.lua": {
+   "h": "e16c7b",
+   "s": 20909
+  },
+  "fonts/CarroisGothicSC-Regular.ttf": {
+   "h": "009d26",
+   "s": 40308
+  },
+  "fonts/calibri.ttf": {
+   "h": "0da305",
+   "s": 1681220
+  }
+ }
+}

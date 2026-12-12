@@ -1,0 +1,41 @@
+name: Check the addon catalogue
+
+# addons.json lists every addon the launcher installs from GitHub; manifests/<id>.json says which files each has.
+# This checks a pull request that changes either, or an addon's files:
+#   - addons.json is the schema 2 catalogue, each author's addon pinned to a full commit
+#   - every addon has a manifest, and for this repository's own addons the manifest matches the files
+#   - an addon whose files changed has a later "updated" than on the base branch
+# To fix a failure: git add the change, then `python tools/addons_catalog.py build`, and commit what it writes.
+
+on:
+  pull_request:
+    paths:
+      - addons.json
+      - manifests/**
+      - addons/vanacore/**
+      - legacy/**
+      - tools/addons_catalog.py
+      - .github/workflows/addons-check.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: python tools/addons_catalog.py check ${BASE:+--base "$BASE"}
+
+      - name: The updater's self-checks
+        run: |
+          python -m pip install -q -r .github/scripts/addon_updater/requirements.txt
+          python .github/scripts/addon_updater/test_addon_updater.py

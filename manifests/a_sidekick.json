@@ -1,0 +1,401 @@
+{
+ "schema": 1,
+ "id": "a_sidekick",
+ "sha": "72d1c969777a5c0004d8449f6c6f6d83801032cc",
+ "ref": "3.1.1",
+ "base": "https://raw.githubusercontent.com/seekey13/Sidekick/72d1c969777a5c0004d8449f6c6f6d83801032cc/",
+ "files": {
+  "LICENSE": {
+   "h": "31a3d4",
+   "s": 35149
+  },
+  "Sidekick.lua": {
+   "h": "22f76b",
+   "s": 46681
+  },
+  "behaviors/buff.lua": {
+   "h": "458313",
+   "s": 13859
+  },
+  "behaviors/follow.lua": {
+   "h": "21dc8b",
+   "s": 1156
+  },
+  "behaviors/heal.lua": {
+   "h": "c74566",
+   "s": 17061
+  },
+  "behaviors/pet.lua": {
+   "h": "6ae516",
+   "s": 3296
+  },
+  "behaviors/recover.lua": {
+   "h": "508c25",
+   "s": 1926
+  },
+  "behaviors/remove.lua": {
+   "h": "2079cc",
+   "s": 4797
+  },
+  "behaviors/rest.lua": {
+   "h": "7291bc",
+   "s": 1776
+  },
+  "behaviors/revive.lua": {
+   "h": "fd5827",
+   "s": 1007
+  },
+  "behaviors/wake.lua": {
+   "h": "370a8f",
+   "s": 3218
+  },
+  "core/afk.lua": {
+   "h": "437529",
+   "s": 2354
+  },
+  "core/ammo.lua": {
+   "h": "a694a5",
+   "s": 2599
+  },
+  "core/buffs.lua": {
+   "h": "0d7bff",
+   "s": 1468
+  },
+  "core/can.lua": {
+   "h": "ae4d8e",
+   "s": 10954
+  },
+  "core/catalog.lua": {
+   "h": "199c60",
+   "s": 11445
+  },
+  "core/charges.lua": {
+   "h": "f4dc0c",
+   "s": 1574
+  },
+  "core/engine.lua": {
+   "h": "ae4665",
+   "s": 11600
+  },
+  "core/game.lua": {
+   "h": "5de156",
+   "s": 30759
+  },
+  "core/ja.lua": {
+   "h": "3cb0ad",
+   "s": 58624
+  },
+  "core/jobs.lua": {
+   "h": "ce4fba",
+   "s": 4726
+  },
+  "core/knowledge.lua": {
+   "h": "dee3b9",
+   "s": 25160
+  },
+  "core/lang.lua": {
+   "h": "131f45",
+   "s": 9173
+  },
+  "core/observed.lua": {
+   "h": "8a4d55",
+   "s": 2818
+  },
+  "core/packets.lua": {
+   "h": "b9ae71",
+   "s": 13897
+  },
+  "core/profiles.lua": {
+   "h": "d41dd1",
+   "s": 5843
+  },
+  "core/resources.lua": {
+   "h": "c67835",
+   "s": 2497
+  },
+  "core/settings.lua": {
+   "h": "3b791e",
+   "s": 11706
+  },
+  "core/share.lua": {
+   "h": "1a1144",
+   "s": 29145
+  },
+  "core/slots.lua": {
+   "h": "ab1ec6",
+   "s": 1229
+  },
+  "core/status.lua": {
+   "h": "45f8c4",
+   "s": 385
+  },
+  "core/themes.lua": {
+   "h": "e2f7af",
+   "s": 6579
+  },
+  "core/tracked.lua": {
+   "h": "3f9fba",
+   "s": 2721
+  },
+  "core/util.lua": {
+   "h": "eac6df",
+   "s": 2682
+  },
+  "jobs/blu.lua": {
+   "h": "c1ab7a",
+   "s": 2323
+  },
+  "jobs/brd.lua": {
+   "h": "adbd3f",
+   "s": 19774
+  },
+  "jobs/bst.lua": {
+   "h": "e4b576",
+   "s": 648
+  },
+  "jobs/cor.lua": {
+   "h": "958a59",
+   "s": 19713
+  },
+  "jobs/dnc.lua": {
+   "h": "ad745f",
+   "s": 769
+  },
+  "jobs/geo.lua": {
+   "h": "f948c4",
+   "s": 13106
+  },
+  "jobs/nin.lua": {
+   "h": "7034d6",
+   "s": 1802
+  },
+  "jobs/pup.lua": {
+   "h": "ee72c6",
+   "s": 3901
+  },
+  "jobs/run.lua": {
+   "h": "dc8714",
+   "s": 7133
+  },
+  "jobs/sch.lua": {
+   "h": "3cae18",
+   "s": 4150
+  },
+  "tests/afk_test.lua": {
+   "h": "db73d2",
+   "s": 6808
+  },
+  "tests/alliance_test.lua": {
+   "h": "02ab57",
+   "s": 8714
+  },
+  "tests/behaviors_test.lua": {
+   "h": "047591",
+   "s": 27100
+  },
+  "tests/blu_test.lua": {
+   "h": "4ef944",
+   "s": 7852
+  },
+  "tests/brd_test.lua": {
+   "h": "192a4d",
+   "s": 25828
+  },
+  "tests/bst_test.lua": {
+   "h": "90ca09",
+   "s": 4655
+  },
+  "tests/buffs_test.lua": {
+   "h": "620926",
+   "s": 1050
+  },
+  "tests/catalog_test.lua": {
+   "h": "2f6b5e",
+   "s": 10053
+  },
+  "tests/commands_test.lua": {
+   "h": "96a577",
+   "s": 34133
+  },
+  "tests/cor_test.lua": {
+   "h": "d2fcf3",
+   "s": 32910
+  },
+  "tests/data/abilities.lua": {
+   "h": "ee0eed",
+   "s": 220326
+  },
+  "tests/data/spells.lua": {
+   "h": "43707e",
+   "s": 223845
+  },
+  "tests/data/statuses.lua": {
+   "h": "6589db",
+   "s": 49698
+  },
+  "tests/dnc_test.lua": {
+   "h": "02a8a8",
+   "s": 5053
+  },
+  "tests/e2e/buff.lua": {
+   "h": "603886",
+   "s": 1833
+  },
+  "tests/e2e/doom.lua": {
+   "h": "573756",
+   "s": 1695
+  },
+  "tests/e2e/heal.lua": {
+   "h": "0c6c21",
+   "s": 496
+  },
+  "tests/e2e/heal_alliance.lua": {
+   "h": "54bb25",
+   "s": 474
+  },
+  "tests/e2e/heal_self.lua": {
+   "h": "a3a1ab",
+   "s": 441
+  },
+  "tests/e2e/heal_tracked.lua": {
+   "h": "5b6dd3",
+   "s": 679
+  },
+  "tests/e2e/idle.lua": {
+   "h": "fe597e",
+   "s": 234
+  },
+  "tests/e2e/job_change.lua": {
+   "h": "5d57a7",
+   "s": 2696
+  },
+  "tests/e2e/remove.lua": {
+   "h": "58078d",
+   "s": 971
+  },
+  "tests/e2e/rest.lua": {
+   "h": "f6d64e",
+   "s": 1687
+  },
+  "tests/e2e/revive.lua": {
+   "h": "809fb6",
+   "s": 750
+  },
+  "tests/e2e/suite.lua": {
+   "h": "8e464a",
+   "s": 267
+  },
+  "tests/e2e/wake.lua": {
+   "h": "97d1af",
+   "s": 590
+  },
+  "tests/e2e_test.lua": {
+   "h": "f6a2d7",
+   "s": 14798
+  },
+  "tests/engine_test.lua": {
+   "h": "6f7e39",
+   "s": 26345
+  },
+  "tests/fake.lua": {
+   "h": "bf7438",
+   "s": 7323
+  },
+  "tests/game_test.lua": {
+   "h": "ae0238",
+   "s": 27046
+  },
+  "tests/gather_test.lua": {
+   "h": "90b6e2",
+   "s": 5687
+  },
+  "tests/geo_test.lua": {
+   "h": "a88918",
+   "s": 17804
+  },
+  "tests/gm_test.lua": {
+   "h": "687d71",
+   "s": 12220
+  },
+  "tests/jobs_test.lua": {
+   "h": "af2f75",
+   "s": 4403
+  },
+  "tests/lang_test.lua": {
+   "h": "c02ec2",
+   "s": 7101
+  },
+  "tests/nin_test.lua": {
+   "h": "10e496",
+   "s": 11964
+  },
+  "tests/packets_test.lua": {
+   "h": "3a2fcb",
+   "s": 11565
+  },
+  "tests/profiles_test.lua": {
+   "h": "63232c",
+   "s": 8232
+  },
+  "tests/pup_test.lua": {
+   "h": "6b68c9",
+   "s": 17419
+  },
+  "tests/run.lua": {
+   "h": "8ed188",
+   "s": 1884
+  },
+  "tests/rune_test.lua": {
+   "h": "79a449",
+   "s": 11554
+  },
+  "tests/sch_test.lua": {
+   "h": "b085d2",
+   "s": 18640
+  },
+  "tests/settings_test.lua": {
+   "h": "c30ed5",
+   "s": 5752
+  },
+  "tests/share_test.lua": {
+   "h": "9c00d0",
+   "s": 30516
+  },
+  "tests/themes_test.lua": {
+   "h": "24ea02",
+   "s": 9045
+  },
+  "tests/tracked_test.lua": {
+   "h": "8aa17d",
+   "s": 9012
+  },
+  "tests/ui_model_test.lua": {
+   "h": "dbab23",
+   "s": 64603
+  },
+  "tests/ui_window_test.lua": {
+   "h": "2d0cb9",
+   "s": 126372
+  },
+  "tests/util_test.lua": {
+   "h": "d4f0fc",
+   "s": 2393
+  },
+  "ui/classic.lua": {
+   "h": "86db52",
+   "s": 84765
+  },
+  "ui/kit.lua": {
+   "h": "eeee53",
+   "s": 43741
+  },
+  "ui/model.lua": {
+   "h": "3197a3",
+   "s": 54018
+  },
+  "ui/window.lua": {
+   "h": "35f888",
+   "s": 101953
+  }
+ }
+}

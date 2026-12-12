@@ -1,0 +1,245 @@
+{
+ "schema": 1,
+ "id": "a_trove",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/legacy/ashita/addons/trove/",
+ "files": {
+  "LICENSE": {
+   "h": "55c659",
+   "s": 1075
+  },
+  "core/crafting.lua": {
+   "h": "9d1d01",
+   "s": 32056
+  },
+  "core/currency.lua": {
+   "h": "861ab3",
+   "s": 9326
+  },
+  "core/points.lua": {
+   "h": "a58383",
+   "s": 7899
+  },
+  "core/quest.lua": {
+   "h": "d05f4d",
+   "s": 11974
+  },
+  "core/settings.lua": {
+   "h": "bb22c3",
+   "s": 11418
+  },
+  "core/slips.lua": {
+   "h": "7538b9",
+   "s": 14064
+  },
+  "data/scroll_data.lua": {
+   "h": "9be0c6",
+   "s": 21557
+  },
+  "data/slip_data.lua": {
+   "h": "2790be",
+   "s": 24201
+  },
+  "images/cw.png": {
+   "h": "04091c",
+   "s": 2241
+  },
+  "images/lfp.png": {
+   "h": "20d709",
+   "s": 2958
+  },
+  "images/pf_bg.png": {
+   "h": "e2d9e9",
+   "s": 462295
+  },
+  "images/star.png": {
+   "h": "4f48ab",
+   "s": 328
+  },
+  "panels/garrison.lua": {
+   "h": "905f23",
+   "s": 9359
+  },
+  "panels/keyring.lua": {
+   "h": "bfbcd1",
+   "s": 16239
+  },
+  "panels/vnm.lua": {
+   "h": "848931",
+   "s": 25078
+  },
+  "plugins/LICENSE": {
+   "h": "55c659",
+   "s": 1075
+  },
+  "plugins/archived/lfp.png": {
+   "h": "20d709",
+   "s": 2958
+  },
+  "plugins/archived/partyfinder.lua": {
+   "h": "5ac31a",
+   "s": 72118
+  },
+  "plugins/archived/pf_bg.png": {
+   "h": "e2d9e9",
+   "s": 462295
+  },
+  "plugins/dailies.lua": {
+   "h": "b75b4b",
+   "s": 13681
+  },
+  "plugins/data/questdata.lua": {
+   "h": "abac83",
+   "s": 20933
+  },
+  "plugins/data/scroll_data.lua": {
+   "h": "9be0c6",
+   "s": 21557
+  },
+  "plugins/dragonslaying.lua": {
+   "h": "a77dfe",
+   "s": 27302
+  },
+  "plugins/ebox.lua": {
+   "h": "51dc73",
+   "s": 37856
+  },
+  "plugins/export.lua": {
+   "h": "3c7c70",
+   "s": 28437
+  },
+  "plugins/garrison.lua": {
+   "h": "350a03",
+   "s": 9644
+  },
+  "plugins/images/cw.png": {
+   "h": "04091c",
+   "s": 2241
+  },
+  "plugins/incursion.lua": {
+   "h": "5ef35f",
+   "s": 39988
+  },
+  "plugins/keyring.lua": {
+   "h": "38f479",
+   "s": 19711
+  },
+  "plugins/lumoria.lua": {
+   "h": "031d0f",
+   "s": 37387
+  },
+  "plugins/odious_codex.lua": {
+   "h": "f9fbc9",
+   "s": 25040
+  },
+  "plugins/partyfinder.lua": {
+   "h": "2b3d17",
+   "s": 71510
+  },
+  "plugins/profile.lua": {
+   "h": "baa983",
+   "s": 21231
+  },
+  "plugins/sand.lua": {
+   "h": "c8ad29",
+   "s": 26397
+  },
+  "plugins/scrolls.lua": {
+   "h": "2198fe",
+   "s": 11508
+  },
+  "plugins/settings.lua": {
+   "h": "0939db",
+   "s": 7739
+  },
+  "plugins/shmup.lua": {
+   "h": "5f30c6",
+   "s": 80244
+  },
+  "plugins/slips.lua": {
+   "h": "e4e7a7",
+   "s": 13981
+  },
+  "plugins/squire.lua": {
+   "h": "38e556",
+   "s": 13234
+  },
+  "plugins/stronghold.lua": {
+   "h": "20fecd",
+   "s": 12132
+  },
+  "plugins/ultimates.lua": {
+   "h": "cbcd7d",
+   "s": 55100
+  },
+  "plugins/vault.lua": {
+   "h": "8a40eb",
+   "s": 26856
+  },
+  "plugins/vnm.lua": {
+   "h": "12bb2a",
+   "s": 27584
+  },
+  "quest/browser.lua": {
+   "h": "28f5fa",
+   "s": 23563
+  },
+  "quest/toast.lua": {
+   "h": "b65d3b",
+   "s": 5998
+  },
+  "quest/tracker.lua": {
+   "h": "455c2f",
+   "s": 15786
+  },
+  "themes/crystal.lua": {
+   "h": "c9603f",
+   "s": 4063
+  },
+  "themes/default.lua": {
+   "h": "54aefe",
+   "s": 4439
+  },
+  "themes/ember.lua": {
+   "h": "1a9f62",
+   "s": 4045
+  },
+  "themes/forest.lua": {
+   "h": "dff44c",
+   "s": 4053
+  },
+  "themes/midnight.lua": {
+   "h": "42820d",
+   "s": 4054
+  },
+  "trove.addon": {
+   "h": "5842cb",
+   "s": 162
+  },
+  "trove.lua": {
+   "h": "835ac5",
+   "s": 40308
+  },
+  "utils/difficulty.lua": {
+   "h": "cf8b00",
+   "s": 1711
+  },
+  "utils/packet.lua": {
+   "h": "9ad18b",
+   "s": 4029
+  },
+  "utils/plugins.lua": {
+   "h": "d1cfaa",
+   "s": 15234
+  },
+  "utils/textures.lua": {
+   "h": "9a9282",
+   "s": 9544
+  },
+  "utils/ui.lua": {
+   "h": "353571",
+   "s": 19149
+  }
+ }
+}
