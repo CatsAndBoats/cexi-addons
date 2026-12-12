@@ -34,8 +34,8 @@ VanaMaps shows the XICombinedMaps pack's HD maps when the launcher's Combined Ma
 Each VanaCore addon is also released on its own as a `.vcaddon`, one file a player double-clicks (Windows), installs
 with /vana > Addons > **Install from file**, or opens from a web page as `vanacore://install/<the file's address>`.
 
-- **Releasing (by hand only):** bump `addon.version` in the addon's Lua, push, then **Actions → Release addon
-  packages → Run workflow**. It releases every addon whose version is new as `<folder>-v<version>` (for example
+- **Releasing (by hand only):** bump `addon.version` in the addon's Lua, push, then **Actions → Release
+  .vcaddon → Run workflow**. It releases every addon whose version is new as `<folder>-v<version>` (for example
   `vanamaps-v1.0.2`), with its `.vcaddon` and the `vanacore://` link in the notes; an addon whose version is released
   already is passed over. *addons* narrows it, *force* replaces the package on a version that's out, *dry run* only
   says what it would do. A push never releases anything by itself.
@@ -109,11 +109,9 @@ that haven't moved to GitHub: its `pin` is the commit R2 follows, apart from `so
 
 Addons are checked against the [addon policy](https://catseyexi.com/addon-policy):
 
-- **Actions → Vet an addon → Run workflow** with the addon's repository and its folder: it clones it, runs ClamAV
-  and the static scan, and has Claude propose a tier with the `addon-policy` skill. The job summary has the verdict;
-  `needs_staff` means a person has to look. Needs the `ANTHROPIC_API_KEY` secret for the Claude step.
-- **Locally:** `python tools/addon_vet/scan.py <addon folder>` prints the scan; in Claude Code opened on this
-  repository, ask it to vet an addon and it uses [`.claude/skills/addon-policy`](.claude/skills/addon-policy).
+- `python tools/addon_vet/scan.py <addon folder>` prints the static scan.
+- In Claude Code opened on this repository, ask it to vet an addon: it proposes a tier with the
+  [`addon-policy`](.claude/skills/addon-policy) skill. `needs_staff` means a person has to look.
 - `python tools/addon_vet/sync_policy.py` refreshes `tools/addon_vet/known_addons.json` from the policy page.
 
 ## Layout rules

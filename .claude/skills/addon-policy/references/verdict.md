@@ -2,8 +2,8 @@
 
 ## Shape
 
-When the "Vet an addon" workflow asks, answer with **only** this JSON (no prose around it). When a person asks, give
-the same fields as a short write-up: the tier and outcome first, then the decision-tree lines, then evidence and flags.
+Give these fields as a short write-up: the tier and outcome first, then the decision-tree lines, then evidence and
+flags. Asked for JSON, answer with only this (no prose around it).
 
 ```json
 {
