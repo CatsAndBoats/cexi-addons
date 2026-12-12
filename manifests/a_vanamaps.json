@@ -5,9 +5,29 @@
  "ref": "main",
  "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/vanacore/vanamaps/",
  "files": {
+  "bestiary/card.lua": {
+   "h": "3cc337",
+   "s": 70979
+  },
+  "bestiary/data.lua": {
+   "h": "a816d2",
+   "s": 26529
+  },
+  "bestiary/exp.lua": {
+   "h": "879c0d",
+   "s": 6174
+  },
+  "bestiary/items.lua": {
+   "h": "7a7708",
+   "s": 3752
+  },
+  "bestiary/tab.lua": {
+   "h": "5c589d",
+   "s": 32190
+  },
   "canvas.lua": {
-   "h": "183f63",
-   "s": 49955
+   "h": "681f48",
+   "s": 53888
   },
   "exits.lua": {
    "h": "dbaba2",
@@ -66,16 +86,16 @@
    "s": 4801
   },
   "sidebar.lua": {
-   "h": "a62bd8",
-   "s": 19496
+   "h": "f6a7a1",
+   "s": 20035
   },
   "ui.lua": {
    "h": "05f3d7",
    "s": 43211
   },
   "vanamaps.lua": {
-   "h": "5098d2",
-   "s": 73335
+   "h": "a2c287",
+   "s": 80283
   }
  }
 }

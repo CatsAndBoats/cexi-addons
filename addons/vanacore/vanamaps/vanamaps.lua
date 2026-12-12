@@ -43,8 +43,8 @@ Settings: settings\addons\vanamaps\settings.json; pins: settings\addons\vanamaps
 
 addon.name    = 'vanamaps'
 addon.author  = 'Carver'
-addon.version = '1.0.2'
-addon.desc    = 'VanaMaps: interactive maps of every zone, with pins you can share in chat.'
+addon.version = '1.1.0'
+addon.desc    = 'VanaMaps: interactive maps of every zone, with pins you can share in chat; on CatsEyeXI, every zone\'s monsters and a card for the one you target.'
 
 local imgui = vana.imgui
 if imgui == nil then
@@ -434,6 +434,121 @@ function C.open_shared(entry)
     if C.CV then C.CV.select(entry) else st.sel = entry end -- (with its card: Save pin, Share)
     st.pings = { { mx = entry.mx, my = entry.my, at = clock() } }
     return true
+end
+
+-------------------------------------------------------------------------------
+-- Marks another addon asks for (vana.addons.send): Bestiary's "Show on map"
+-------------------------------------------------------------------------------
+
+-- 'mark': { zone, title, sub, color, points = { { x, y, z }, ... } in the server's order (y the height), from = {...} }
+-- puts them on the zone's map (each on its floor when you are in that zone, so the game can say which), opens the map
+-- there, fitted to them, and rings them. 'clear' takes them off, as does the sender going. A click on a mark sends
+-- 'open' back to the sender with `from`.
+C.marks = nil
+
+function C.mark(sender, d)
+    if type(d) ~= 'table' or type(d.points) ~= 'table' then return false end
+    if not DATA.ready and not DATA.load() then return false end
+    local zone = tonumber(d.zone)
+    local z = zone and DATA.zones[zone]
+    if not z then
+        say(tostring(d.title or 'That') .. ' is in a zone this client has no map for')
+        return false
+    end
+    local here = C.me.ok and C.me.zone == zone
+    local pts = {}
+    for _, p in ipairs(d.points) do
+        local x, h, y = tonumber(p.x), tonumber(p.y), tonumber(p.z)
+        if x and y and not (x == 0 and y == 0 and (h or 0) == 0) then
+            local floor = nil
+            if #z.floors > 1 and here then
+                floor = DATA.floor_at(x, y, h or 0)
+                if floor ~= nil and z.by_floor[floor] == nil then floor = nil end
+            end
+            pts[#pts + 1] = { x = x, y = y, h = h, floor = floor }
+        end
+    end
+    if #pts == 0 then return false end
+    C.marks = {
+        sender = sender, zone = zone, title = tostring(d.title or ''), sub = d.sub and tostring(d.sub) or nil,
+        color = type(d.color) == 'string' and d.color or '#FF9F43', points = pts, from = d.from, at = clock(),
+    }
+    -- the map on them: the first point's floor, centred on their middle, as close as fits them all
+    local f = DATA.floor(zone, pts[1].floor)
+    local minx, miny, maxx, maxy = math.huge, math.huge, -math.huge, -math.huge
+    for _, p in ipairs(pts) do
+        if p.floor == nil or p.floor == f.floor then
+            local mx, my = DATA.to_map(f, p.x, p.y)
+            minx, miny = math.min(minx, mx), math.min(miny, my)
+            maxx, maxy = math.max(maxx, mx), math.max(maxy, my)
+        end
+    end
+    if minx == math.huge then minx, miny, maxx, maxy = 256, 256, 256, 256 end
+    local span = math.max(maxx - minx, maxy - miny, 40)
+    if not st.open then C.open(true) end
+    C.show(zone, f.floor, { at = { (minx + maxx) / 2, (miny + maxy) / 2 }, zoom = math.max(1, math.min(3, 340 / span)),
+        reserve_right = tonumber(d.reserve_right) })
+    st.follow = false
+    -- the areas they make: points within about a grid square of each other are one, highlighted as a whole (calmer
+    -- than a ring for each, and it stays): its middle and a radius taking them all in, in map units, per floor
+    local groups = {}
+    for _, p in ipairs(pts) do
+        local pf = DATA.floor(zone, p.floor) or f
+        local mx, my = DATA.to_map(pf, p.x, p.y)
+        p.mx, p.my, p.mfloor = mx, my, p.floor
+        local home = nil
+        for _, g in ipairs(groups) do
+            if g.floor == p.floor and (g.sx / g.n - mx) ^ 2 + (g.sy / g.n - my) ^ 2 <= 36 * 36 then home = g break end
+        end
+        if home then
+            home.sx, home.sy, home.n = home.sx + mx, home.sy + my, home.n + 1
+            home.pts[#home.pts + 1] = p
+        else
+            groups[#groups + 1] = { sx = mx, sy = my, n = 1, floor = p.floor, pts = { p } }
+        end
+    end
+    local areas = {}
+    for _, g in ipairs(groups) do
+        local cx, cy = g.sx / g.n, g.sy / g.n
+        local r = 0
+        for _, p in ipairs(g.pts) do r = math.max(r, math.sqrt((p.mx - cx) ^ 2 + (p.my - cy) ^ 2)) end
+        areas[#areas + 1] = { mx = cx, my = cy, r = math.max(10, r + 7), floor = g.floor }
+    end
+    C.marks.areas = areas
+    st.pings = nil
+    return true
+end
+
+-- a mark clicked: its sender opens its page
+function C.mark_click()
+    local mk = C.marks
+    if mk and mk.sender == nil and C.BT then
+        C.BT.mark_clicked(mk.from) -- (ours: the Monsters tab's)
+    elseif mk and mk.sender and vana.addons and vana.addons.send then
+        pcall(vana.addons.send, mk.sender, 'open', mk.from or { zone = mk.zone, name = mk.title })
+    end
+end
+
+-------------------------------------------------------------------------------
+-- On CatsEyeXI: the monster card and the Monsters tab (bestiary/: once the Bestiary addon). The card is its own window
+-- with its own settings (settings\addons\vanamaps\bestiary.json); the tab and its pages live in this window.
+-------------------------------------------------------------------------------
+
+C.BESTIARY = require('bestiary.card')(C)
+C.BT = require('bestiary.tab')(C)
+
+if vana.addons and vana.addons.send then
+    vana.events.on('addon_message', function (e)
+        if e.topic == 'mark' then
+            local ok, err = pcall(C.mark, e.from, e.data)
+            if not ok then fail('mark', err) end
+        elseif e.topic == 'clear' and C.marks and C.marks.sender == e.from then
+            C.marks = nil
+        end
+    end)
+    vana.events.on('addon_unloaded', function (e)
+        if C.marks and C.marks.sender == e.name then C.marks = nil end
+    end)
 end
 
 -------------------------------------------------------------------------------
@@ -916,6 +1031,23 @@ local function settings_body(dl, x, y, w, h, t)
     if pass ~= cfg.move_pass then cfg.move_pass = pass changed = true end
     ly = ly + S(30)
 
+    -- the monster card and the Monsters tab, on CatsEyeXI
+    if C.on_cexi and C.on_cexi() and C.BESTIARY then
+        local bcfg = C.BESTIARY.cfg
+        ly = ly + S(10)
+        ly = U.section(dl, cx, ly, col, 'MONSTERS', 'paw')
+        local v = U.toggle(dl, '##vm_bcard', cx, ly + S(12), 'A card for the monster you target', bcfg.auto)
+        if v ~= bcfg.auto then bcfg.auto = v C.BESTIARY.save() end
+        ly = ly + S(30)
+        v = U.toggle(dl, '##vm_bfight', cx, ly + S(12), 'Put it away while you fight', bcfg.hide_engaged)
+        if v ~= bcfg.hide_engaged then bcfg.hide_engaged = v C.BESTIARY.save() end
+        ly = ly + S(32)
+        if U.button(dl, '##vm_bset', cx, ly, S(170), S(30), 'The card\'s settings', P.accent, 'ghost', 'sliders', F.semi, T.small) then
+            C.BESTIARY.st.settings = true
+        end
+        ly = ly + S(40)
+    end
+
     -- right: the map's behaviour
     local ry = U.section(dl, rx, cy, col, 'ON THE MAP', 'location-dot')
     local function tog(key, label, field)
@@ -1149,9 +1281,12 @@ end
 local function draw_main(t, dt)
     local sw, sh = vana.ui.screen()
     local legend_h = (PAD.shown() and st.pad_focused) and S(28) or 0
-    cfg.w = math.max(W.min_w, math.min(cfg.w, sw / U.scale() - 8))
+    -- the Monsters tab's pane (CatsEyeXI): the window grows by it, the map keeps its size
+    local pane_w = (C.BT and not st.settings_open and C.BT.pane_shown()) and C.BT.pane_width(dt) or 0
+    local extra = pane_w > 0 and (pane_w + S(12)) or 0
+    cfg.w = math.max(W.min_w, math.min(cfg.w, (sw - extra) / U.scale() - 8))
     cfg.h = math.max(W.min_h, math.min(cfg.h, sh / U.scale() - 8 - legend_h / U.scale()))
-    local w, h = math.floor(S(cfg.w)), math.floor(S(cfg.h) + legend_h)
+    local w, h = math.floor(S(cfg.w) + extra), math.floor(S(cfg.h) + legend_h)
     imgui.SetNextWindowSize({ w, h }, U.ALWAYS)
     imgui.SetNextWindowPos({ math.floor((sw - w) / 2), math.floor((sh - h) / 2) }, U.FIRST_USE_EVER)
     if st.focus_frames and st.focus_frames > 0 then
@@ -1206,10 +1341,12 @@ local function draw_main(t, dt)
                     bx, bw = bx + sbw + S(12), bw - sbw - S(12)
                 end
                 local strip = S(30)
-                C.CV.draw(dl, bx, by, bw, bh - strip - S(6), t, dt, false)
+                local mw = bw - extra
+                C.CV.draw(dl, bx, by, mw, bh - strip - S(6), t, dt, false)
                 if no_nav then imgui.PushItemFlag(2, true) end
-                C.CV.toolbar(dl, bx, by + bh - strip, bw, strip, false)
+                C.CV.toolbar(dl, bx, by + bh - strip, mw, strip, false)
                 if no_nav then imgui.PopItemFlag() end
+                if pane_w > 0 then C.BT.draw_pane(dl, bx + mw + S(12), by, pane_w, bh, t) end
             end
             -- the corner that sizes the window
             local gs = S(18)
@@ -1219,7 +1356,7 @@ local function draw_main(t, dt)
             if hot then imgui.SetMouseCursor(6) end
             if imgui.IsItemActive() then
                 local mx, my = imgui.GetMousePos()
-                cfg.w = math.max(W.min_w, (mx - x + S(4)) / U.scale())
+                cfg.w = math.max(W.min_w, (mx - x + S(4) - extra) / U.scale())
                 cfg.h = math.max(W.min_h, (my - y + S(4) - legend_h) / U.scale())
             end
             for i = 1, 3 do
@@ -1460,6 +1597,11 @@ vana.events.on('command', function (e)
         for _, s in ipairs(C.shared()) do if s.code == pin.code then entry = s end end
         entry = entry or C.receive(pin, '', true)
         if entry then C.open_shared(entry) st.focus_frames = 2 end
+    elseif what == 'clear' then
+        C.marks = nil
+        say('marks cleared')
+    elseif what == 'monsters' or what == 'bestiary' then
+        if C.on_cexi and C.on_cexi() then C.BT.show({}) else say('the Monsters tab is for CatsEyeXI') end
     elseif what == 'last' then
         local entry = C.shared()[1]
         if entry == nil then say('nobody has shared a pin with you yet') return true end

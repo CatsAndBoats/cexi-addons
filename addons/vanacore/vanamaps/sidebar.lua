@@ -8,11 +8,15 @@ return function (C)
     local cfg, st = C.cfg, C.st
 
     local SB = {}
-    local TABS = { { 'zones', 'Zones' }, { 'pins', 'Pins' }, { 'shared', 'Shared' } }
+    local BASE_TABS = { { 'zones', 'Zones' }, { 'pins', 'Pins' }, { 'shared', 'Shared' } }
+    local CEXI_TABS = { { 'zones', 'Zones' }, { 'monsters', 'Monsters' }, { 'pins', 'Pins' }, { 'shared', 'Shared' } }
+    -- (Monsters on CatsEyeXI only: its data is that server's)
+    local function tabs() return (C.on_cexi and C.on_cexi()) and CEXI_TABS or BASE_TABS end
     local L = { groups = nil, pin_counts = nil, pins_rev = nil }
 
     function SB.turn(by)
         local at = 1
+        local TABS = tabs()
         for i, tab in ipairs(TABS) do if tab[1] == cfg.side_tab then at = i end end
         cfg.side_tab = TABS[((at - 1 + by) % #TABS) + 1][1]
         st.pad_seat = true
@@ -354,7 +358,9 @@ return function (C)
         for _, e in ipairs(C.shared()) do if not e.seen then unseen = unseen + 1 end end
         local no_nav = C.pad_on and imgui.PushItemFlag ~= nil
         if no_nav then imgui.PushItemFlag(2, true) end
-        local tw = (iw - S(8)) / 3
+        local TABS = tabs()
+        if cfg.side_tab == 'monsters' and TABS ~= CEXI_TABS then cfg.side_tab = 'zones' end
+        local tw = (iw - S(4) * (#TABS - 1)) / #TABS
         for i, tab in ipairs(TABS) do
             local tx = ix + (i - 1) * (tw + S(4))
             local on = cfg.side_tab == tab[1]
@@ -377,7 +383,8 @@ return function (C)
         if no_nav then imgui.PopItemFlag() end
         local ly = iy + S(40)
         local lh = y + h - ly - S(10)
-        if cfg.side_tab == 'pins' then pins_tab(dl, ix, ly, iw, lh, t)
+        if cfg.side_tab == 'monsters' and C.BT then C.BT.draw_side(dl, ix, ly, iw, lh, t)
+        elseif cfg.side_tab == 'pins' then pins_tab(dl, ix, ly, iw, lh, t)
         elseif cfg.side_tab == 'shared' then shared_tab(dl, ix, ly, iw, lh, t)
         else zones_tab(dl, ix, ly, iw, lh, t) end
     end
