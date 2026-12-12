@@ -2,6 +2,7 @@
 """Releases each VanaCore addon in addons/vanacore/ as its own .vcaddon, one GitHub release per addon version.
 
     release_vcaddon.py [--only a,b] [--force] [--dry-run] [--work DIR]
+    release_vcaddon.py [--only a,b] [--force] --title
 
 An addon's release is tagged <name>-v<version> (its addon.version), so a version already released is passed over: push a
 change without bumping addon.version and nothing is released. --force puts the package up again on a release that's
@@ -57,16 +58,34 @@ def notes(manifest: dict, repo: str, tag: str, asset: str, change: str) -> str:
     return "\n".join(lines).strip() + "\n"
 
 
+def title(only: set[str], force: bool) -> str:
+    """What a run would release, for the workflow's job name: "vanacam 1.1.0, vanaradio 1.3.1"."""
+    found = []
+    for name in addon_folders(only):
+        try:
+            version = pack.manifest_for(os.path.join(ADDONS, name), name)["version"]
+        except (pack.Problem, OSError):
+            found.append(name)  # the release itself says what's wrong with it
+            continue
+        if force or not release_exists(f"{name}-v{version}"):
+            found.append(f"{name} {version}")
+    return ", ".join(found) or "Nothing new to release"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--only", default="", help="comma-separated addon folder names (blank: every addon)")
     ap.add_argument("--force", action="store_true", help="replace the package on a version already released")
     ap.add_argument("--dry-run", action="store_true", help="say what would be released and upload nothing")
+    ap.add_argument("--title", action="store_true", help="only print what would be released, names and versions")
     ap.add_argument("--work", help="the folder packages are built in (default: a temporary one); emptied at the end")
     args = ap.parse_args()
     repo = os.environ.get("GITHUB_REPOSITORY", "CatsAndBoats/cexi-addons")
     target = os.environ.get("GITHUB_SHA", "")
     only = {s.strip() for s in args.only.split(",") if s.strip()}
+    if args.title:
+        print(title(only, args.force))
+        return 0
     work = args.work or tempfile.mkdtemp(prefix="vcaddon-")
     os.makedirs(work, exist_ok=True)
     failed = []
