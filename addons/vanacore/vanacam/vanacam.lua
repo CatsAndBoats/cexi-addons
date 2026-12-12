@@ -8,7 +8,8 @@ In game (/vanacam and /freecam work as well as /photo):
   /photo on | off               the camera on, or off
   /photo window | open | close  the window alone
   /photo shot [seconds]         takes a photo, after a countdown if one is given (or set)
-  /photo key                    records a key of the path where the camera is (R while the camera is on)
+  /photo key [track]            records a key of the path where the camera is (R while the camera is on), or of a
+                                scene track from what is set now: fov, sun, weather, time, dof or anim
   /photo play | stop | rewind   the path (P while the camera is on)
   /photo seq <number or name>   picks a sequence
   /photo weather <name|0-19|off>     any weather, on your screen only
@@ -21,7 +22,7 @@ In game (/vanacam and /freecam work as well as /photo):
   /photo help                   this list
 
 How: vana.camera is the camera itself (VanaCore's /freecam); this addon is its window and what goes with it. seq.lua has
-the paths; fx.lua what it changes of /vana's picture settings (each put back when the camera goes off); tools.lua Orbit, the
+the paths, tracks.lua their scene tracks; fx.lua what it changes of /vana's picture settings (each put back when the camera goes off); tools.lua Orbit, the
 spots, the guides, the shutter and the timelapse; weather.lua, daytime.lua and anim.lua the weather, the hour and the
 animations, on this screen alone (nothing goes to the server); views.lua the window's pages; gfx.lua its controls.
 
@@ -30,7 +31,7 @@ Settings: settings\addons\vanacam\settings.json, and sequences.json beside it.
 
 addon.name    = 'vanacam'
 addon.author  = 'vekien'
-addon.version = '1.0.0'
+addon.version = '1.1.0'
 addon.desc    = 'VanaCam: the free camera as a photo studio. Lens, weather, time, looks, poses and camera paths.'
 
 local imgui = vana.imgui
@@ -47,7 +48,8 @@ local G = require('gfx')
 local clamp = G.clamp
 
 local DEFAULTS = {
-    scale = 0, opacity = 100, theme = 'aurora', page = 'camera', w = 440,
+    scale = 0, opacity = 100, theme = 'aurora', page = 'sequencer', w = 440,
+    sub = {},            -- the tabs' own tabs: tab -> the one picked
     dim = true,          -- the window fades while the pointer is off it and the camera is on
     hide_ui = false,     -- a path hides the interface while it plays
     snap = true,         -- the timeline's playhead and keys land on every 0.25 s
@@ -57,7 +59,7 @@ local DEFAULTS = {
     orbit = { around = 'me', radius = 6, height = 1.5, speed = 20 },
     shot = { clean = true, timer = 0 },
     lapse_rate = 30,     -- the timelapse: Vana'diel minutes a second
-    fold = {},           -- a page's parts that are folded: id -> true
+    fold = {},           -- the parts of a page that are folded: id -> true
     looks = {},          -- your own looks: { name, v = { key -> text } }
     favs = {},           -- starred animation clips: { race, cat, entry, stem, name }
     spots = {},          -- camera spots by zone: zone -> { { name, x, y, z, yaw, tilt, fov } }
@@ -71,7 +73,7 @@ local C = {
         open = false, auto = false, hidden = false, shown = false, anim = 0, seen = 0, dim = 1,
         -- the path: the playhead, playing, the timeline's drag
         head = 0, playing = false, pending_play = false, rate = 1, last = 0, scrub = false, drag = nil, driving = false,
-        selected = 1, we_hid = false, quiet_on = false, binds_on = false, bound = {}, confirm_delete = 0,
+        selected = 1, sel_track = nil, sel_tkey = 1, we_hid = false, quiet_on = false, binds_on = false, bound = {}, confirm_delete = 0,
         key_time = { 0 }, name_buf = { '' }, spot_buf = { '' }, key_bufs = {},
         -- the pose
         anim_cat = 0, anim_entry = 0, anim_stem = '', anim_loop = true, anim_speed = 1, anim_loaded = true,
@@ -117,7 +119,7 @@ function C.me()
 end
 
 -- (settings of an earlier version, or edited by hand: every table the pages index is one)
-for _, key in ipairs({ 'guides', 'orbit', 'shot', 'fold', 'looks', 'favs', 'spots' }) do
+for _, key in ipairs({ 'sub', 'guides', 'orbit', 'shot', 'fold', 'looks', 'favs', 'spots' }) do
     if type(cfg[key]) ~= 'table' then
         cfg[key] = {}
         for k, v in pairs(DEFAULTS[key]) do cfg[key][k] = v end
@@ -136,6 +138,7 @@ C.W, C.T, C.A = part('weather'), part('daytime'), part('anim')
 C.AD = C.A ~= nil and part('animdata') or nil
 if C.AD == nil then C.A = nil end
 
+C.TR = require('tracks')(C) -- (before seq.lua: a sequence's tracks are kept with it)
 local SQ = require('seq')(C)
 C.SQ = SQ
 local FX = require('fx')(C)
@@ -194,7 +197,7 @@ function C.set_daytime(minute, quiet)
     return ok
 end
 
--- the Pose page's animation off: the game's own motion back, the files it added taken off, your character facing as it did
+-- the Character page's animation off: the game's own motion back, the files it added taken off, your character facing as it did
 local function anim_off()
     local A = C.A
     if A ~= nil then
@@ -274,22 +277,33 @@ local function drop_old(now)
     end
 end
 
+-- the whole view as ImGui draws on it: the game's own frame, which is shown at another size when the two differ (a window
+-- with a title bar: 1600 high shown 1498), and how wide a unit of it looks beside its height (1 when they don't)
+local function view()
+    local w, h, gw, gh = vana.ui.screen()
+    if (gw or 0) <= 0 or (gh or 0) <= 0 or (w or 0) <= 0 or (h or 0) <= 0 then return w, h, 1 end
+    return gw, gh, (w / gw) / (h / gh)
+end
+
 local function auto_scale()
     local _, sh = vana.ui.screen()
     return math.max(60, math.min(250, math.floor((sh or 1080) / 1080 * 100 / 5 + 0.5) * 5))
 end
 function C.scale_now() return (cfg.scale and cfg.scale > 0) and cfg.scale or auto_scale() end
 
-local WIN = { min_w = 400, max_w = 720, pad = 12, tabs_h = 26, note_h = 20, note_for = 4 }
+local WIN = { min_w = 400, pad = 12, tabs_h = 26, subs_h = 26, note_h = 20, note_for = 4 }
 
 local function draw_window(t, now, cs)
     local sw, sh = vana.ui.screen()
-    cfg.w = clamp(tonumber(cfg.w) or DEFAULTS.w, WIN.min_w, math.max(WIN.min_w, math.min(WIN.max_w, sw / U.scale() - 8)))
+    local max_w = math.max(WIN.min_w, sw / U.scale() - 8) -- (as wide as the screen)
+    cfg.w = clamp(tonumber(cfg.w) or DEFAULTS.w, WIN.min_w, max_w)
     local page = cfg.page
+    local subs, sub = V.SUBS[page], V.sub(page)
+    local shown = sub ~= nil and page .. '.' .. sub or page
     local noted = st.note ~= nil and now - (st.note_at or 0) < WIN.note_for
     local w = math.floor(S(cfg.w))
-    local top = S(V.HEADER) + S(WIN.tabs_h) + S(8)
-    local h = top + S(st.page_h[page] or 300) + (noted and S(WIN.note_h) or 0) + S(WIN.pad)
+    local top = S(V.HEADER) + S(WIN.tabs_h) + S(8) + (subs ~= nil and S(WIN.subs_h) + S(8) or 0)
+    local h = top + S(st.page_h[shown] or 300) + (noted and S(WIN.note_h) or 0) + S(WIN.pad)
     h = math.floor(math.min(h, sh - S(8)))
     imgui.SetNextWindowSize({ w, h }, U.ALWAYS)
     imgui.SetNextWindowPos({ math.floor(sw - w - S(40)), math.floor(S(110)) }, U.FIRST_USE_EVER)
@@ -304,26 +318,33 @@ local function draw_window(t, now, cs)
             local kx, ky = math.max(0, math.min(x, sw - w)), math.max(0, math.min(y, sh - h))
             if (kx ~= x or ky ~= y) and not imgui.IsMouseDown(0) then imgui.SetWindowPos({ kx, ky }) end
             -- the pointer on it (or a list of its open, or a slider held): it's read, so it's whole
-            if G.over(x - S(10), y - S(10), w + S(20), h + S(20)) or imgui.IsAnyItemActive() or imgui.IsPopupOpen('', 3072) then
-                st.seen = now -- (3072: any popup, at any level)
+            if G.over(x - S(10), y - S(10), w + S(20), h + S(20)) or imgui.IsAnyItemActive() or G.picking() then
+                st.seen = now
             end
             local mg = S(40)
             dl:PushClipRect({ x - mg, y - mg }, { x + w + mg, y + h + mg }, false)
             U.shadow(dl, x, y, w, h, S(14), C.alpha)
             dl:PopClipRect()
             U.panel(dl, x, y, w, h, P.bg, 1, S(14), P.line)
-            local hy = V.header(dl, x, y, w, t, cs)
+            local hy = V.header(dl, x, y, w, h, t, cs)
             local lx, lw = x + S(WIN.pad), w - S(WIN.pad) * 2
             -- the tabs: the one picked shows from the next frame (the window is as tall as this one's page)
-            local picked = G.tabs(dl, '##vc_tabs', lx, y + hy, lw, S(WIN.tabs_h), V.TABS, page)
+            local picked, from = G.tabs(dl, '##vc_tabs', lx, y + hy, lw, S(WIN.tabs_h), V.TABS, page)
             if picked ~= page then
                 finish_drag()
                 cfg.page = picked
                 C.keep()
             end
+            if subs ~= nil then
+                local under = G.subtabs(dl, '##vc_sub_' .. page, lx, y + hy + S(WIN.tabs_h) + S(8), lw, S(WIN.subs_h), subs, sub, from)
+                if under ~= sub then
+                    cfg.sub[page] = under
+                    C.keep()
+                end
+            end
             local py = y + top
-            local ended = V.page(page, dl, lx, py, lw, { now = now, t = t, cs = cs })
-            st.page_h[page] = math.max(40, (ended - py) / U.scale())
+            local ended = V.page(page, sub, dl, lx, py, lw, { now = now, t = t, cs = cs })
+            st.page_h[shown] = math.max(40, (ended - py) / U.scale())
             if noted then
                 local a = clamp((WIN.note_for - (now - st.note_at)) / 0.5, 0, 1)
                 local ny = y + h - S(WIN.pad) - S(WIN.note_h) / 2 + S(2)
@@ -338,7 +359,7 @@ local function draw_window(t, now, cs)
             if hot then imgui.SetMouseCursor(5) end -- ResizeEW
             if imgui.IsItemActive() then
                 local px = imgui.GetMousePos()
-                cfg.w = math.floor(clamp((px - x + S(4)) / U.scale(), WIN.min_w, WIN.max_w) + 0.5)
+                cfg.w = math.floor(clamp((px - x + S(4)) / U.scale(), WIN.min_w, max_w))
             end
             if imgui.IsItemDeactivated() then C.keep() end
             for i = 1, 2 do
@@ -429,17 +450,21 @@ vana.events.on('present', function ()
         if U.frame(dt, C.scale_now() / 100, t) then
             G.frame(dt)
             if guides and not TL.hiding() then
-                ok, err = pcall(TL.draw_guides, vana.ui.screen())
+                ok, err = pcall(TL.draw_guides, view())
                 if not ok then fail('guides', err) end
             end
-            if (show or st.anim > 0) and not TL.hiding() then draw_window(t, now, cs) end
-            local sw, sh = vana.ui.screen()
+            if (show or st.anim > 0) and not TL.hiding() then
+                draw_window(t, now, cs)
+                ok, err = pcall(G.draw_picker, C.alpha)
+                if not ok then fail('dropdown', err) end
+            end
+            local sw, sh = view()
             ok, err = pcall(TL.draw_countdown, sw, sh, now)
             if not ok then fail('countdown', err) end
             pcall(G.draw_tip, dt)
         end
     end
-    -- the Look page's changes this frame, taken up by the renderer at once
+    -- the Look tab's changes this frame, taken up by the renderer at once
     FX.flush()
     local got, io = pcall(imgui.GetIO)
     st.typing = G.typing() or (got and io ~= nil and io.WantTextInput == true)
@@ -466,6 +491,7 @@ local HELP = {
     '/photo on, off: the camera  |  /photo window, open, close: the window alone',
     '/photo shot [seconds]: takes a photo, after a countdown if one is given',
     '/photo key: records a key of the path  |  /photo play, stop, rewind  |  /photo seq <number or name>',
+    '/photo key <fov, sun, weather, time, dof or anim>: a key of that scene track, from what is set now',
     '/photo weather <name, 0 to 19, or off>  |  /photo time <hour, hh:mm, a word, or off>: on your screen only',
     '/photo orbit [off]: the camera circles your character or your target',
     '/photo spot [name]: keeps where the camera is  |  /photo spot go <number or name>  |  /photo spot list',
@@ -617,7 +643,18 @@ vana.events.on('command', function (e)
     elseif what == 'shot' or what == 'shoot' or what == 'snap' then
         if not typed_over then TL.shoot(tonumber(rest)) end
     elseif what == 'key' or what == 'add' then
-        if not typed_over then SQ.add_key() end
+        if typed_over then
+            return true
+        elseif rest == '' or rest:lower() == 'camera' or rest:lower() == 'path' then
+            SQ.add_key()
+        else
+            local id = C.TR.find(rest)
+            if id ~= nil then
+                C.TR.add_key(id)
+            else
+                tell('no track "' .. rest .. '": fov, sun, weather, time, dof or anim (or none, for the camera)')
+            end
+        end
     elseif what == 'play' then
         if not typed_over then
             TL.orbit_stop()
@@ -702,8 +739,16 @@ vana.events.on('load', function ()
     local valid = false
     V = require('views')(C)
     C.V = V
+    -- (the page open when an earlier version was last used: where it is now)
+    local moved = V.MOVED[cfg.page]
+    if moved ~= nil then
+        local under = cfg.sub[cfg.page] or moved[2]
+        cfg.sub[cfg.page] = nil
+        cfg.page = moved[1]
+        if under ~= nil then cfg.sub[cfg.page] = under end
+    end
     for _, tab in ipairs(V.TABS) do valid = valid or tab[1] == cfg.page end
-    if not valid then cfg.page = 'camera' end
+    if not valid then cfg.page = 'sequencer' end
     st.old_until = clock() + 3
 end)
 

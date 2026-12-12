@@ -13,14 +13,14 @@ G.CP = {
     camera = 0xF030, video = 0xF03D, film = 0xF008, play = 0xF04B, pause = 0xF04C, stop = 0xF04D, rewind = 0xF048,
     power = 0xF011, xmark = 0xF00D, minimize = 0xF2D1, gear = 0xF013, sliders = 0xF1DE, eye = 0xF06E, eye_off = 0xF070,
     magnet = 0xF076, sun = 0xF185, moon = 0xF186, palette = 0xF53F, cube = 0xF1B2, layers = 0xF5FD, gauge = 0xF3FD,
-    tag = 0xF02B, tree = 0xF1BB, seedling = 0xF4D8, folder = 0xF07B, pen = 0xF304, plus = 0xF067, trash = 0xF2ED,
+    tag = 0xF02B, tree = 0xF1BB, seedling = 0xF4D8, folder = 0xF07B, pen = 0xF304, copy = 0xF0C5, plus = 0xF067, trash = 0xF2ED,
     info = 0xF05A, wind = 0xF72E, loop = 0xF363, pin = 0xF3C5, curve = 0xF55B, route = 0xF4D7, clock = 0xF017,
-    hourglass = 0xF252, locate = 0xF601, ease = 0xF1FE, cloud_sun = 0xF6C4, bullseye = 0xF140, crosshairs = 0xF05B,
+    hourglass = 0xF252, locate = 0xF601, ease = 0xF1FE, cloud_sun = 0xF6C4, cloud = 0xF0C2, bullseye = 0xF140, crosshairs = 0xF05B,
     arrows_h = 0xF07E, droplet = 0xF043, fire = 0xF06D, water = 0xF773, lightbulb = 0xF0EB, person = 0xF183,
     list = 0xF03A, half = 0xF042, star = 0xF005, check = 0xF00C, undo = 0xF0E2, chev_down = 0xF078,
     chev_right = 0xF054, chev_left = 0xF053, image = 0xF03E, grid = 0xF00A, expand = 0xF065, bookmark = 0xF02E,
     keyboard = 0xF11C, orbit = 0xF021, user = 0xF007, magic = 0xF0D0, crop = 0xF125, stopwatch = 0xF2F2,
-    walking = 0xF554, warn = 0xF071, lens = 0xF002,
+    walking = 0xF554, warn = 0xF071, lens = 0xF002, snowflake = 0xF2DC, compass = 0xF14E,
 }
 local CP = G.CP
 
@@ -41,27 +41,43 @@ local function utf8(c)
     return s
 end
 
--- an icon centred on (cx, cy); size in the kit's units
-function G.icon(dl, cx, cy, cp, color, size, alpha)
+-- Where an icon's middle is, from where its text is put. A glyph's box is rounded out to whole pixels, up to half a pixel off
+-- its shape on each side: it's measured four times as large, where that hardly counts, from the text's left and the
+-- baseline (the font's ascent), and scaled down.
+local function icon_mid(cp, size)
     if glyphs.scale ~= U.scale() then glyphs.mid, glyphs.scale = {}, U.scale() end
     local px = S(size)
     local key = cp * 4096 + math.floor(px * 4 + 0.5)
     local c = glyphs.mid[key]
     if c == nil then
-        local gx, gy
-        local ok, baked = pcall(F.icons.GetFontBaked, F.icons, px)
-        if ok and baked then
-            local ok2, g = pcall(baked.FindGlyph, baked, cp)
-            if ok2 and g and g.X1 > g.X0 then gx, gy = (g.X0 + g.X1) / 2, (g.Y0 + g.Y1) / 2 end
-        end
-        if gx == nil then
+        local ok, gx, gy = pcall(function ()
+            local baked, big = F.icons:GetFontBaked(px), F.icons:GetFontBaked(math.max(64, px * 4))
+            local glyph, k = big:FindGlyph(cp), px / big.Size
+            return (glyph.X0 + glyph.X1) / 2 * k, baked.Ascent * px / baked.Size - (big.Ascent - (glyph.Y0 + glyph.Y1) / 2) * k
+        end)
+        if not ok then
             local w, h = U.measure(utf8(cp), F.icons, size)
             gx, gy = w / 2, h / 2
         end
         c = { gx, gy }
         glyphs.mid[key] = c
     end
-    dl:AddText(F.icons, px, { cx - c[1], cy - c[2] }, u32(color, alpha), utf8(cp))
+    return c[1], c[2]
+end
+
+-- an icon centred on (cx, cy); size in the kit's units. ImGui puts text on whole pixels by dropping the fraction, up to a
+-- pixel left and up of where it was asked: the nearest whole pixel is asked for instead.
+function G.icon(dl, cx, cy, cp, color, size, alpha)
+    local gx, gy = icon_mid(cp, size)
+    dl:AddText(F.icons, S(size), { math.floor(cx - gx + 0.5), math.floor(cy - gy + 0.5) }, u32(color, alpha), utf8(cp))
+end
+
+-- (cx, cy) moved to where an icon there really has its middle, half a pixel at most, for the box or circle round it. The
+-- height is the same for every icon, so a row of them keeps its line.
+function G.icon_spot(cx, cy, cp, size)
+    local gx = icon_mid(cp, size)
+    local _, gy = icon_mid(CP.camera, size)
+    return math.floor(cx - gx + 0.5) + gx, math.floor(cy - gy + 0.5) + gy
 end
 
 -- values eased between frames, by key (a switch's knob, a tab's pill)
@@ -132,7 +148,7 @@ end
 function G.icon_button(dl, key, x, y, size, cp, color, tip, on)
     imgui.SetCursorScreenPos({ x, y })
     local pressed, hovered, hv = U.hit(key, size, size, size / 2)
-    local cx, cy = x + size / 2, y + size / 2
+    local cx, cy = G.icon_spot(x + size / 2, y + size / 2, cp, T.small)
     dl:AddCircleFilled({ cx, cy }, size / 2, u32(color, (on and 0.2 or 0.08) + 0.16 * hv), 32)
     if hv > 0 or on then dl:AddCircle({ cx, cy }, size / 2, u32(color, on and 0.7 or 0.55 * hv), 32, 1) end
     G.icon(dl, cx, cy, cp, mix(color, P.text, 0.35 * hv), T.small)
@@ -149,11 +165,35 @@ function G.tool(dl, key, x, cy, cp, on, enabled, tip)
     local pressed, hovered, hv = U.hit(key, w, h, S(7))
     if not enabled then hv = 0 end
     local lit = ease(key .. '.on', on and 1 or 0)
+    local mx
+    mx, cy = G.icon_spot(x + w / 2, cy, cp, T.small)
+    x = mx - w / 2
     if lit > 0.01 then dl:AddRectFilled({ x, cy - h / 2 }, { x + w, cy + h / 2 }, u32(P.accent, 0.16 * lit), S(7)) end
     if hv > 0 then dl:AddRect({ x, cy - h / 2 }, { x + w, cy + h / 2 }, u32(P.accent, 0.45 * hv), S(7), 15, 1) end
     G.icon(dl, x + w / 2, cy, cp, mix(mix(P.faint, P.text, hv), mix(P.accent, P.cyan, hv), lit), T.small, enabled and 1 or 0.4)
     if hovered and tip then G.tip(tip) end
     return pressed and enabled
+end
+
+-- the record button of a timeline's row: red, its middle on cy, `w` wide. It's dim while there's nothing it could record,
+-- and still pressed then (what it calls says why).
+G.REC = '#E5484D'
+function G.record(dl, key, x, cy, w, h, ready, tip)
+    local y, r = cy - h / 2, S(6)
+    imgui.SetCursorScreenPos({ x, y })
+    local pressed, hovered, hv = U.hit(key, w, h, r)
+    local a = ready and 1 or 0.35
+    dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(mix(G.REC, '#FFFFFF', 0.14 * hv), a), r)
+    if hv > 0 then dl:AddRect({ x - S(1.5), y - S(1.5) }, { x + w + S(1.5), y + h + S(1.5) }, u32(G.REC, 0.5 * hv * a), r + S(1.5), 15, S(1.5)) end
+    U.draw_ripples(dl, key, x, y, w, h, '#FFFFFF')
+    -- a record dot and KF (the dot drawn, as the font's bullet sits low beside capitals)
+    local label, dot, gap = 'KF', S(2.5), S(3.5)
+    local lx = x + (w - dot * 2 - gap - U.measure(label, F.semi, T.tiny)) / 2
+    dl:AddCircleFilled({ lx + dot, cy }, dot, u32('#FFFFFF', ready and 1 or 0.6), 16)
+    U.text_mid(dl, lx + dot * 2 + gap, cy, label, '#FFFFFF', F.semi, T.tiny, ready and 1 or 0.6)
+    if pressed then U.ripple_at(key) end
+    if hovered and tip then G.tip(tip) end
+    return pressed
 end
 
 -- how wide a button of that label (and icon) is
@@ -328,55 +368,6 @@ function G.switch(dl, key, x, cy, on, enabled, tip)
     return on, changed
 end
 
--- A list to pick from, shown as its pick: options { { id, name } | { header = name }... }. The list scrolls when it's
--- long (an animation's). Returns the pick, and whether it changed.
-function G.select(dl, key, x, cy, w, options, value, enabled, tip)
-    enabled = enabled ~= false
-    local h, r = S(24), S(7)
-    imgui.SetCursorScreenPos({ x, cy - h / 2 })
-    local pressed, hovered, hv = U.hit(key, w, h, r)
-    if not enabled then hv = 0 end
-    local a = enabled and 1 or 0.4
-    local name = '-'
-    for _, o in ipairs(options) do
-        if o.header == nil and o[1] == value then name = o[2] end
-    end
-    dl:AddRectFilled({ x, cy - h / 2 }, { x + w, cy + h / 2 }, u32(mix(P.well, P.card_hi, 0.4 * hv), a), r)
-    dl:AddRect({ x, cy - h / 2 }, { x + w, cy + h / 2 }, u32(mix(P.line, P.accent, hv), a), r, 15, 1)
-    U.text_mid(dl, x + S(9), cy, U.fit(name, F.text, T.small, w - S(32)), P.text, F.text, T.small, a)
-    G.icon(dl, x + w - S(12), cy, CP.chev_down, mix(P.dim, P.text, hv), T.tiny - 2, a)
-    if hovered and tip then G.tip(tip) end
-    if pressed and enabled then imgui.OpenPopup(key) end
-    local changed = false
-    local _, sh = vana.ui.screen()
-    local list_w = math.max(w, S(150))
-    local list_h = math.min(#options * S(21) + S(12), S(290))
-    local py = cy + h / 2 + S(3)
-    if py + list_h > sh - S(6) then py = math.max(S(6), cy - h / 2 - S(3) - list_h) end
-    imgui.SetNextWindowPos({ x, py })
-    imgui.SetNextWindowSize({ list_w, list_h })
-    imgui.PushStyleVar(2, { S(6), S(6) }) -- WindowPadding
-    imgui.PushStyleVar(14, { S(6), S(3) }) -- ItemSpacing
-    if imgui.BeginPopup(key) then
-        local ok, err = pcall(U.with_font, F.text, T.small, function ()
-            for i, o in ipairs(options) do
-                if o.header ~= nil then
-                    imgui.TextDisabled(o.header)
-                elseif imgui.Selectable(o[2] .. '##' .. key .. i, o[1] == value) then
-                    value, changed = o[1], true
-                end
-            end
-        end)
-        imgui.EndPopup()
-        if not ok then
-            imgui.PopStyleVar(2)
-            error(err, 0)
-        end
-    end
-    imgui.PopStyleVar(2)
-    return value, changed
-end
-
 -- a value between two arrows: returns -1, 0 or 1 (an arrow pressed; held, it repeats)
 G.STEPPER_W = 104
 function G.stepper(dl, key, x, cy, text, enabled, w)
@@ -417,27 +408,111 @@ function G.section(dl, key, x, y, w, label, folded, right_w)
     return y + h, pressed
 end
 
--- the tabs: cells of one width, each an icon and a word; tabs { { id, label, cp }... }. Returns the pick.
+-- A picked tab's pill, as /vana's (Game Options, Buttons) and its banners' glass: shaded left to right, lit from above, with
+-- a thin edge of the accent and a glint along its top and, weaker, its bottom. On whole pixels, one rectangle for each pixel
+-- row of the corners and one for the rest, so there's no seam. `a` its alpha.
+local function glass_pill(dl, x, y, w, h, radius, a)
+    x, y, w, h = math.floor(x + 0.5), math.floor(y + 0.5), math.floor(w + 0.5), math.floor(h + 0.5)
+    local r = math.max(1, math.floor(radius + 0.5))
+    local from, to = mix(P.bg, P.accent, 0.46), mix(P.bg, P.accent, 0.15)
+    local deep = math.max(r + 1, math.floor(h * 0.5))
+    local function shade(top, bottom, inset)
+        local l, rr = u32(mix(from, to, inset / w), a), u32(mix(from, to, 1 - inset / w), a)
+        dl:AddRectFilledMultiColor({ x + inset, top }, { x + w - inset, bottom }, l, rr, rr, l)
+    end
+    local function light(k) return u32('#FFFFFF', 0.13 * math.max(0, 1 - k / deep) * a) end
+    for k = 0, r - 1 do
+        local inset = r - math.sqrt(r * r - (r - k - 0.5) ^ 2)
+        shade(y + k, y + k + 1, inset)
+        shade(y + h - k - 1, y + h - k, inset)
+        dl:AddRectFilled({ x + inset, y + k }, { x + w - inset, y + k + 1 }, light(k))
+    end
+    shade(y + r, y + h - r, 0)
+    dl:AddRectFilledMultiColor({ x, y + r }, { x + w, y + deep }, light(r), light(r), light(deep), light(deep))
+    dl:AddRect({ x, y }, { x + w, y + h }, u32(P.accent, 0.5 * a), r, 15, 1)
+    local glint = mix(P.accent, '#FFFFFF', 0.6)
+    local none = u32(glint, 0)
+    local function line(top, peak, strength)
+        local lit, x1, x2 = u32(glint, strength * a), x + r, x + w - r
+        local at = math.floor(x1 + (x2 - x1) * peak + 0.5)
+        dl:AddRectFilledMultiColor({ x1, top }, { at, top + 1 }, none, lit, lit, none)
+        dl:AddRectFilledMultiColor({ at, top }, { x2, top + 1 }, lit, none, none, lit)
+    end
+    line(y, 0.3, 0.95)
+    line(y + h - 1, 0.7, 0.6)
+end
+
+-- the tabs: a sunken bar, in it a cell for each, its icon and words and an even share of what's left over; tabs
+-- { { id, label, cp }... }. Returns the pick and the middle of `value`'s cell (the sub-tabs point at it).
 function G.tabs(dl, key, x, y, w, h, tabs, value)
-    local cw = w / #tabs
+    local font, size, widths, sum = F.semi, T.small, nil, 0
+    for _, try in ipairs({ T.small, T.tiny }) do -- (smaller words where the window is narrow)
+        size, widths, sum = try, {}, 0
+        for i, tab in ipairs(tabs) do
+            widths[i] = U.measure(tab[2], font, size) + S(18)
+            sum = sum + widths[i]
+        end
+        if w - sum >= S(12) * #tabs then break end
+    end
+    local pad, tx, mid = (w - sum) / #tabs, x, x + w / 2
     dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(P.well, 0.7), S(9))
     dl:AddRect({ x, y }, { x + w, y + h }, u32(P.line, 0.8), S(9), 15, 1)
     for i, tab in ipairs(tabs) do
-        local tx = x + (i - 1) * cw
+        local cw = widths[i] + pad
+        if value == tab[1] then mid = tx + cw / 2 end
         imgui.SetCursorScreenPos({ tx, y })
         local pressed, _, hv = U.hit(key .. i, cw, h, S(7))
         if pressed then value = tab[1] end
         local t = ease(key .. i, value == tab[1] and 1 or 0)
         if t > 0.01 then
-            dl:AddRectFilled({ tx + S(2), y + S(2) }, { tx + cw - S(2), y + h - S(2) }, u32(P.accent, 0.24 * t), S(7))
-            dl:AddRect({ tx + S(2), y + S(2) }, { tx + cw - S(2), y + h - S(2) }, u32(P.accent, 0.85 * t), S(7), 15, 1)
+            glass_pill(dl, tx + S(2), y + S(2), cw - S(4), h - S(4), S(7), t)
         end
-        local color = mix(mix(P.dim, P.text, hv), mix(P.accent, P.text, 0.55), t)
-        local lw = tab[2] ~= '' and (U.measure(tab[2], F.semi, T.tiny)) or 0
-        local iw = S(12) + (lw > 0 and S(5) or 0)
-        local sx = tx + (cw - iw - lw) / 2
-        G.icon(dl, sx + S(6), y + h / 2, tab[3], color, T.tiny)
-        if lw > 0 then U.text_mid(dl, sx + iw, y + h / 2, tab[2], color, F.semi, T.tiny) end
+        if hv > 0 and t < 0.99 then
+            dl:AddRectFilled({ tx + S(2), y + S(2) }, { tx + cw - S(2), y + h - S(2) }, u32(P.card_hi, 0.6 * hv * (1 - t)), S(7))
+        end
+        local color = mix(mix(P.dim, P.text, hv), mix(P.cyan, P.text, 0.25), t)
+        G.icon(dl, tx + pad / 2 + S(6), y + h / 2, tab[3], color, size)
+        U.text_mid(dl, tx + pad / 2 + S(18), y + h / 2, tab[2], color, font, size)
+        tx = tx + cw
+    end
+    return value, mid
+end
+
+-- a tab's own tabs: a bar of buttons under it, pointing up at it (`from`: that tab's middle), each as wide as its word and
+-- an even share of what's left over, the picked one filled; tabs { { id, label, short }... }, the short
+-- labels where the window is too narrow for the full ones. Returns the pick.
+function G.subtabs(dl, key, x, y, w, h, tabs, value, from)
+    local font, size, inset, gap = F.semi, T.small, S(2.5), S(2)
+    local room = w - inset * 2 - gap * (#tabs - 1)
+    local widths, sum
+    local labels
+    for _, try in ipairs({ { T.small }, { T.small, true }, { T.tiny, true } }) do
+        size, widths, sum, labels = try[1], {}, 0, {}
+        for i, tab in ipairs(tabs) do
+            labels[i] = try[2] and tab[3] or tab[2]
+            widths[i] = (U.measure(labels[i], font, size))
+            sum = sum + widths[i]
+        end
+        if room - sum >= S(10) * #tabs then break end
+    end
+    local pad = math.max(0, (room - sum) / #tabs)
+    local fill, edge = mix(P.bg, P.accent, 0.12), mix(P.line, P.accent, 0.55)
+    -- the bar and its pointer
+    local at = from
+    dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(fill), S(8))
+    dl:AddRect({ x, y }, { x + w, y + h }, u32(edge, 0.8), S(8), 15, 1)
+    dl:AddTriangleFilled({ at - S(7), y + 1 }, { at, y - S(6) }, { at + S(7), y + 1 }, u32(edge, 0.8))
+    dl:AddTriangleFilled({ at - S(5.5), y + S(1) }, { at, y - S(4.5) }, { at + S(5.5), y + S(1) }, u32(fill))
+    local tx, top, bottom = x + inset, y + inset, y + h - inset
+    for i, tab in ipairs(tabs) do
+        local cw = widths[i] + pad
+        imgui.SetCursorScreenPos({ tx, top })
+        local pressed, _, hv = U.hit(key .. i, cw, bottom - top, S(6))
+        if pressed then value = tab[1] end
+        local t = ease(key .. i, value == tab[1] and 1 or 0)
+        dl:AddRectFilled({ tx, top }, { tx + cw, bottom }, u32(mix(mix(P.card_hi, P.accent, 0.12 + 0.22 * hv), P.accent, t)), S(6))
+        U.text_mid(dl, tx + pad / 2, y + h / 2, labels[i], mix(mix(P.text, P.dim, 0.35 * (1 - hv)), P.ink, t), font, size)
+        tx = tx + cw + gap
     end
     return value
 end
@@ -523,6 +598,221 @@ end
 -- whether a text box had the keyboard this frame or the last (Escape and the binds are the box's then)
 function G.typing()
     return imgui.GetFrameCount() - FIELD.active_frame <= 1
+end
+
+-------------------------------------------------------------------------------
+-- A list to pick from, with a search box over it (VanaRadio's dropdown): G.select draws its pick and opens it, and
+-- G.draw_picker, once the window is drawn, draws the list in a window of its own under it
+-------------------------------------------------------------------------------
+
+local PICK = nil   -- the one open: { key, rect, options, value, query, focus, search, at, frame }
+local PICKED = nil -- what was just picked, for its G.select to say next frame: { key, value, frame }
+
+-- options { { id, name } | { header = name }... }. Returns the pick, and whether one was picked (the same again too).
+function G.select(dl, key, x, cy, w, options, value, enabled)
+    enabled = enabled ~= false
+    local h, r = S(24), S(7)
+    local y, frame = cy - h / 2, imgui.GetFrameCount()
+    local changed = false
+    if PICKED ~= nil and PICKED.key == key then
+        if enabled and frame - PICKED.frame <= 1 then value, changed = PICKED.value, true end
+        PICKED = nil
+    end
+    imgui.SetCursorScreenPos({ x, y })
+    local pressed, _, hv = U.hit(key, w, h, r)
+    local open = PICK ~= nil and PICK.key == key
+    if not enabled then
+        hv = 0
+        if open then PICK, open = nil, false end
+    elseif pressed then
+        open = not open
+        PICK = open and { key = key, query = { '' }, last = '', focus = 3, search = true, at = U.clock() } or nil
+    end
+    if open then
+        PICK.rect, PICK.options, PICK.value, PICK.frame = { x = x, y = y, w = w, h = h }, options, value, frame
+    end
+    local a = enabled and 1 or 0.4
+    local name = '-'
+    for _, o in ipairs(options) do if o.header == nil and o[1] == value then name = o[2] end end
+    dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(mix(P.well, P.card_hi, 0.4 * hv), a), r)
+    dl:AddRect({ x, y }, { x + w, y + h }, u32(open and P.cyan or mix(P.line, P.accent, hv), open and 0.95 or a), r, 15, 1)
+    U.text_mid(dl, x + S(9), cy, U.fit(name, F.text, T.small, w - S(32)), P.text, F.text, T.small, a)
+    G.icon(dl, x + w - S(12), cy, CP.chev_down, mix(P.faint, P.text, math.max(hv, open and 1 or 0)), T.tiny * 0.8, a)
+    return value, changed
+end
+
+function G.picking() return PICK ~= nil end
+
+-- what's in the list: the options a search finds, by their names or their heading's, under the headings that have any
+local ROW_H, HEAD_H = 25, 22
+local function picker_rows(options, text)
+    local rows, head, whole = {}, nil, false
+    for i, o in ipairs(options) do
+        if o.header ~= nil then
+            head, whole = o, text ~= '' and o.header:lower():find(text, 1, true) ~= nil
+        elseif text == '' or whole or o[2]:lower():find(text, 1, true) then
+            if head ~= nil then rows[#rows + 1], head = head, nil end
+            rows[#rows + 1] = { i, o }
+        end
+    end
+    return rows
+end
+
+local function picker_row(dl, i, o, x, y, w, h, chosen)
+    imgui.SetCursorScreenPos({ x, y })
+    local pressed, _, hv = U.hit('##vc_pick_' .. i, w, h, S(7))
+    if chosen then dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(P.accent, 0.2), S(7))
+    elseif hv > 0.01 then dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(P.text, 0.06 * hv), S(7)) end
+    local font = chosen and F.semi or F.text
+    U.text_mid(dl, x + S(10), y + h / 2, U.fit(o[2], font, T.small, w - S(chosen and 36 or 18)), chosen and P.text or mix(P.dim, P.text, 0.55 + 0.45 * hv), font, T.small)
+    if chosen then G.icon(dl, x + w - S(16), y + h / 2, CP.check, P.cyan, T.tiny) end
+    return pressed
+end
+
+-- alpha: the window's own
+function G.draw_picker(alpha)
+    local d = PICK
+    if d == nil then return end
+    -- (what opened it wasn't drawn: another tab, its part folded, the window shut)
+    if d.frame ~= imgui.GetFrameCount() then PICK = nil return end
+    local sw, sh = vana.ui.screen()
+    local r = d.rect
+    local w = math.max(r.w, S(170))
+    local tall = 0
+    for _, o in ipairs(d.options) do tall = tall + S(o.header ~= nil and HEAD_H or ROW_H) end
+    local h = math.min(S(380), sh - S(40), S(50) + math.max(tall, S(60)))
+    local x = math.max(S(8), math.min(sw - w - S(8), r.x))
+    local y = r.y + r.h + S(4)
+    if y + h > sh - S(8) then y = math.max(S(8), r.y - h - S(4)) end
+    imgui.SetNextWindowPos({ x, y }, U.ALWAYS)
+    imgui.SetNextWindowSize({ w, h }, U.ALWAYS)
+    if d.focus > 0 then
+        imgui.SetNextWindowFocus()
+        d.focus = d.focus - 1
+    end
+    local picked, ok, err = false, true, nil
+    U.set_window_alpha(alpha)
+    U.push_theme()
+    if imgui.Begin('##vanacam_pick', nil, U.WINDOW_FLAGS + U.NO_SAVE) then
+        ok, err = pcall(function ()
+            local dl = imgui.GetWindowDrawList()
+            local mg = S(30)
+            dl:PushClipRect({ x - mg, y - mg }, { x + w + mg, y + h + mg }, false)
+            U.shadow(dl, x, y, w, h, S(10), 1.3)
+            dl:PopClipRect()
+            U.panel(dl, x, y, w, h, P.glass, 1, S(10), mix(P.accent, P.line, 0.35))
+            imgui.SetCursorScreenPos({ x + S(7), y + S(7) })
+            if d.search then
+                imgui.SetKeyboardFocusHere()
+                d.search = nil
+            end
+            G.field('##vc_pick_search', 'Search', d.query, w - S(14), T.small, 48)
+            local text = d.query[1]:lower():gsub('^%s+', ''):gsub('%s+$', '')
+            if d.query[1] == '' then G.icon(dl, x + w - S(21), y + S(19), CP.lens, P.faint, T.tiny) end
+            imgui.SetCursorScreenPos({ x + S(5), y + S(37) })
+            local lw = w - S(7)
+            if imgui.BeginChild('##vc_pick_list', { lw, h - S(43) }, 256, 0) then -- (256: NavFlattened)
+                ok, err = pcall(function ()
+                    local cdl = imgui.GetWindowDrawList()
+                    local ox, oy = imgui.GetCursorScreenPos()
+                    local scroll, at = imgui.GetScrollY(), 0
+                    for _, row in ipairs(picker_rows(d.options, text)) do
+                        local rh = S(row.header ~= nil and HEAD_H or ROW_H)
+                        local chosen = row.header == nil and row[2][1] == d.value
+                        -- (opened on the one chosen now, in the middle)
+                        if chosen and d.focus > 0 then imgui.SetScrollY(math.max(0, at + rh / 2 - (h - S(43)) / 2)) end
+                        if at + rh >= scroll - S(90) and at <= scroll + h + S(90) then -- (only those in view, and near it)
+                            if row.header ~= nil then
+                                U.text_mid(cdl, ox + S(10), oy + at + rh / 2 + S(1), row.header, P.accent2, F.disp, T.small)
+                            elseif picker_row(cdl, row[1], row[2], ox, oy + at, lw - S(12), rh - S(2), chosen) then
+                                picked, PICKED = true, { key = d.key, value = row[2][1], frame = imgui.GetFrameCount() }
+                            end
+                        end
+                        at = at + rh
+                    end
+                    if d.last ~= text then
+                        d.last = text
+                        imgui.SetScrollY(0)
+                    end
+                    if at == 0 then
+                        U.text_center(cdl, ox, oy + S(30), lw - S(12), 'Nothing matches', P.faint, F.text, T.small)
+                        at = S(60)
+                    end
+                    imgui.SetCursorScreenPos({ ox, oy + at })
+                    imgui.Dummy({ 1, S(4) })
+                end)
+            end
+            imgui.EndChild()
+            if not ok then error(err, 0) end
+        end)
+    end
+    imgui.End()
+    U.pop_theme()
+    U.set_window_alpha(1)
+    if not ok then
+        PICK = nil
+        error(err, 0)
+    end
+    -- (a hint of the window's own, under the list, isn't said over it)
+    if G.over(x, y, w, h) then TIP.text = nil end
+    if picked then
+        PICK = nil
+        return
+    end
+    -- closed by Escape, or a click away from it and its own box
+    if imgui.IsKeyPressed(U.KEY_ESCAPE) then
+        PICK = nil
+    elseif (imgui.IsMouseClicked(0) or imgui.IsMouseClicked(1)) and U.clock() - d.at > 0.15
+        and not G.over(x, y, w, h) and not G.over(r.x, r.y, r.w, r.h) then
+        PICK = nil
+    end
+end
+
+-- The window's background, over its panel: the header's colour, `head` tall, fading down to the glass (the kit's aurora
+-- without its grid and its moving lights), and a soft shade in the window's top-left corner. `r`: the panel's rounding.
+local SHADE, SHADE_A = 256, 0.5
+function G.backdrop(dl, x, y, w, h, head, t, r)
+    local c1 = mix(P.accent, P.cyan, 0.5 + 0.5 * math.sin(t * 0.6))
+    local c2 = mix(P.accent2, P.accent, 0.5 + 0.5 * math.sin(t * 0.9 + 2))
+    local function lc(f) return u32(mix(c1, P.glass, f), 0.32 * (1 - f)) end
+    local function rc(f) return u32(mix(c2, P.glass, f), 0.18 * (1 - f)) end
+    r = math.floor(r)
+    -- how far in the rounded corner starts, `dy` down (a gradient's rectangle has square ones, so there it goes by the pixel)
+    local function inset(dy)
+        local yc = r - dy - 0.5
+        return r - math.sqrt(r * r - yc * yc)
+    end
+    dl:PushClipRect({ x, y }, { x + w, y + h }, true)
+    for dy = 0, r - 1 do
+        local ins, f0, f1 = inset(dy), dy / head, (dy + 1) / head
+        dl:AddRectFilledMultiColor({ x + ins, y + dy }, { x + w - ins, y + dy + 1 }, lc(f0), rc(f0), rc(f1), lc(f1))
+    end
+    dl:AddRectFilledMultiColor({ x, y + r }, { x + w, y + head }, lc(r / head), rc(r / head), u32(P.glass, 0), u32(P.glass, 0))
+    -- the shade: round the corner, in cells, as one rectangle's four colours would show its diagonal
+    local size, cells = S(SHADE), 10
+    local function shade(px, py)
+        local d = math.min(1, math.sqrt(px * px + py * py) / size)
+        return u32('#000000', SHADE_A * (1 - d) * (1 - d))
+    end
+    local function row(y0, y1, ins)
+        local x0 = ins
+        for i = 1, cells do
+            local x1 = math.floor(size * i / cells)
+            if x0 * x0 + y0 * y0 >= size * size then break end
+            dl:AddRectFilledMultiColor({ x + x0, y + y0 }, { x + x1, y + y1 }, shade(x0, y0), shade(x1, y0), shade(x1, y1), shade(x0, y1))
+            x0 = x1
+        end
+    end
+    for dy = 0, r - 1 do row(dy, dy + 1, inset(dy)) end
+    local y0 = r
+    for i = 1, cells do
+        local y1 = math.floor(size * i / cells)
+        if y1 > y0 then
+            row(y0, y1, 0)
+            y0 = y1
+        end
+    end
+    dl:PopClipRect()
 end
 
 return G
