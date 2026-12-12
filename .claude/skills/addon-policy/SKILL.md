@@ -1,6 +1,6 @@
 ---
 name: addon-policy
-description: CatsEyeXI's addon policy (the five tiers T0-T4, the decision tree staff walk, the approved and prohibited addons, the penalties) and how to vet an Ashita v4 or VanaCore addon or plugin against it. Use when asked to vet, review, classify or approve an addon, whether an addon is allowed on CatsEyeXI, which tier something is, whether an addon belongs in the launcher, or when the "Vet an addon" workflow asks for a verdict.
+description: CatsEyeXI's addon policy (the five tiers T0-T4, the decision tree staff walk, the approved and prohibited addons, the penalties) and how to vet an Ashita v4 or VanaCore addon or plugin against it. Use when asked to vet, review, classify or approve an addon, whether an addon is allowed on CatsEyeXI, which tier something is, or whether an addon belongs in the launcher.
 ---
 
 # CatsEyeXI addon policy

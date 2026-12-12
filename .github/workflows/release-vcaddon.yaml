@@ -61,8 +61,8 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then flags+=(--dry-run); fi
           python3 .github/scripts/release_vcaddon.py --only "$ONLY" --work "$RUNNER_TEMP/vcaddon" "${flags[@]}"
 
-      # Every workflow artifact in the repo goes, from this run and from any other workflow's runs (Publish to R2, Addon
-      # vet, ...), all pages of them. A dry run only lists them. One that's gone already (deleted by hand or expired) is
+      # Every workflow artifact in the repo goes, from this run and from any other workflow's runs, all pages of
+      # them. A dry run only lists them. One that's gone already (deleted by hand or expired) is
       # passed over; any other failure fails the step.
       - name: Clean up
         if: always()
