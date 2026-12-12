@@ -610,5 +610,32 @@ do
     check("another playlist's cell kept", w.E.row(SANDY).night, 'pl:' .. empty)
 end
 
+-- the last songs played
+do
+    w = world({ swaps = { town = 152 } })
+    w.zone(SANDY, 107)
+    w.run(3)
+    check('a swap isn\'t a song played', #w.E.recent(), 0)
+    w.E.set_preview(900)
+    w.E.set_preview(nil)
+    w.E.play(0)
+    check('nor a preview, nor silence', #w.E.recent(), 0)
+    w.E.play(109)
+    w.E.play(110)
+    w.E.next(1)
+    check('the latest first, Next\'s too', table.concat(w.E.recent(), ','), '111,110,109')
+    w.E.play(109)
+    check('each once', table.concat(w.E.recent(), ','), '109,111,110')
+    local plays = w.E.plays
+    check('no such song', w.E.play(5000) == false and w.E.plays == plays, true)
+    w.cfg.recent[#w.cfg.recent + 1] = 5000
+    check('one no longer there is left out', #w.E.recent(), 3)
+    for i, song in ipairs(w.E.all_songs()) do
+        if i <= 60 then w.E.play(song) end
+    end
+    check('fifty kept', #w.cfg.recent, 50)
+    check('the last of them first', w.E.recent()[1], w.E.all_songs()[60])
+end
+
 print(('%d checks, %d failed'):format(ran, failed))
 os.exit(failed == 0 and 0 or 1)

@@ -30,7 +30,7 @@ Settings: settings\addons\vanaradio\<Character>\settings.json.
 
 addon.name    = 'vanaradio'
 addon.author  = 'vekien'
-addon.version = '1.2.1'
+addon.version = '1.3.1'
 addon.desc    = 'VanaRadio: play any of the game\'s songs, swap its music, and give music to silent zones.'
 
 local imgui = vana.imgui
@@ -49,7 +49,7 @@ local SONGS, ZONES = require('songs'), require('zones')
 -- A choice is a song's number, 0 for silence, or 'mix' (one of the favourites at each zone-in); none is the server's.
 -- (radio.mode: 'repeat', 'next' or 'shuffle'; radio.from: 'all', 'favs' or a group of songs.lua's)
 local DEFAULTS = {
-    scale = 0, opacity = 100, w = 960, h = 720, theme = 'bard', page = 'songs', group = 'all',
+    scale = 0, opacity = 100, size = { w = 760, h = 580 }, theme = 'bard', page = 'songs', group = 'all',
     enabled = true, -- VanaRadio's choices at all
     respect = true, -- the server's special songs (a battle's, an event's) win over the swaps
     radio = { on = false, song = 109, mode = 'repeat', from = 'all', battle = true, elsewhere = true },
@@ -58,6 +58,7 @@ local DEFAULTS = {
     rows = {},
     swaps = {},  -- (settings of an earlier VanaRadio: now rows)
     favs = {},   -- song -> true
+    recent = {}, -- the last songs played, the latest first (engine.lua's E.recent)
     -- the player's playlists: { id, name, songs = { song, ... } } (engine.lua); pl_open: the ones opened in the list on the left
     playlists = {}, pl_next = 1, pl_open = {},
     unmute = 50, -- the Music Volume the speaker goes back to
@@ -189,8 +190,10 @@ C.PL = require('player')(C)
 C.K = require('packs')(C)
 C.CU = require('custom')(C)
 
+local saved_plays = 0 -- (E.plays at the last save)
 function C.save()
     C.rev = C.rev + 1
+    saved_plays = E.plays
     config:save()
     -- (a song of your own folders newly chosen: made ready)
     if C.CU.ok then pcall(C.CU.want_used) end
@@ -552,9 +555,10 @@ end
 -- The window
 -------------------------------------------------------------------------------
 
-local W = { min_w = 820, min_h = 560 }
+-- (in the kit's units; pad: from the window's edge to what's in it)
+local W = { min_w = 660, min_h = 420, pad = 12, radius = 14 }
 local V = nil
-local PAGES = { { 'songs', 'Songs' }, { 'swaps', 'Swaps' }, { 'custom', 'Custom' }, { 'settings', 'Settings' } }
+local PAGES = { { 'songs', 'Songs', G.CP.music }, { 'swaps', 'Swaps', G.CP.swap }, { 'custom', 'Custom', G.CP.folder }, { 'settings', 'Settings', G.CP.gear } }
 C.PAGES = PAGES
 
 local function auto_scale()
@@ -602,9 +606,10 @@ end
 local function draw_main(t, dt)
     local sw, sh = vana.ui.screen()
     local legend_h = (PAD.shown() and st.pad_focused) and S(28) or 0
-    cfg.w = math.max(W.min_w, math.min(cfg.w, sw / U.scale() - 8))
-    cfg.h = math.max(W.min_h, math.min(cfg.h, sh / U.scale() - 8 - legend_h / U.scale()))
-    local w, h = math.floor(S(cfg.w)), math.floor(S(cfg.h) + legend_h)
+    local size = cfg.size
+    size.w = math.max(W.min_w, math.min(size.w, sw / U.scale() - 8))
+    size.h = math.max(W.min_h, math.min(size.h, sh / U.scale() - 8 - legend_h / U.scale()))
+    local w, h = math.floor(S(size.w)), math.floor(S(size.h) + legend_h)
     imgui.SetNextWindowSize({ w, h }, U.ALWAYS)
     imgui.SetNextWindowPos({ math.floor((sw - w) / 2), math.floor((sh - h) / 2) }, U.FIRST_USE_EVER)
     if st.focus_frames and st.focus_frames > 0 then
@@ -625,9 +630,9 @@ local function draw_main(t, dt)
             y = y + (1 - fade) * S(14)
             local mg = S(40)
             dl:PushClipRect({ x - mg, y - mg }, { x + w + mg, y + h + mg }, false)
-            U.shadow(dl, x, y, w, h, S(16), fade)
+            U.shadow(dl, x, y, w, h, S(W.radius), fade)
             dl:PopClipRect()
-            U.panel(dl, x, y, w, h, P.bg, 1, S(16), P.line)
+            U.panel(dl, x, y, w, h, P.bg, 1, S(W.radius), P.line)
             st.pad_focused = imgui.IsWindowFocused(3)
             C.pad_on = PAD.capturing() and st.pad_focused
             if C.pad_on then
@@ -638,27 +643,27 @@ local function draw_main(t, dt)
             -- the header's buttons are the mouse's: the controller has buttons of its own for them
             local no_nav = C.pad_on and imgui.PushItemFlag ~= nil
             if no_nav then imgui.PushItemFlag(2, true) end
-            local hy = V.header(dl, x, y, w, t)
-            hy = hy + V.now_bar(dl, x + S(16), y + hy, w - S(32), t)
+            local hy = V.header(dl, x, y, w, h, t)
+            hy = hy + V.now_bar(dl, x + S(W.pad), y + hy, w - S(W.pad * 2), t)
             if no_nav then imgui.PopItemFlag() end
-            local bx, by = x + S(16), y + hy + S(12)
-            local bw, bh = w - S(32), y + h - (y + hy + S(12)) - S(18) - legend_h
+            local bx, by = x + S(W.pad), y + hy + S(8)
+            local bw, bh = w - S(W.pad * 2), y + h - by - S(W.pad) - legend_h
             if legend_h > 0 then draw_legend(dl, x, y + h - legend_h - S(4), w) end
             V.body(dl, bx, by, bw, bh, t, dt)
             -- the corner that sizes the window
-            local gs = S(18)
+            local gs = S(14)
             imgui.SetCursorScreenPos({ x + w - gs, y + h - gs })
             imgui.InvisibleButton('##vr_grip', { gs, gs })
             local hot = imgui.IsItemHovered() or imgui.IsItemActive()
             if hot then imgui.SetMouseCursor(6) end
             if imgui.IsItemActive() then
                 local px, py = imgui.GetMousePos()
-                cfg.w = math.max(W.min_w, (px - x + S(4)) / U.scale())
-                cfg.h = math.max(W.min_h, (py - y + S(4) - legend_h) / U.scale())
+                size.w = math.max(W.min_w, (px - x + S(4)) / U.scale())
+                size.h = math.max(W.min_h, (py - y + S(4) - legend_h) / U.scale())
             end
             for i = 1, 3 do
-                local o = S(4) * i
-                dl:AddLine({ x + w - S(5), y + h - S(5) - o }, { x + w - S(5) - o, y + h - S(5) }, U.u32(hot and P.accent or P.dim, hot and 0.9 or 0.5), 1)
+                local o = S(3) * i
+                dl:AddLine({ x + w - S(4), y + h - S(4) - o }, { x + w - S(4) - o, y + h - S(4) }, U.u32(hot and P.accent or P.dim, hot and 0.9 or 0.5), 1)
             end
             if imgui.IsItemDeactivated() then config:save() end
             if imgui.IsWindowFocused(3) and imgui.IsKeyPressed(U.KEY_ESCAPE) and not G.typing() then back() end
@@ -697,6 +702,8 @@ vana.events.on('present', function ()
             local was = cfg.radio.song
             E.tick(dt)
             if cfg.radio.song ~= was then C.rev = C.rev + 1 end
+            -- (a song that came on by itself: Last Played has it, and keeps it)
+            if E.plays ~= saved_plays then C.save() end
         end)
         if not ok and not st.engine_failed then
             st.engine_failed = true
@@ -710,6 +717,7 @@ vana.events.on('present', function ()
     local mini = C.M ~= nil and C.M.visible()
     if not (st.open or st.anim > 0 or mini or #U.anim.toasts > 0) then return end
     if not U.frame(dt, C.scale_now() / 100, t) then return end
+    G.frame(dt)
     if C.M then C.M.prepare() end
     PAD.frame(t, { id = 'vanaradio', capture = function () return st.open end })
     U.anim.pad_shown = PAD.shown()

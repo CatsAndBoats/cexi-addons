@@ -5,7 +5,9 @@ The game's music as you like it, in a window opened with `/radio`.
 - **Play any song.** All 220 of the game's songs, by the part of the game they came with, with a search box and
   favourites. A song plays wherever you go until it is stopped, over battles, mounts and zone changes (both can be left
   out in the settings). Next and previous, and after a song: loop it, go on in order, or randomise.
-- **Playlists.** Your own, under the favourites, to loop or shuffle (below).
+- **Last Played.** Under the favourites: the last 50 songs played, the latest first, each once. Songs the radio goes on to by
+  itself count; the swaps' and the ones only listened to don't.
+- **Playlists.** Your own, under those, to loop or shuffle (below).
 - **Swaps.** A table: *Add swap* adds a row for the zone you are in. A click on its place changes it to another zone, a kind
   of place (towns, fields, dungeons, everywhere else), the silent ones of a kind, or every zone. Each row has a song for
   the day, the night, battle alone, battle in a party and mounts, *Server* where it's left alone. The Mog House, fishing
@@ -77,7 +79,7 @@ raised (the same), and `python tools/addons_catalog.py build` run for the manife
 
 ## Playlists
 
-Under *Favourites* on the Songs page is *Playlists*. The + beside a song (and beside the star at the top) opens a dropdown
+Under *Favourites* and *Last Played* on the Songs page is *Playlists*. The + beside a song (and beside the star at the top) opens a dropdown
 of your playlists: click one to put the song in it (or, when it's there already, take it out), or type a name and press
 Enter, or click *New playlist*, to start one with that song. A playlist is a branch in the list on the left: the arrow
 opens it on its songs (click one to play the playlist from there), the name shows it in the panel (*Play*, and *Delete*,
