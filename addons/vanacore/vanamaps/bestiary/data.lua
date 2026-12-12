@@ -282,14 +282,20 @@ local function remember(id, entry)
     dirty[zone_of(id)] = true
 end
 
+-- a request that failed is not tried again for RETRY seconds, whether or not there is an older answer to show
+local function waiting(e) return e ~= nil and mono() - e.at < RETRY end
+
+local asking = {} -- id -> true while its request is out: one at a time for each monster
 local function ask(id)
-    if inflight >= 3 or mono() < D.pause_until then return false end
+    if asking[id] or inflight >= 3 or mono() < D.pause_until then return false end
+    asking[id] = true
     inflight = inflight + 1
     D.requests = D.requests + 1
     D.state[id] = D.state[id] == 'ready' and 'ready' or 'loading'
     local url = D.SITE .. '/api/mob/spawn/' .. tostring(id)
     local ok, err = pcall(vana.http.get, url, { timeout = 10, max_time = 20, headers = { Accept = 'application/json' } },
         function (res, e)
+            asking[id] = nil
             inflight = inflight - 1
             if e or not res then
                 D.err[id] = { at = mono(), why = e and (e.code or tostring(e)) or 'no answer' }
@@ -323,6 +329,7 @@ local function ask(id)
             D.state[id] = 'ready'
         end)
     if not ok then
+        asking[id] = nil
         inflight = inflight - 1
         D.err[id] = { at = mono(), why = tostring(err) }
         D.state[id] = 'error'
@@ -353,13 +360,11 @@ function D.get(id, name, camp)
     local age = entry and (now() - (entry.at or 0)) or nil
     local state = D.state[id]
     if entry and entry.none then
-        if age > (camp and CAMP_NONE_FRESH or NONE_FRESH) and state ~= 'loading' then ask(id) end
+        if age > (camp and CAMP_NONE_FRESH or NONE_FRESH) and not waiting(D.err[id]) then ask(id) end
         return nil, 'none'
     end
     if entry and entry.json then
-        if age > FRESH and state ~= 'loading' and state ~= 'refreshing' then
-            if ask(id) then D.state[id] = 'ready' end
-        end
+        if age > FRESH and not waiting(D.err[id]) and ask(id) then D.state[id] = 'ready' end
         local s = D.shaped[id]
         if s == nil then
             local ok, shaped = pcall(D.shape, entry.json)
@@ -371,7 +376,7 @@ function D.get(id, name, camp)
     end
     if state == 'loading' then return nil, 'loading' end
     local e = D.err[id]
-    if e and mono() - e.at < RETRY then return nil, 'error', e.why end
+    if waiting(e) then return nil, 'error', e.why end
     if not ask(id) then return nil, e and 'error' or 'loading', e and e.why end
     return nil, 'loading'
 end
@@ -425,9 +430,12 @@ local zone_files_read = {}
 
 local function zone_file(z) return 'bestiary/zones/' .. z .. '.json' end
 
+local asking_zone = {} -- zone -> true while its request is out
 local function ask_zone(z)
+    if asking_zone[z] then return false end
     -- ('loading' only once it's asked: a request the limits held back is asked again next time)
     local asked = fetch('/api/zone/' .. z .. '/mobs', function (status, j, why)
+        asking_zone[z] = nil
         if status == 404 then
             D.zone_mem[z] = { at = now(), none = true }
             D.zone_state[z] = 'none'
@@ -443,7 +451,10 @@ local function ask_zone(z)
         local text = vana.json.encode(D.zone_mem[z])
         if text then pcall(vana.settings.write, zone_file(z), text) end
     end)
-    if asked and D.zone_state[z] ~= 'ready' then D.zone_state[z] = 'loading' end
+    if asked then
+        asking_zone[z] = true
+        if D.zone_state[z] ~= 'ready' then D.zone_state[z] = 'loading' end
+    end
     return asked
 end
 
@@ -459,16 +470,16 @@ function D.zone(z)
     local state = D.zone_state[z]
     local age = entry and (now() - (entry.at or 0)) or nil
     if entry and entry.none then
-        if age > NONE_FRESH and state ~= 'loading' then ask_zone(z) end
+        if age > NONE_FRESH and not waiting(D.zone_err[z]) then ask_zone(z) end
         return nil, 'none'
     end
     if entry and entry.data then
-        if age > FRESH and state ~= 'loading' then ask_zone(z) end
+        if age > FRESH and not waiting(D.zone_err[z]) then ask_zone(z) end
         return entry.data, 'ready'
     end
     if state == 'loading' then return nil, 'loading' end
     local e = D.zone_err[z]
-    if e and mono() - e.at < RETRY then return nil, 'error', e.why end
+    if waiting(e) then return nil, 'error', e.why end
     if not ask_zone(z) then return nil, e and 'error' or 'loading', e and e.why end
     return nil, 'loading'
 end
