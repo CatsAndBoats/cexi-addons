@@ -10,6 +10,27 @@ return function (C)
     local V = {}
     local GOLD = '#FFD166'
 
+    -- a marked row's background: the accent, with a sheen on its left that fades out along the row
+    local function marked(dl, x, y, w, h, alpha)
+        local r = math.floor(S(7))
+        dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(P.accent, alpha), r)
+        local reach, shine = math.min(w * 0.6, S(150)), mix(P.cyan, '#FFFFFF', 0.35)
+        local function strip(y0, y1, ins)
+            -- (brightest at the top left; inside the corners it starts as far along the fade as it starts along the row)
+            local function c(at) return u32(shine, (0.28 - 0.17 * (at - y) / h) * (1 - ins / reach)) end
+            local none = u32(shine, 0)
+            dl:AddRectFilledMultiColor({ x + ins, y0 }, { x + reach, y1 }, c(y0), none, none, c(y1))
+        end
+        -- the rounded corners a pixel at a time, as a gradient's rectangle has square ones
+        for dy = 0, r - 1 do
+            local yc = r - dy - 0.5
+            local ins = r - math.sqrt(r * r - yc * yc)
+            strip(y + dy, y + dy + 1, ins)
+            strip(y + h - dy - 1, y + h - dy, ins)
+        end
+        strip(y + r, y + h - r, 0)
+    end
+
     local function time_text(seconds)
         if seconds == nil or seconds <= 0 then return '' end
         return C.time_text(seconds)
@@ -55,14 +76,14 @@ return function (C)
     end
 
     local function nothing(text)
-        return { units = 80, draw = function (dl, x, y, w, h) U.text_center(dl, x, y + h / 2, w, text, P.faint, F.text, T.small) end }
+        return { units = 60, draw = function (dl, x, y, w, h) U.text_center(dl, x, y + h / 2, w, text, P.faint, F.text, T.small) end }
     end
 
     -- the search box, its glass at its end; true when what it holds changed
     local function search(dl, id, hint, buf, x, y, w)
         imgui.SetCursorScreenPos({ x, y })
         local changed = G.field(id, hint, buf, w, T.small, 48)
-        if (buf[1] or '') == '' then G.icon(dl, x + w - S(18), y + S(13.5), CP.search, P.faint, T.small) end
+        if (buf[1] or '') == '' then G.icon(dl, x + w - S(14), y + S(12), CP.search, P.faint, T.tiny) end
         return changed
     end
     local function words(buf) return ((buf[1] or ''):lower():gsub('^%s+', ''):gsub('%s+$', '')) end
@@ -71,25 +92,26 @@ return function (C)
     -- The header, and what is playing
     ---------------------------------------------------------------------------
 
-    function V.header(dl, x, y, w, t)
-        local h = S(62)
-        U.aurora(dl, x, y, w, h + S(30), t, S(16))
+    function V.header(dl, x, y, w, win_h, t)
+        local h = S(44)
+        G.backdrop(dl, x, y, w, win_h, h + S(16), t, S(14))
         -- the logo, the title's letters and the buttons share a middle (the title's box has more room under its letters than
         -- over them, so it starts lower than a centred box would); the zone's name sits on the title's line
-        local mid = y + S(32)
-        G.icon(dl, x + S(38), mid, CP.radio, mix(P.accent, P.cyan, 0.5 + 0.5 * math.sin(t * 1.3)), T.h1)
-        local tw = U.gradient_text(dl, x + S(60), mid - S(13.6), 'VanaRadio', P.text, mix(P.accent, P.text, 0.35), F.dispb, T.title)
+        local mid = y + S(23)
+        G.icon(dl, x + S(24), mid, CP.radio, mix(P.accent, P.cyan, 0.5 + 0.5 * math.sin(t * 1.3)), T.h2)
+        local tw = U.gradient_text(dl, x + S(41), mid - S(10.5), 'VanaRadio', P.text, mix(P.accent, P.text, 0.35), F.dispb, T.h1)
         local where = E.zone and C.zone_name(E.zone) or ''
         if where ~= '' then
-            G.icon(dl, x + S(60) + tw + S(22), y + h / 2 + S(3), CP.pin, P.dim, T.tiny)
-            U.text_mid(dl, x + S(60) + tw + S(32), y + h / 2 + S(3), U.fit(where, F.text, T.small, w - tw - S(260)), P.dim, F.text, T.small)
+            local zx = x + S(41) + tw + S(16)
+            G.icon(dl, zx, mid + S(1), CP.pin, P.dim, T.tiny)
+            U.text_mid(dl, zx + S(9), mid + S(1), U.fit(where, F.text, T.small, w - tw - S(180)), P.dim, F.text, T.small)
         end
-        local size = S(32)
-        local ix, iy = x + w - S(22) - size, mid - size / 2
+        local size, gap = math.floor(S(26) + 0.5), math.floor(S(5) + 0.5) -- (whole pixels, so they're spaced alike)
+        local ix, iy = math.floor(x + w - S(12) + 0.5) - size, mid - size / 2
         if G.icon_button(dl, '##vr_close', ix, iy, size, CP.xmark, P.dim, 'Close (Esc)') then C.open(false) end
-        ix = ix - size - S(6)
+        ix = ix - size - gap
         if G.icon_button(dl, '##vr_min', ix, iy, size, CP.minimize, P.dim, 'Minimize to the song\'s name') then C.minimize() end
-        ix = ix - size - S(6)
+        ix = ix - size - gap
         if G.icon_button(dl, '##vr_power', ix, iy, size, CP.power, cfg.enabled and P.ok or P.danger,
             cfg.enabled and 'On: click for the server\'s own music' or 'Off: click for your choices', cfg.enabled) then
             C.enable(not cfg.enabled)
@@ -158,23 +180,23 @@ return function (C)
 
     -- a button that is its icon alone: brighter, and a touch larger, under the pointer
     -- the song's name at the top: the window's own regular face
-    local function title_font() return F.text, T.h1 - 1 end
+    local function title_font() return F.text, T.h2 - 1 end
 
     local function bare_button(dl, key, cx, cy, size, cp, color, tip, scale)
         imgui.SetCursorScreenPos({ cx - size / 2, cy - size / 2 })
         local pressed, over, hv = U.hit(key, size, size, size / 2)
         local down = over and imgui.IsMouseDown(0)
-        G.icon(dl, cx, cy, cp, mix(color, '#FFFFFF', 0.45 * hv), T.body * (scale or 1) * (1 + 0.12 * hv - (down and 0.08 or 0)))
+        G.icon(dl, cx, cy, cp, mix(color, '#FFFFFF', 0.45 * hv), (T.body - 1) * (scale or 1) * (1 + 0.12 * hv - (down and 0.08 or 0)))
         if over and tip then G.tip(tip) end
         return pressed
     end
 
     function V.now_bar(dl, x, y, w, t)
-        local full = S(64)
-        U.panel(dl, x, y, w, full, P.glass, 0.94, S(12), P.line)
+        local full = S(52)
+        U.panel(dl, x, y, w, full, P.glass, 0.94, S(10), P.line)
         -- a shade darker at the left, fading out to the right: in smooth slices (fine ones at the rounded corners, which they follow)
         do
-            local radius, strongest = S(12), 0.72
+            local radius, strongest = S(10), 0.72
             local function shade(px) return strongest * (1 - px / w) ^ 1.2 end
             local stops, step = {}, math.max(2, S(2))
             local px = 0
@@ -204,11 +226,11 @@ return function (C)
         local on = r.on and cfg.enabled
         local heard = song ~= nil and song ~= 0
         -- two lines: the song's name and the buttons, then the place in the song and the volume
-        local row1, row2 = y + S(22), y + S(45)
-        local right = x + w - S(14)
+        local row1, row2 = y + S(17), y + S(38)
+        local right = x + w - S(10)
 
         -- the shuffle and the favourite at the right of the first line, over the volume
-        local size = S(30)
+        local size = S(24)
         local bx = right - size / 2
         local star = heard and song or (r.song ~= 0 and r.song or nil)
         local loved = star ~= nil and cfg.favs[star] == true
@@ -235,7 +257,7 @@ return function (C)
         if volume ~= nil then
             local muted = volume == 0
             local lw = U.measure('100%', F.semi, T.tiny)
-            local sw = S(96)
+            local sw = S(80)
             local sx = right - lw - S(10) - sw
             -- (thin, as the place in the song beside it: the knob only under the pointer)
             imgui.SetCursorScreenPos({ sx - S(6), row2 - S(8) })
@@ -258,19 +280,19 @@ return function (C)
             if held or hv > 0.02 then dl:AddCircleFilled({ sx + sw * f, row2 }, S(5) + (held and S(1) or 0), u32(held and P.cyan or '#F4F6FB'), 24) end
             local label = tostring(math.floor(volume + 0.5)) .. '%'
             U.text_mid(dl, right - U.measure(label, F.semi, T.tiny), row2, label, muted and P.danger or P.dim, F.semi, T.tiny)
-            local mx = sx - S(14) - S(12)
-            if bare_button(dl, '##vr_mute', mx, row2, S(24), muted and CP.mute or CP.volume, muted and P.danger or mix(P.dim, P.text, 0.6),
+            local mx = sx - S(10) - S(11)
+            if bare_button(dl, '##vr_mute', mx, row2, S(22), muted and CP.mute or CP.volume, muted and P.danger or mix(P.dim, P.text, 0.6),
                 muted and 'Muted: click to hear the game\'s music' or 'Mute the game\'s music', 0.85) then
                 C.toggle_mute()
                 C.save()
             end
-            bar_end = mx - S(12) - S(18)
+            bar_end = mx - S(11) - S(12)
         end
 
         -- the song's controls first on the first line (small), then its name, as far as the shuffle
-        local tx = x + S(18)
+        local tx = x + S(13)
         local mode_left = bx - size / 2
-        local small = S(24)
+        local small = S(22)
         local dim = mix(P.dim, P.text, 0.6)
         bx = tx + small / 2 - S(4)
         if bare_button(dl, '##vr_prev', bx, row1, small, CP.prev, dim, 'The song before', 0.8) then C.step(-1) end
@@ -288,12 +310,12 @@ return function (C)
         bx = bx + small + S(1)
         if bare_button(dl, '##vr_stop', bx, row1, small, CP.stop, on and dim or P.faint, on and 'Stop: back to the music of the place' or nil, 0.75) and on then C.stop() end
         -- (a hairline between the controls and the name)
-        local div = bx + small / 2 + S(6)
-        dl:AddLine({ div, row1 - S(9) }, { div, row1 + S(9) }, u32(P.line), 1)
+        local div = bx + small / 2 + S(4)
+        dl:AddLine({ div, row1 - S(8) }, { div, row1 + S(8) }, u32(P.line), 1)
         local title = song ~= nil and C.song_name(song) or (E.zone and 'Nothing known to be playing' or 'Known from your next zone')
         local tf, ts = title_font()
-        local nx = div + S(12)
-        U.text_mid(dl, nx, row1, U.fit(title, tf, ts, mode_left - S(14) - nx), P.text, tf, ts)
+        local nx = div + S(10)
+        U.text_mid(dl, nx, row1, U.fit(title, tf, ts, mode_left - S(10) - nx), P.text, tf, ts)
         seek_bar(dl, tx, row2, bar_end - tx)
         return full
     end
@@ -307,51 +329,50 @@ return function (C)
     -- a song's row. opts: prefix (of its buttons' names), click(id), on(id) (marked), preview (a button before it plays it)
     local function song_row(id, opts)
         local s = SONGS[id]
-        return { units = 36, draw = function (dl, x, y, w, h)
-            local bh = h - S(3)
+        return { units = 28, draw = function (dl, x, y, w, h)
+            local bh = h - S(2)
             local mid = y + bh / 2
             local playing = opts.on(id)
-            local left, star_w = opts.preview and S(38) or 0, S(26)
+            local left, star_w = opts.preview and S(32) or 0, S(24)
             local list_w = opts.lists == false and 0 or S(20)
             -- the row itself, between the button before it and the buttons after it
             imgui.SetCursorScreenPos({ x + left, y })
-            local pressed, _, hv = U.hit('##' .. opts.prefix .. id, w - left - star_w - list_w, bh, S(8))
-            dl:AddRectFilled({ x, y }, { x + w, y + bh }, u32(P.card, 0.45 + 0.35 * hv), S(8))
+            local pressed, _, hv = U.hit('##' .. opts.prefix .. id, w - left - star_w - list_w, bh, S(7))
+            dl:AddRectFilled({ x, y }, { x + w, y + bh }, u32(P.card, 0.45 + 0.35 * hv), S(7))
             if playing then
-                dl:AddRectFilled({ x, y }, { x + w, y + bh }, u32(P.accent, 0.2), S(8))
-                dl:AddRectFilled({ x, y + S(6) }, { x + S(3), y + bh - S(6) }, u32(P.cyan), S(2))
+                marked(dl, x, y, w, bh, 0.2)
             end
-            local tx = x + S(40)
+            local tx = x + S(32)
             if opts.preview then
-                imgui.SetCursorScreenPos({ x + S(4), y + S(2) })
+                imgui.SetCursorScreenPos({ x + S(3), y + S(2) })
                 local heard = E.preview == id or E.preview_wanted == id
-                local tapped, over, phv = U.hit('##' .. opts.prefix .. 'p' .. id, S(30), bh - S(4), S(8))
-                G.icon(dl, x + S(19), mid, heard and CP.stop or CP.play, heard and P.cyan or mix(P.dim, P.text, phv), T.small)
+                local tapped, over, phv = U.hit('##' .. opts.prefix .. 'p' .. id, S(26), bh - S(4), S(7))
+                G.icon(dl, x + S(16), mid, heard and CP.stop or CP.play, heard and P.cyan or mix(P.dim, P.text, phv), T.tiny)
                 if over then G.tip(heard and 'Stop listening' or 'Listen') end
                 if tapped then E.set_preview(not heard and id or nil) end
             elseif playing then
-                bars(dl, x + S(21), mid, S(14), imgui.GetTime(), P.cyan)
+                bars(dl, x + S(17), mid, S(12), imgui.GetTime(), P.cyan)
             else
-                G.icon(dl, x + S(20), mid, hv > 0.3 and CP.play or CP.music, mix(P.faint, P.text, hv), T.small)
+                G.icon(dl, x + S(17), mid, hv > 0.3 and CP.play or CP.music, mix(P.faint, P.text, hv), T.tiny)
             end
             -- from the right: the star, the length, the number
             imgui.SetCursorScreenPos({ x + w - star_w, y })
             local loved = cfg.favs[id] == true
-            local starred, sover, shv = U.hit('##' .. opts.prefix .. 's' .. id, star_w, bh, S(8))
-            G.icon(dl, x + w - S(16), mid, CP.star, loved and GOLD or mix(playing and P.dim or P.line, GOLD, shv), T.small)
+            local starred, sover, shv = U.hit('##' .. opts.prefix .. 's' .. id, star_w, bh, S(7))
+            G.icon(dl, x + w - S(14), mid, CP.star, loved and GOLD or mix(playing and P.dim or P.line, GOLD, shv), T.tiny + 1)
             if sover then G.tip(loved and 'Drop from favourites' or 'Add to favourites') end
             if starred then C.favourite(id) end
             if list_w > 0 then
                 -- (the playlists: in a playlist's own list the button takes the song out of it)
                 local bx0 = x + w - star_w - list_w
                 imgui.SetCursorScreenPos({ bx0, y })
-                local tapped, lover, lhv = U.hit('##' .. opts.prefix .. 'l' .. id, list_w, bh, S(8))
+                local tapped, lover, lhv = U.hit('##' .. opts.prefix .. 'l' .. id, list_w, bh, S(7))
                 local inside = opts.playlist ~= nil
                 local used = false
                 for _, p in ipairs(E.playlists()) do if E.pl_has(p.id, id) then used = true end end
                 local open = st.dd ~= nil and st.dd.key == '##vr_pd' .. id
                 local tint = (inside and mix(playing and P.dim or P.line, P.danger, lhv)) or (used and P.accent2 or mix(playing and P.dim or P.line, P.accent2, math.max(lhv, open and 1 or 0)))
-                G.icon(dl, bx0 + list_w / 2, mid, inside and CP.circle_minus or CP.circle_plus, tint, T.small)
+                G.icon(dl, bx0 + list_w / 2, mid, inside and CP.circle_minus or CP.circle_plus, tint, T.tiny + 1)
                 if lover and not open then G.tip(inside and 'Take it out of this playlist' or 'Add to a playlist') end
                 if tapped then
                     if inside then C.pl_toggle(opts.playlist, id)
@@ -364,31 +385,32 @@ return function (C)
             end
             local right = x + w - star_w - list_w - S(6)
             local length = time_text(s[3])
-            U.text_mid(dl, right - U.measure(length, F.text, T.small), mid, length, P.dim, F.text, T.small)
-            right = right - S(52)
+            U.text_mid(dl, right - U.measure(length, F.text, T.tiny), mid, length, P.dim, F.text, T.tiny)
+            right = right - S(40)
             local number = id < 1024 and tostring(id) or ''
             U.text_mid(dl, right - U.measure(number, F.text, T.tiny), mid, number, P.faint, F.text, T.tiny)
-            right = right - S(40)
+            right = right - S(34)
             if w > S(560) then
                 local g = C.kind_name(id) or ''
                 U.text_mid(dl, right - U.measure(g, F.text, T.tiny), mid, g, P.faint, F.text, T.tiny)
-                right = right - S(170)
+                right = right - S(150)
             end
-            U.text_mid(dl, tx, mid, U.fit(s[1], playing and F.semi or F.text, T.body, right - tx), playing and P.text or mix(P.dim, P.text, 0.6 + 0.4 * hv),
-                playing and F.semi or F.text, T.body)
+            U.text_mid(dl, tx, mid, U.fit(s[1], playing and F.semi or F.text, T.small, right - tx), playing and P.text or mix(P.dim, P.text, 0.6 + 0.4 * hv),
+                playing and F.semi or F.text, T.small)
             if pressed then opts.click(id) end
         end }
     end
 
-    -- the songs of a group ('all', 'favs', songs.lua's or a Pivot folder) that match what is typed: by title, a folder's by file
+    -- the songs of a group ('all', 'favs', 'recent', songs.lua's or a Pivot folder) that match what is typed: by title, a folder's by file
     local function songs_of(group, text)
         local out = {}
-        local from = group == 'all' and E.all_songs() or group == 'favs' and E.favourites() or E.group_songs(group)
+        local from = group == 'all' and E.all_songs() or group == 'favs' and E.favourites() or group == 'recent' and E.recent() or E.group_songs(group)
         for _, id in ipairs(from) do
             local s = SONGS[id]
             if text == '' or s[1]:lower():find(text, 1, true) or tostring(id) == text then out[#out + 1] = id end
         end
-        if group:sub(1, 3) == 'pl:' then return out end -- (a playlist's songs stay in the order it has them)
+        -- (a playlist's songs stay in the order it has them, the last played the latest first)
+        if group == 'recent' or group:sub(1, 3) == 'pl:' then return out end
         table.sort(out, function (a, b)
             local ta, tb = SONGS[a][1]:lower(), SONGS[b][1]:lower()
             if ta ~= tb then return ta < tb end
@@ -400,7 +422,7 @@ return function (C)
     local counts, counts_rev = nil, nil
     local function group_counts()
         if counts == nil or counts_rev ~= C.rev then
-            counts, counts_rev = { all = #E.all_songs(), favs = #E.favourites() }, C.rev
+            counts, counts_rev = { all = #E.all_songs(), favs = #E.favourites(), recent = #E.recent() }, C.rev
             for _, s in pairs(SONGS) do
                 counts[s[2]] = (counts[s[2]] or 0) + 1
             end
@@ -409,28 +431,27 @@ return function (C)
     end
 
     local function rail_row(g, count)
-        return { units = g.heading and 30 or 28, draw = function (dl, x, y, w, h)
-            if g.indent then x, w = x + S(12), w - S(12) end
+        return { units = g.heading and 26 or 24, draw = function (dl, x, y, w, h)
+            if g.indent then x, w = x + S(10), w - S(10) end
             if g.heading then y, h = y + S(2), h - S(2) end
             local rh = h - S(2)
             imgui.SetCursorScreenPos({ x, y })
             local pressed, over, hv = U.hit('##vr_g_' .. g.id, w, rh, S(7))
             local on = cfg.group == g.id
             if on then
-                dl:AddRectFilled({ x, y }, { x + w, y + rh }, u32(P.accent, 0.22), S(7))
-                dl:AddRectFilled({ x, y + S(5) }, { x + S(3), y + rh - S(5) }, u32(P.cyan), S(2))
+                marked(dl, x, y, w, rh, 0.22)
             elseif hv > 0.01 then
                 dl:AddRectFilled({ x, y }, { x + w, y + rh }, u32(P.text, 0.06 * hv), S(7))
             end
             local tint = g.id == 'favs' and GOLD or (on and P.cyan or (g.heading and P.accent2 or P.dim))
-            G.icon(dl, x + S(18), y + rh / 2, g.icon, tint, T.tiny)
+            G.icon(dl, x + S(14), y + rh / 2, g.icon, tint, T.tiny)
             local label = tostring(count)
             local lw = U.measure(label, F.semi, T.tiny)
             U.text_mid(dl, x + w - lw - S(8), y + rh / 2, label, P.faint, F.semi, T.tiny)
             local font = (on or g.heading) and F.semi or F.text
-            local name = U.fit(g.name, font, T.small, w - lw - S(52))
+            local name = U.fit(g.name, font, T.small, w - lw - S(40))
             local color = on and P.text or (g.heading and mix(P.accent2, P.text, 0.35 + 0.4 * hv) or mix(P.dim, P.text, hv))
-            U.text_mid(dl, x + S(34), y + rh / 2, name, color, font, T.small)
+            U.text_mid(dl, x + S(26), y + rh / 2, name, color, font, T.small)
             if over and name ~= g.name then G.tip(g.name) end
             if pressed and not on then
                 cfg.group = g.id
@@ -441,35 +462,34 @@ return function (C)
     end
     -- the playlists: a heading, then each as a branch that opens on its songs
     local function pl_heading()
-        return { units = 26, draw = function (dl, x, y, w, h)
-            G.icon(dl, x + S(18), y + h / 2 + S(2), CP.ordered, P.accent2, T.tiny)
-            U.text_mid(dl, x + S(34), y + h / 2 + S(2), 'PLAYLISTS', P.accent2, F.disp, T.tiny)
+        return { units = 22, draw = function (dl, x, y, w, h)
+            G.icon(dl, x + S(14), y + h / 2 + S(1), CP.ordered, P.accent2, T.tiny)
+            U.text_mid(dl, x + S(26), y + h / 2 + S(1), 'PLAYLISTS', P.accent2, F.disp, T.small)
             local n = tostring(#E.playlists())
-            U.text_mid(dl, x + w - U.measure(n, F.semi, T.tiny) - S(8), y + h / 2 + S(2), n, P.faint, F.semi, T.tiny)
+            U.text_mid(dl, x + w - U.measure(n, F.semi, T.tiny) - S(8), y + h / 2 + S(1), n, P.faint, F.semi, T.tiny)
         end }
     end
     local function pl_empty()
-        return { units = 24, draw = function (dl, x, y, w, h)
-            U.text_mid(dl, x + S(18), y + h / 2, U.fit('None yet: use the + beside a song', F.text, T.tiny, w - S(24)), P.faint, F.text, T.tiny)
+        return { units = 20, draw = function (dl, x, y, w, h)
+            U.text_mid(dl, x + S(14), y + h / 2, U.fit('None yet: use the + beside a song', F.text, T.tiny, w - S(20)), P.faint, F.text, T.tiny)
         end }
     end
     local function pl_row(p)
-        return { units = 28, draw = function (dl, x, y, w, h)
+        return { units = 24, draw = function (dl, x, y, w, h)
             local rh = h - S(2)
             local group = 'pl:' .. p.id
             local on = cfg.group == group
             local heard = cfg.radio.on and cfg.enabled and cfg.radio.list == p.id
             local count = #E.pl_songs(p.id)
             local open = cfg.pl_open[p.id] == true
-            local play_w, chev_w = S(28), S(26)
+            local play_w, chev_w = S(24), S(22)
             if on then
-                dl:AddRectFilled({ x, y }, { x + w, y + rh }, u32(P.accent, 0.22), S(7))
-                dl:AddRectFilled({ x, y + S(5) }, { x + S(3), y + rh - S(5) }, u32(P.cyan), S(2))
+                marked(dl, x, y, w, rh, 0.22)
             end
             -- the branch: a click opens and closes it
             imgui.SetCursorScreenPos({ x, y })
             local toggled, _, chv = U.hit('##vr_plc' .. p.id, chev_w, rh, S(7))
-            G.icon(dl, x + S(14), y + rh / 2, open and CP.chev_down or CP.chev_right, mix(P.faint, P.text, chv), T.tiny * 0.85)
+            G.icon(dl, x + S(12), y + rh / 2, open and CP.chev_down or CP.chev_right, mix(P.faint, P.text, chv), T.tiny * 0.8)
             if toggled then C.pl_open(p.id, not open) end
             -- the playlist: its songs on the right
             imgui.SetCursorScreenPos({ x + chev_w, y })
@@ -496,52 +516,53 @@ return function (C)
         end }
     end
     local function pl_track(p, id)
-        return { units = 24, draw = function (dl, x, y, w, h)
-            local rh = h - S(2)
+        return { units = 21, draw = function (dl, x, y, w, h)
+            local rh = h - S(1)
             local heard = cfg.radio.on and cfg.enabled and cfg.radio.song == id and cfg.radio.list == p.id
-            imgui.SetCursorScreenPos({ x + S(26), y })
-            local pressed, over, hv = U.hit('##vr_plt' .. p.id .. '_' .. id, w - S(26), rh, S(6))
-            if hv > 0.01 then dl:AddRectFilled({ x + S(26), y }, { x + w, y + rh }, u32(P.text, 0.06 * hv), S(6)) end
+            imgui.SetCursorScreenPos({ x + S(20), y })
+            local pressed, over, hv = U.hit('##vr_plt' .. p.id .. '_' .. id, w - S(20), rh, S(6))
+            if hv > 0.01 then dl:AddRectFilled({ x + S(20), y }, { x + w, y + rh }, u32(P.text, 0.06 * hv), S(6)) end
             -- (a line down the branch)
-            dl:AddLine({ x + S(14), y }, { x + S(14), y + h }, u32(P.line), 1)
-            if heard then bars(dl, x + S(38), y + rh / 2, S(10), imgui.GetTime(), P.cyan)
-            else G.icon(dl, x + S(38), y + rh / 2, CP.music, mix(P.line, P.dim, hv), T.tiny * 0.85) end
-            local name = U.fit(C.song_name(id), heard and F.semi or F.text, T.tiny, w - S(60))
-            U.text_mid(dl, x + S(50), y + rh / 2, name, heard and P.text or mix(P.dim, P.text, 0.5 + 0.5 * hv), heard and F.semi or F.text, T.tiny)
+            dl:AddLine({ x + S(12), y }, { x + S(12), y + h }, u32(P.line), 1)
+            if heard then bars(dl, x + S(30), y + rh / 2, S(10), imgui.GetTime(), P.cyan)
+            else G.icon(dl, x + S(30), y + rh / 2, CP.music, mix(P.line, P.dim, hv), T.tiny * 0.85) end
+            local name = U.fit(C.song_name(id), heard and F.semi or F.text, T.tiny, w - S(48))
+            U.text_mid(dl, x + S(41), y + rh / 2, name, heard and P.text or mix(P.dim, P.text, 0.5 + 0.5 * hv), heard and F.semi or F.text, T.tiny)
             if over and name ~= C.song_name(id) then G.tip(C.song_name(id)) end
             if pressed then C.pl_play(p.id, id) end
         end }
     end
     local function pl_none()
-        return { units = 22, draw = function (dl, x, y, w, h)
-            dl:AddLine({ x + S(14), y }, { x + S(14), y + h }, u32(P.line), 1)
-            U.text_mid(dl, x + S(30), y + h / 2, 'Nothing in it yet', P.faint, F.text, T.tiny)
+        return { units = 20, draw = function (dl, x, y, w, h)
+            dl:AddLine({ x + S(12), y }, { x + S(12), y + h }, u32(P.line), 1)
+            U.text_mid(dl, x + S(24), y + h / 2, 'Nothing in it yet', P.faint, F.text, T.tiny)
         end }
     end
     local function rail_line()
-        return { units = 9, draw = function (dl, x, y, w, h)
+        return { units = 7, draw = function (dl, x, y, w, h)
             dl:AddLine({ x + S(8), y + S(3) }, { x + w - S(8), y + S(3) }, u32(P.line), 1)
         end }
     end
 
     -- a playlist's panel above its songs: the name and size, Play, and Delete (a second click, within a few seconds, sure)
     local function pl_header(p)
-        return { units = 70, draw = function (dl, x, y, w, h)
-            local rh = h - S(8)
-            U.panel(dl, x, y, w, rh, P.glass, 0.9, S(10), P.line)
+        return { units = 46, draw = function (dl, x, y, w, h)
+            local rh = h - S(6)
+            U.panel(dl, x, y, w, rh, P.glass, 0.9, S(9), P.line)
             local songs = E.pl_songs(p.id)
             local total = 0
             for _, id in ipairs(songs) do total = total + (SONGS[id][3] or 0) end
             local line = #songs .. (#songs == 1 and ' song' or ' songs') .. (total > 0 and ('  ·  ' .. time_text(total)) or '')
-            local bw, bh = S(104), S(32)
-            local by = y + (rh - bh) / 2
+            local mid = y + rh / 2
             local sure = st.pl_sure ~= nil and st.pl_sure.id == p.id and U.clock() - st.pl_sure.at < 4
             if st.pl_sure ~= nil and not sure then st.pl_sure = nil end
-            local room = w - S(32) - bw * 2 - S(10)
-            U.text_mid(dl, x + S(16), y + rh * 0.36, U.fit(p.name, F.semi, T.h2, room), P.text, F.semi, T.h2)
-            U.text_mid(dl, x + S(16), y + rh * 0.74, line, P.faint, F.text, T.small)
-            local rx = x + w - S(12) - bw
-            if U.button(dl, '##vr_pldel', rx, by, bw, bh, sure and 'Sure?' or 'Delete', P.danger, sure and 'solid' or 'ghost', 'trash-can', F.semi, T.small) then
+            -- (Delete keeps its width while it asks)
+            local dw, pw = G.button_w('Delete', CP.trash), G.button_w('Play', CP.play)
+            local rx = x + w - S(8) - dw
+            local room = rx - S(6) - pw - S(10) - (x + S(12))
+            U.text_mid(dl, x + S(12), mid - S(7), U.fit(p.name, F.semi, T.body, room), P.text, F.semi, T.body)
+            U.text_mid(dl, x + S(12), mid + S(9), line, P.faint, F.text, T.tiny)
+            if G.button(dl, '##vr_pldel', rx, mid, sure and 'Sure?' or 'Delete', CP.trash, sure and 'solid' or 'ghost', P.danger, dw) then
                 if sure then
                     st.pl_sure = nil
                     C.pl_delete(p.id)
@@ -550,24 +571,22 @@ return function (C)
                 end
             end
             if sure then G.tip('Click again to delete the playlist (the songs stay)') end
-            rx = rx - S(10) - bw
-            local clicked = U.button(dl, '##vr_plplay', rx, by, bw, bh, 'Play', P.accent, 'solid', nil, F.semi, T.small)
-            G.icon(dl, rx + bw / 2 - U.measure('Play', F.semi, T.small) / 2 - S(12), by + bh / 2, CP.play, P.ink, T.tiny)
-            if clicked and #songs > 0 then C.pl_play(p.id) end
+            if G.button(dl, '##vr_plplay', rx - S(6) - pw, mid, 'Play', CP.play, 'solid', P.accent, pw) and #songs > 0 then C.pl_play(p.id) end
         end }
     end
 
     local function songs_page(dl, x, y, w, h)
-        local rail = S(214)
+        local rail = S(190)
         -- (a folder that has gone: all the songs)
         if L.group_rev ~= C.rev then
             L.group_rev = C.rev
-            local known = cfg.group == 'all' or cfg.group == 'favs' or (cfg.group:sub(1, 3) == 'pl:' and E.pl(cfg.group:sub(4)) ~= nil)
+            local known = cfg.group == 'all' or cfg.group == 'favs' or cfg.group == 'recent' or (cfg.group:sub(1, 3) == 'pl:' and E.pl(cfg.group:sub(4)) ~= nil)
             for _, g in ipairs(C.groups()) do if g.id == cfg.group then known = true end end
             if not known then cfg.group = 'all' end
             local n = group_counts()
-            local rows = { rail_row({ id = 'all', name = 'All songs', icon = CP.music }, n.all), rail_row({ id = 'favs', name = 'Favourites', icon = CP.star }, n.favs), rail_line() }
-            -- (the playlists, under the favourites)
+            local rows = { rail_row({ id = 'all', name = 'All songs', icon = CP.music }, n.all), rail_row({ id = 'favs', name = 'Favourites', icon = CP.star }, n.favs),
+                rail_row({ id = 'recent', name = 'Last Played', icon = CP.history }, n.recent), rail_line() }
+            -- (the playlists, under those)
             rows[#rows + 1] = pl_heading()
             if #E.playlists() == 0 then rows[#rows + 1] = pl_empty() end
             for _, p in ipairs(E.playlists()) do
@@ -594,10 +613,10 @@ return function (C)
         end
         list('##vr_rail', x, y, rail, h, L.rail)
 
-        local lx, lw = x + rail + S(14), w - rail - S(14)
+        local lx, lw = x + rail + S(10), w - rail - S(10)
         if search(dl, '##vr_search', 'Search songs by title or number', st.query.songs, lx, y, lw) then st.songs_top = true end
         local text = words(st.query.songs)
-        local key = cfg.group .. '|' .. text .. '|' .. ((cfg.group == 'favs' or cfg.group:sub(1, 6) == 'pivot:' or cfg.group:sub(1, 7) == 'custom:' or cfg.group:sub(1, 3) == 'pl:') and C.rev or 0)
+        local key = cfg.group .. '|' .. text .. '|' .. ((cfg.group == 'favs' or cfg.group == 'recent' or cfg.group:sub(1, 6) == 'pivot:' or cfg.group:sub(1, 7) == 'custom:' or cfg.group:sub(1, 3) == 'pl:') and C.rev or 0)
         if L.songs_key ~= key then
             local rows = {}
             local pl = cfg.group:sub(1, 3) == 'pl:' and E.pl(cfg.group:sub(4)) or nil
@@ -614,12 +633,13 @@ return function (C)
             if #found == 0 then
                 local why = 'No song matches'
                 if text == '' and cfg.group == 'favs' then why = 'Star a song and it is kept here'
+                elseif text == '' and cfg.group == 'recent' then why = 'The last ' .. E.RECENT .. ' songs you play are kept here'
                 elseif text == '' and pl then why = 'Nothing in it yet: add songs with the + beside any song' end
                 rows[#rows + 1] = nothing(why)
             end
             L.songs, L.songs_key = rows, key
         end
-        list('##vr_songs', lx, y + S(42), lw, h - S(42), L.songs, st.songs_top)
+        list('##vr_songs', lx, y + S(30), lw, h - S(30), L.songs, st.songs_top)
         st.songs_top = nil
     end
 
@@ -635,30 +655,29 @@ return function (C)
 
     -- a folder: its arrow opens it; the top one has its path and a Remove button
     local function tree_row(node, depth, top)
-        return { units = top and 46 or 32, draw = function (dl, x, y, w, h)
-            local ind = S(20) * depth
-            local rh = h - S(4)
+        return { units = top and 38 or 26, draw = function (dl, x, y, w, h)
+            local ind = S(16) * depth
+            local rh = h - S(2)
             local mid = y + rh / 2
             local open = C.CU.is_open(node.id)
-            local bw, bh = S(104), S(30)
-            local right_w = top and (bw + S(16)) or 0
+            local bw = G.button_w('Remove', CP.trash)
+            local right_w = top and (bw + S(14)) or 0
             imgui.SetCursorScreenPos({ x + ind, y })
             local pressed, over, hv = U.hit('##vr_cn_' .. node.id, w - ind - right_w, rh, S(8))
-            if top then U.panel(dl, x, y, w, rh, P.glass, 0.9, S(10), P.line) end
+            if top then U.panel(dl, x, y, w, rh, P.glass, 0.9, S(8), P.line) end
             dl:AddRectFilled({ x + ind, y }, { x + w, y + rh }, u32(P.card, (top and 0.25 or 0.35) + 0.3 * hv), S(8))
-            G.icon(dl, x + ind + S(14), mid, open and CP.chev_down or CP.chev_right, mix(P.faint, P.text, hv), T.tiny)
-            G.icon(dl, x + ind + S(36), mid, CP.folder, top and GOLD or P.accent2, top and T.body or T.small)
-            local tx = x + ind + S(56)
+            G.icon(dl, x + ind + S(12), mid, open and CP.chev_down or CP.chev_right, mix(P.faint, P.text, hv), T.tiny * 0.85)
+            G.icon(dl, x + ind + S(29), mid, CP.folder, top and GOLD or P.accent2, top and T.small or T.tiny)
+            local tx = x + ind + S(42)
             local count = node.count .. (node.count == 1 and ' song' or ' songs')
-            local room = w - ind - S(56) - right_w - S(12)
+            local room = w - ind - S(42) - right_w - S(10)
             if top then
-                U.text_mid(dl, tx, y + rh * 0.34, U.fit(node.name, F.semi, T.body, room), P.text, F.semi, T.body)
+                U.text_mid(dl, tx, mid - S(7), U.fit(node.name, F.semi, T.small, room), P.text, F.semi, T.small)
                 local sub = node.missing and ('Not found: ' .. node.path .. '  (Rescan once it\'s back)') or (count .. '  ·  ' .. node.path)
-                U.text_mid(dl, tx, y + rh * 0.72, U.fit(sub, F.text, T.tiny, room), node.missing and P.warn or P.faint, F.text, T.tiny)
+                U.text_mid(dl, tx, mid + S(7), U.fit(sub, F.text, T.tiny, room), node.missing and P.warn or P.faint, F.text, T.tiny)
                 local sure = st.cu_sure ~= nil and st.cu_sure.id == node.id and U.clock() - st.cu_sure.at < 4
                 if st.cu_sure ~= nil and st.cu_sure.id == node.id and not sure then st.cu_sure = nil end
-                local rx = x + w - S(10) - bw
-                if U.button(dl, '##vr_cdel' .. node.id, rx, y + (rh - bh) / 2, bw, bh, sure and 'Sure?' or 'Remove', P.danger, sure and 'solid' or 'ghost', 'trash-can', F.semi, T.small) then
+                if G.button(dl, '##vr_cdel' .. node.id, x + w - S(7) - bw, mid, sure and 'Sure?' or 'Remove', CP.trash, sure and 'solid' or 'ghost', P.danger, bw) then
                     if sure then
                         st.cu_sure = nil
                         C.CU.remove(node.f)
@@ -680,7 +699,7 @@ return function (C)
     local function tree_song(id, depth)
         local heard = function (n2) return cfg.radio.on and cfg.enabled and cfg.radio.song == n2 end
         local row = song_row(id, { prefix = 'vr_cu', preview = true, click = function (n2) C.play(n2) end, on = heard })
-        local ind = S(20) * depth
+        local ind = S(16) * depth
         return { units = row.units, draw = function (dl, x, y, w, h) row.draw(dl, x + ind, y, w - ind, h) end }
     end
 
@@ -694,7 +713,7 @@ return function (C)
             if depth == 0 and node.count == 0 then rows[#rows + 1] = nothing(node.missing and 'The folder isn\'t there' or 'No .mp3, .ogg, .wav or .bgw in it') end
         end
         for i, node in ipairs(C.CU.tree) do
-            if i > 1 then rows[#rows + 1] = { units = 8, draw = function () end } end
+            if i > 1 then rows[#rows + 1] = { units = 6, draw = function () end } end
             add(node, 0)
         end
         if #rows == 0 then
@@ -718,33 +737,23 @@ return function (C)
             return
         end
         -- the bar: Add Folder (Windows' dialog) and Rescan, the same size (a path typed in: /radio custom add <folder>)
-        local bh, bw = S(36), S(140)
-        if U.button(dl, '##vr_cadd', x, y, bw, bh, 'Add Folder', P.accent, 'solid', 'plus', F.semi, T.small) then C.add_folder() end
-        if U.button(dl, '##vr_cre', x + bw + S(10), y, bw, bh, 'Rescan', P.accent, 'ghost', 'arrows-rotate', F.semi, T.small) then
+        local cy = y + S(12)
+        local add_w, re_w = G.button_w('Add Folder', CP.plus), G.button_w('Rescan', CP.rotate)
+        if G.button(dl, '##vr_cadd', x, cy, 'Add Folder', CP.plus, 'solid', P.accent, add_w) then C.add_folder() end
+        if G.button(dl, '##vr_cre', x + add_w + S(6), cy, 'Rescan', CP.rotate, 'ghost', P.accent, re_w) then
             CU.rescan()
             U.toast('ok', 'Looked again', 'Your folders\' songs are up to date', 3, 'circle-check')
         end
-        -- the line under it: what there is, what's ready, and what's being made ready
-        local ly = y + bh + S(18)
+        -- Clear Cache, at the bar's end: the converted files of songs nothing uses (a swap, a playlist, the favourites)
         local songs = 0
         for _, node in ipairs(CU.tree) do songs = songs + node.count end
         local bytes, made, spare = CU.usage()
-        local info = #CU.tree .. (#CU.tree == 1 and ' folder' or ' folders') .. '  ·  ' .. songs .. (songs == 1 and ' song' or ' songs')
-        if made > 0 then info = info .. '  ·  ' .. made .. ' ready to play (' .. bytes_text(bytes) .. ')' end
-        local doing = CU.working_on()
-        if doing then
-            local _, share = CU.state(doing)
-            info = info .. '  ·  getting ' .. C.title(doing) .. ' ready ' .. math.floor((share or 0) * 100) .. '%'
-            if CU.waiting() > 1 then info = info .. ' (' .. (CU.waiting() - 1) .. ' more)' end
-        end
-        -- Clear Cache: the converted files of songs nothing uses (a swap, a playlist, the favourites)
-        local label = 'Clear Cache (' .. bytes_text(spare) .. ')'
-        local cw = math.max(S(128), U.measure(label, F.semi, T.tiny) + S(44))
-        U.text_mid(dl, x + S(2), ly, U.fit(info, F.text, T.small, w - cw - S(16)), doing and P.cyan or P.dim, F.text, T.small)
         if spare > 0 then
+            local label = 'Clear Cache (' .. bytes_text(spare) .. ')'
+            local cw = G.button_w(label, CP.trash)
             local sure = st.cu_clear ~= nil and U.clock() - st.cu_clear < 4
             if not sure then st.cu_clear = nil end
-            local pressed, over = U.button(dl, '##vr_cclear', x + w - cw, ly - S(14), cw, S(28), sure and 'Sure?' or label, P.danger, sure and 'solid' or 'ghost', 'trash-can', F.semi, T.tiny)
+            local pressed, over = G.button(dl, '##vr_cclear', x + w - cw, cy, sure and 'Sure?' or label, CP.trash, sure and 'solid' or 'ghost', P.danger, cw)
             if pressed then
                 if sure then
                     st.cu_clear = nil
@@ -757,11 +766,21 @@ return function (C)
                 G.tip(sure and 'Click again to delete them' or 'This deletes BGW converted files that are not being used in a swap, playlist or your favourites.')
             end
         end
+        -- the line under it: what there is, what's ready, and what's being made ready
+        local info = #CU.tree .. (#CU.tree == 1 and ' folder' or ' folders') .. '  ·  ' .. songs .. (songs == 1 and ' song' or ' songs')
+        if made > 0 then info = info .. '  ·  ' .. made .. ' ready to play (' .. bytes_text(bytes) .. ')' end
+        local doing = CU.working_on()
+        if doing then
+            local _, share = CU.state(doing)
+            info = info .. '  ·  getting ' .. C.title(doing) .. ' ready ' .. math.floor((share or 0) * 100) .. '%'
+            if CU.waiting() > 1 then info = info .. ' (' .. (CU.waiting() - 1) .. ' more)' end
+        end
+        U.text_mid(dl, x + S(2), y + S(36), U.fit(info, F.text, T.tiny, w - S(4)), doing and P.cyan or P.dim, F.text, T.tiny)
         local key = C.rev
         if CUSTOM.key ~= key then
             CUSTOM.rows, CUSTOM.key = custom_rows(), key
         end
-        local top = ly + S(20)
+        local top = y + S(48)
         list('##vr_custom', x, top, w, y + h - top, CUSTOM.rows)
     end
 
@@ -801,32 +820,32 @@ return function (C)
         local edge = open and P.cyan or (mine and P.accent or mix(P.line, P.accent, hv))
         dl:AddRect({ x, y }, { x + w, y + h }, u32(edge, open and 0.95 or (mine and 0.5 + 0.4 * hv or 0.9)), S(7), 15, 1)
         local cp = not mine and CP.server or (value == 0 and CP.mute or (value == E.MIX and CP.dice or (E.pl_of(value) and CP.ordered or CP.music)))
-        G.icon(dl, x + S(13), y + h / 2, cp, mine and P.cyan or P.faint, T.tiny)
+        G.icon(dl, x + S(11), y + h / 2, cp, mine and P.cyan or P.faint, T.tiny)
         local name = mine and C.choice_name(value) or 'Server'
         local font = mine and F.semi or F.text
-        local shown = U.fit(name, font, T.small, w - S(44))
-        U.text_mid(dl, x + S(25), y + h / 2, shown, mine and P.text or mix(P.faint, P.dim, hv), font, T.small)
-        G.icon(dl, x + w - S(12), y + h / 2, open and CP.chev_down or CP.chev_down, mix(P.faint, P.text, math.max(hv, open and 1 or 0)), T.tiny * 0.8)
+        local shown = U.fit(name, font, T.tiny, w - S(38))
+        U.text_mid(dl, x + S(21), y + h / 2, shown, mine and P.text or mix(P.faint, P.dim, hv), font, T.tiny)
+        G.icon(dl, x + w - S(9), y + h / 2, CP.chev_down, mix(P.faint, P.text, math.max(hv, open and 1 or 0)), T.tiny * 0.7)
         if over and not open and shown ~= name then G.tip(name) end
         if pressed then open_dd('song', key, value, set, x, y, w, h, title) end
     end
 
     -- A setting's choice from a list: the same cell, the same dropdown window (options: { id, name })
     local function choice(dl, key, x, cy, w, options, value, set, title)
-        local h = S(30)
+        local h = S(24)
         local y = cy - h / 2
         imgui.SetCursorScreenPos({ x, y })
-        local pressed, _, hv = U.hit(key, w, h, S(9))
+        local pressed, _, hv = U.hit(key, w, h, S(7))
         local open = st.dd ~= nil and st.dd.key == key
         local name = '?'
         for _, o in ipairs(options) do if o.id == value then name = o.name end end
-        dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(mix(P.well, P.card_hi, 0.4 * hv)), S(9))
-        dl:AddRect({ x, y }, { x + w, y + h }, u32(open and P.cyan or mix(P.line, P.accent, hv), open and 0.95 or 1), S(9), 15, 1)
-        U.text_mid(dl, x + S(12), cy, U.fit(name, F.text, T.small, w - S(44)), P.text, F.text, T.small)
-        G.icon(dl, x + w - S(16), cy, CP.chev_down, mix(P.faint, P.text, math.max(hv, open and 1 or 0)), T.tiny * 0.8)
+        dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(mix(P.well, P.card_hi, 0.4 * hv)), S(7))
+        dl:AddRect({ x, y }, { x + w, y + h }, u32(open and P.cyan or mix(P.line, P.accent, hv), open and 0.95 or 1), S(7), 15, 1)
+        U.text_mid(dl, x + S(9), cy, U.fit(name, F.text, T.small, w - S(32)), P.text, F.text, T.small)
+        G.icon(dl, x + w - S(12), cy, CP.chev_down, mix(P.faint, P.text, math.max(hv, open and 1 or 0)), T.tiny * 0.8)
         if pressed then
             open_dd('list', key, value, set, x, y, w, h, title)
-            st.dd.options = options
+            if st.dd ~= nil then st.dd.options = options end -- (none: the click shut the one that was open)
         end
     end
 
@@ -899,20 +918,20 @@ return function (C)
 
     -- the table's columns: the place, five cells, and the button that takes the row out
     local function columns(w)
-        local place_w = math.max(S(180), math.floor(w * 0.24))
-        local del_w, gap = S(30), S(6)
+        local place_w = math.max(S(158), math.floor(w * 0.24))
+        local del_w, gap = S(22), S(4)
         local cw = (w - place_w - del_w - gap * 6) / 5
         return place_w, cw, gap, del_w
     end
 
     local function swap_row(r)
-        return { units = 42, draw = function (dl, x, y, w, h)
-            local rh = h - S(4)
+        return { units = 36, draw = function (dl, x, y, w, h)
+            local rh = h - S(3)
             local place_w, cw, gap = columns(w)
             local name, sub, icon = place(r.where)
             local flash = st.flash == r.where and math.max(0, 1 - (U.clock() - (st.flash_at or 0)) / 1.6) or 0
-            dl:AddRectFilled({ x, y }, { x + w, y + rh }, u32(P.card, 0.55), S(9))
-            dl:AddRect({ x, y }, { x + w, y + rh }, u32(flash > 0 and P.cyan or P.line, flash > 0 and flash or 0.6), S(9), 15, flash > 0 and S(1.5) or 1)
+            dl:AddRectFilled({ x, y }, { x + w, y + rh }, u32(P.card, 0.55), S(8))
+            dl:AddRect({ x, y }, { x + w, y + rh }, u32(flash > 0 and P.cyan or P.line, flash > 0 and flash or 0.6), S(8), 15, flash > 0 and S(1.5) or 1)
             -- (a click changes the place)
             local pkey = '##vr_p' .. tostring(r.where)
             imgui.SetCursorScreenPos({ x + S(4), y + S(3) })
@@ -921,11 +940,11 @@ return function (C)
             if open or phv > 0.01 then
                 dl:AddRectFilled({ x + S(4), y + S(3) }, { x + place_w, y + rh - S(3) }, u32(P.text, open and 0.08 or 0.05 * phv), S(7))
             end
-            G.icon(dl, x + S(18), y + rh / 2, icon, r.where == E.zone and P.cyan or P.accent2, T.small)
+            G.icon(dl, x + S(16), y + rh / 2, icon, r.where == E.zone and P.cyan or P.accent2, T.tiny + 1)
             -- (the name and what it covers, centred on the row together)
-            U.text_mid(dl, x + S(36), y + rh / 2 - S(5.5), U.fit(name, F.semi, T.small, place_w - S(58)), P.text, F.semi, T.small)
-            U.text_mid(dl, x + S(36), y + rh / 2 + S(6), U.fit(sub, F.text, T.tiny, place_w - S(58)), P.faint, F.text, T.tiny)
-            G.icon(dl, x + place_w - S(12), y + rh / 2, CP.chev_down, mix(P.faint, P.text, math.max(phv, open and 1 or 0)), T.tiny * 0.8)
+            U.text_mid(dl, x + S(29), y + rh / 2 - S(6), U.fit(name, F.semi, T.small, place_w - S(46)), P.text, F.semi, T.small)
+            U.text_mid(dl, x + S(29), y + rh / 2 + S(7), U.fit(sub, F.text, T.tiny, place_w - S(46)), P.faint, F.text, T.tiny)
+            G.icon(dl, x + place_w - S(9), y + rh / 2, CP.chev_down, mix(P.faint, P.text, math.max(phv, open and 1 or 0)), T.tiny * 0.7)
             if over and not open then G.tip('Change the place') end
             if pressed then
                 open_dd('where', pkey, r.where, function (where) C.move_row(r, where) end, x + S(4), y + S(3), place_w - S(4), rh - S(6))
@@ -933,15 +952,15 @@ return function (C)
             local cx = x + place_w + gap
             if E.is_special(r.where) then
                 -- (one song, across the columns)
-                cell(dl, '##vr_c' .. tostring(r.where) .. 'song', cx, y + S(5), cw * 5 + gap * 4, rh - S(10), r.song, function (v) r.song = v end, name)
+                cell(dl, '##vr_c' .. tostring(r.where) .. 'song', cx, y + S(4.5), cw * 5 + gap * 4, rh - S(9), r.song, function (v) r.song = v end, name)
             else
                 for _, c in ipairs(COLS) do
                     local field = c[1]
-                    cell(dl, '##vr_c' .. tostring(r.where) .. field, cx, y + S(5), cw, rh - S(10), r[field], function (v) r[field] = v end, name .. ': ' .. c[2])
+                    cell(dl, '##vr_c' .. tostring(r.where) .. field, cx, y + S(4.5), cw, rh - S(9), r[field], function (v) r[field] = v end, name .. ': ' .. c[2])
                     cx = cx + cw + gap
                 end
             end
-            if bare_button(dl, '##vr_x' .. tostring(r.where), x + w - S(18), y + rh / 2, S(26), CP.xmark, P.dim, 'Take this row out') then
+            if bare_button(dl, '##vr_x' .. tostring(r.where), x + w - S(13), y + rh / 2, S(22), CP.xmark, P.dim, 'Take this row out', 0.85) then
                 C.remove_row(r.where)
             end
         end }
@@ -949,25 +968,25 @@ return function (C)
 
     local function swaps_page(dl, x, y, w, h)
         -- what the table does, and the button that adds a row
-        local bw = S(132)
-        U.text_mid(dl, x, y + S(17), U.fit('The closest row wins: the zone, its silent kind, its kind, then every zone.', F.text, T.small, w - bw - S(20)),
+        local bw = G.button_w('Add swap', CP.plus)
+        U.text_mid(dl, x + S(2), y + S(12), U.fit('The closest row wins: the zone, its silent kind, its kind, then every zone.', F.text, T.small, w - bw - S(14)),
             P.dim, F.text, T.small)
-        if U.button(dl, '##vr_add', x + w - bw, y, bw, S(34), 'Add swap', P.accent, 'solid', 'plus', F.semi, T.small) then
+        if G.button(dl, '##vr_add', x + w - bw, y + S(12), 'Add swap', CP.plus, 'solid', P.accent, bw) then
             -- (the zone you are in, at once; it has one already: a place to choose)
             if E.zone and E.row(E.zone) == nil then
                 C.add_row(E.zone)
             else
-                open_dd('where', '##vr_add', nil, function (where) C.add_row(where) end, x + w - bw, y, bw, S(34))
+                open_dd('where', '##vr_add', nil, function (where) C.add_row(where) end, x + w - bw, y, bw, S(24))
             end
         end
         -- the header
-        local hy = y + S(56)
+        local hy = y + S(39)
         local place_w, cw, gap = columns(w - S(12))
-        U.text_mid(dl, x + S(12), hy, 'PLACE', P.faint, F.disp, T.tiny)
+        U.text_mid(dl, x + S(10), hy, 'PLACE', P.faint, F.disp, T.tiny)
         local cx = x + place_w + gap
         for _, c in ipairs(COLS) do
-            G.icon(dl, cx + S(10), hy, c[3], P.faint, T.tiny)
-            U.text_mid(dl, cx + S(22), hy, c[2]:upper(), P.faint, F.disp, T.tiny)
+            G.icon(dl, cx + S(11), hy, c[3], P.faint, T.tiny)
+            U.text_mid(dl, cx + S(20), hy, c[2]:upper(), P.faint, F.disp, T.tiny)
             cx = cx + cw + gap
         end
         -- the rows: every zone, the kinds, the silent ones, then zones by name
@@ -984,192 +1003,182 @@ return function (C)
             end)
             for _, r in ipairs(sorted) do list_rows[#list_rows + 1] = swap_row(r) end
             if #sorted == 0 then
-                list_rows[1] = { units = 70, draw = function (rdl, rx, ry, rw, rh)
+                list_rows[1] = { units = 60, draw = function (rdl, rx, ry, rw, rh)
                     U.text_center(rdl, rx, ry + rh / 2, rw, 'No swaps yet. Add swap picks a zone, a kind of place, or every zone.', P.faint, F.text, T.small)
                 end }
             end
             L.swaps, L.swaps_key = list_rows, key
         end
-        list('##vr_swaps', x, hy + S(16), w, y + h - hy - S(16), L.swaps)
+        list('##vr_swaps', x, hy + S(11), w, y + h - hy - S(11), L.swaps)
     end
 
     ---------------------------------------------------------------------------
     -- Settings
     ---------------------------------------------------------------------------
 
+    -- VanaCam's rows: a name, then its control, 26 units apart
+    local ROW, LBL = 26, 66
     local SET = {}
-    local function settings_body(dl, x, y, w, h)
-        U.panel(dl, x, y, w, h, P.glass, 1, S(12), P.line)
-        local col = (w - S(72)) / 2
-        local lx, rx = x + S(24), x + S(48) + col
-        local function tog(tx, ty, key, label, value, set)
-            local on = U.toggle(dl, key, tx, ty + S(12), label, value)
+    local SETTINGS = { { units = 640 } } -- (as tall as what was last drawn in it)
+    SETTINGS[1].draw = function (dl, x, y, w)
+        local m, radio = cfg.mini, cfg.radio
+        local gap = S(22)
+        local col = (w - gap) / 2 - S(1)
+        local lx, rx = x + S(2), x + S(2) + col + gap
+
+        local function switch(tx, ty, key, label, value, set, keep)
+            local on = G.switch(dl, key, tx, ty + S(ROW) / 2, label, value)
             if on ~= value then
                 set(on)
-                C.keep()
+                if keep then C.keep() else C.save() end
             end
-            return ty + S(34)
+            return ty + S(ROW)
         end
+        local function label(tx, ty, text) U.text_mid(dl, tx, ty + S(ROW) / 2, text, mix(P.dim, P.text, 0.45), F.text, T.small) end
+        local function lines(tx, ty, text, width, color)
+            for _, line in ipairs(U.wrap(text, F.text, T.tiny, width)) do
+                U.text(dl, tx, ty, line, color or P.faint, F.text, T.tiny)
+                ty = ty + S(14)
+            end
+            return ty
+        end
+
         -- left: what plays
-        local ly = U.section(dl, lx, y + S(22), col, 'MUSIC', 'sliders')
-        ly = tog(lx, ly, '##vr_on', 'VanaRadio on', cfg.enabled, function (on) cfg.enabled = on end)
-        ly = tog(lx, ly, '##vr_respect', 'Let the server\'s special songs through', cfg.respect, function (on) cfg.respect = on end)
-        for _, line in ipairs(U.wrap('A battlefield\'s or an event\'s song is heard in place of your swaps, until it ends. The radio plays over it.', F.text, T.tiny, col - S(50))) do
-            U.text(dl, lx + S(50), ly - S(6), line, P.faint, F.text, T.tiny)
-            ly = ly + S(15)
-        end
-        ly = U.section(dl, lx, ly + S(16), col, 'THE RADIO IS HEARD', 'volume-high')
-        ly = tog(lx, ly, '##vr_rb', 'In battle', cfg.radio.battle, function (on) cfg.radio.battle = on end)
-        ly = tog(lx, ly, '##vr_re', 'Mounted, fishing, defeated and in the Mog House', cfg.radio.elsewhere, function (on) cfg.radio.elsewhere = on end)
-        ly = U.section(dl, lx, ly + S(12), col, 'AFTER A SONG', 'arrows-rotate')
-        local _, _, mode = U.segments(dl, '##vr_modes', lx, ly + S(2), S(32), { { 'repeat', mode_names()['repeat'] }, { 'next', mode_names().next }, { 'shuffle', mode_names().shuffle } }, cfg.radio.mode)
+        local ly = G.section(dl, lx, y, col, 'MUSIC', CP.music)
+        ly = switch(lx, ly, '##vr_on', 'VanaRadio on', cfg.enabled, function (on) cfg.enabled = on end, true)
+        ly = switch(lx, ly, '##vr_respect', 'Let the server\'s special songs through', cfg.respect, function (on) cfg.respect = on end, true)
+        ly = lines(lx + S(38), ly, 'A battlefield\'s or an event\'s song is heard in place of your swaps, until it ends. The radio plays over it.', col - S(38))
+        ly = G.section(dl, lx, ly + S(8), col, 'THE RADIO IS HEARD', CP.volume)
+        ly = switch(lx, ly, '##vr_rb', 'In battle', radio.battle, function (on) radio.battle = on end, true)
+        ly = switch(lx, ly, '##vr_re', 'Mounted, fishing, defeated, Mog House', radio.elsewhere, function (on) radio.elsewhere = on end, true)
+        ly = G.section(dl, lx, ly + S(8), col, 'AFTER A SONG', CP.rotate)
+        local names = mode_names()
+        local mode, chips_end = G.chips(dl, '##vr_modes', lx, ly + S(ROW) / 2, col,
+            { { 'repeat', names['repeat'] }, { 'next', names.next }, { 'shuffle', names.shuffle } }, radio.mode)
         if mode ~= nil then C.set_mode(mode) end
-        ly = ly + S(44)
-        U.text_mid(dl, lx, ly + S(14), 'Played from', P.dim, F.text, T.small)
+        ly = chips_end
+        label(lx, ly, 'Played from')
         local from = { { id = 'all', name = 'All songs' }, { id = 'favs', name = 'Favourites' } }
         for _, g in ipairs(C.groups()) do from[#from + 1] = { id = g.id, name = g.name } end
-        choice(dl, '##vr_fromd', lx + S(110), ly + S(14), col - S(110), from, cfg.radio.from, function (v) cfg.radio.from = v end, 'Played from')
-
-        -- right: the window
-        local ry = U.section(dl, rx, y + S(22), col, 'WINDOW', 'sliders')
-        U.text_mid(dl, rx, ry + S(14), 'Theme', P.dim, F.text, T.small)
-        local themes = {}
-        for _, th in ipairs(U.THEMES) do themes[#themes + 1] = { id = th.id, name = th.name } end
-        choice(dl, '##vr_theme', rx + S(80), ry + S(14), col - S(80), themes, cfg.theme, function (v)
-            cfg.theme = v
-            U.apply_theme(v)
-        end, 'Theme')
-        ry = ry + S(44)
-        U.text_mid(dl, rx, ry + S(12), 'Size', P.dim, F.text, T.small)
-        local auto = cfg.scale == 0
-        local v, moved, released = U.slider(dl, '##vr_scale', rx + S(80), ry + S(12), col - S(80) - S(120), SET.scale or C.scale_now(), 60, 250, '%.0f%%')
-        if moved then SET.scale = math.floor(v / 5 + 0.5) * 5 end
-        if released and SET.scale then
-            cfg.scale, SET.scale = SET.scale, nil
-            C.save()
-        end
-        local on = U.toggle(dl, '##vr_auto', rx + col - S(64), ry + S(12), 'Auto', auto)
-        if on ~= auto then
-            cfg.scale = on and 0 or C.scale_now()
-            C.save()
-        end
-        ry = ry + S(40)
-        U.text_mid(dl, rx, ry + S(12), 'Opacity', P.dim, F.text, T.small)
-        local ov, omoved, oreleased = U.slider(dl, '##vr_opacity', rx + S(80), ry + S(12), col - S(80) - S(56), cfg.opacity, 40, 100, '%.0f%%')
-        if omoved then cfg.opacity = math.floor(ov + 0.5) end
-        if oreleased then C.save() end
-        ry = ry + S(44)
-        -- the mini player
-        local m = cfg.mini
-        ry = U.section(dl, rx, ry, col, 'MINI PLAYER', 'window-minimize')
-        -- as it will look, over a dark and a light half
-        dl:AddRectFilled({ rx, ry }, { rx + col, ry + S(44) }, u32('#1B2230'), S(8))
-        dl:AddRectFilledMultiColor({ rx + col * 0.5, ry + 1 }, { rx + col - S(4), ry + S(43) }, u32('#1B2230'), u32('#8FA0A8'), u32('#8FA0A8'), u32('#1B2230'))
-        dl:AddRect({ rx, ry }, { rx + col, ry + S(44) }, u32(P.line), S(8), 15, 1)
-        local sample = C.M.text()
-        local sw2, sh2 = C.M.draw_text(nil, 0, 0, sample, 1)
-        dl:PushClipRect({ rx + S(6), ry }, { rx + col - S(6), ry + S(44) }, true)
-        local sx = (m.align == 'right' and sw2 < col - S(24)) and rx + col - S(12) - sw2 or rx + S(12)
-        C.M.draw_text(dl, sx, ry + S(22) - sh2 / 2, sample, 1)
-        dl:PopClipRect()
-        ry = ry + S(54)
-        local half = col / 2
-        local function mtog(tx, ty, key, label, field)
-            local on2 = U.toggle(dl, key, tx, ty + S(12), label, m[field])
-            if on2 ~= m[field] then
-                m[field] = on2
-                C.save()
-            end
-        end
-        mtog(rx, ry, '##vr_mi', 'Radio icon', 'icon')
-        mtog(rx + half, ry, '##vr_mt', 'Timer', 'timer')
-        ry = ry + S(32)
-        mtog(rx, ry, '##vr_ms', 'Text shadow', 'shadow')
-        U.text_mid(dl, rx + half, ry + S(12), 'Align', P.dim, F.text, T.small)
-        local _, _, align = U.segments(dl, '##vr_ma', rx + half + S(44), ry - S(2), S(28), { { 'left', 'Left' }, { 'right', 'Right' } }, m.align)
-        if align ~= nil then
-            C.M.set_align(align)
-            C.save()
-        end
-        ry = ry + S(40)
-        U.text_mid(dl, rx, ry + S(12), 'Font', P.dim, F.text, T.small)
-        choice(dl, '##vr_mf', rx + S(80), ry + S(12), col - S(80), C.M.FONTS, m.font, function (v) m.font = v end, 'Font')
-        ry = ry + S(38)
-        U.text_mid(dl, rx, ry + S(12), 'Text size', P.dim, F.text, T.small)
-        local ms, mmoved, mreleased = U.slider(dl, '##vr_msz', rx + S(80), ry + S(12), col - S(80) - S(56), m.size, 10, 40, '%.0f')
-        if mmoved then m.size = math.floor(ms + 0.5) end
-        if mreleased then C.save() end
-        ry = ry + S(38)
-        U.text_mid(dl, rx, ry + S(12), 'Colour', P.dim, F.text, T.small)
-        local cx2 = rx + S(80)
-        for i, color in ipairs(C.M.COLORS) do
-            imgui.SetCursorScreenPos({ cx2, ry + S(2) })
-            local tapped, _, chv = U.hit('##vr_mc' .. i, S(20), S(20), S(10))
-            dl:AddCircleFilled({ cx2 + S(10), ry + S(12) }, S(8) + S(1) * chv, u32(color), 24)
-            if m.color == color then dl:AddCircle({ cx2 + S(10), ry + S(12) }, S(10), u32(P.text), 28, S(1.5)) end
-            if tapped then
-                m.color = color
-                C.save()
-            end
-            cx2 = cx2 + S(23)
-        end
-        -- any other: ImGui's own picker
-        imgui.SetCursorScreenPos({ cx2 + S(2), ry + S(1) })
-        local rgb = U.rgba(m.color)
-        local picked = { rgb[1], rgb[2], rgb[3] }
-        imgui.PushStyleVar(11, { S(3), S(3) })
-        local okc, changed = pcall(imgui.ColorEdit3, '##vr_mcolor', picked, 32 + 128) -- no inputs, no label
-        imgui.PopStyleVar(1)
-        if okc and changed then
-            local function b(v) return math.floor(math.max(0, math.min(1, v)) * 255 + 0.5) end
-            m.color = string.format('#%02X%02X%02X', b(picked[1]), b(picked[2]), b(picked[3]))
-        end
-        if imgui.IsItemDeactivatedAfterEdit and imgui.IsItemDeactivatedAfterEdit() then C.save() end
-        ry = ry + S(34)
-        for _, line in ipairs(U.wrap('Minimize from the top of the window. Click it to open the window again; Shift + drag moves it.', F.text, T.tiny, col)) do
-            U.text(dl, rx, ry, line, P.faint, F.text, T.tiny)
-            ry = ry + S(15)
-        end
-
-        -- right, at the end: VanaRadio's own updates
-        ry = U.section(dl, rx, ry + S(14), col, 'UPDATES', 'arrows-rotate')
-        U.text_mid(dl, rx, ry + S(8), 'VanaRadio ' .. C.version, P.text, F.semi, T.small)
-        local line, kind = C.UP.status()
-        local tone = kind == 'ok' and P.ok or (kind == 'warn' and P.warn or (kind == 'busy' and P.cyan or P.faint))
-        ry = ry + S(22)
-        for _, l in ipairs(U.wrap(line, F.text, T.tiny, col)) do
-            U.text(dl, rx, ry, l, tone, F.text, T.tiny)
-            ry = ry + S(15)
-        end
-        ry = ry + S(6)
-        local busy = C.UP.busy()
-        if U.button(dl, '##vr_upd', rx, ry, S(168), S(32), busy and 'Looking...' or 'Check for updates', P.accent, 'ghost', 'arrows-rotate', F.semi, T.small) and not busy then
-            C.UP.check(true)
-        end
-        ry = ry + S(38)
-        local upd = C.update.data
-        local on = U.toggle(dl, '##vr_upauto', rx, ry + S(12), 'Update itself when the game starts', upd.on ~= false)
-        if on ~= (upd.on ~= false) then
-            upd.on = on
-            C.update:save()
-        end
-
-        -- left, at the end
-        ly = U.section(dl, lx, ly + S(46), col, 'GOOD TO KNOW', 'circle-info')
+        choice(dl, '##vr_fromd', lx + S(82), ly + S(ROW) / 2, col - S(82), from, radio.from, function (v) radio.from = v end, 'Played from')
+        ly = G.section(dl, lx, ly + S(ROW + 8), col, 'GOOD TO KNOW', CP.info)
         for _, text in ipairs({
             'Only you hear it: nothing is sent to the server.',
             'The volume at the top is the game\'s own Music Volume (Config > Gameplay).',
             'Cutscenes keep their own music.',
             'Songs in Pivot folders are listed whether the folder is switched on or not.',
         }) do
-            for _, line in ipairs(U.wrap(text, F.text, T.small, col)) do
-                U.text(dl, lx, ly, line, P.dim, F.text, T.small)
-                ly = ly + S(19)
-            end
-            ly = ly + S(5)
+            ly = lines(lx, ly + S(2), text, col, P.dim) + S(2)
         end
+
+        -- right: the window
+        local cx, cw = rx + S(LBL), col - S(LBL)
+        local ry = G.section(dl, rx, y, col, 'WINDOW', CP.sliders)
+        label(rx, ry, 'Theme')
+        local themes = {}
+        for _, th in ipairs(U.THEMES) do themes[#themes + 1] = { id = th.id, name = th.name } end
+        choice(dl, '##vr_theme', cx, ry + S(ROW) / 2, cw, themes, cfg.theme, function (v)
+            cfg.theme = v
+            U.apply_theme(v)
+        end, 'Theme')
+        ry = ry + S(ROW)
+        label(rx, ry, 'Size')
+        local auto = cfg.scale == 0
+        local auto_w = S(38) + U.measure('Auto', F.text, T.small)
+        local v, moved, released = G.slider(dl, '##vr_scale', cx, ry + S(ROW) / 2, cw - auto_w - S(12), SET.scale or C.scale_now(), 60, 250, '%.0f%%')
+        if moved then SET.scale = math.floor(v / 5 + 0.5) * 5 end
+        if released and SET.scale then
+            cfg.scale, SET.scale = SET.scale, nil
+            C.save()
+        end
+        ry = switch(rx + col - auto_w, ry, '##vr_auto', 'Auto', auto, function (on) cfg.scale = on and 0 or C.scale_now() end)
+        label(rx, ry, 'Opacity')
+        v, moved, released = G.slider(dl, '##vr_opacity', cx, ry + S(ROW) / 2, cw, cfg.opacity, 40, 100, '%.0f%%')
+        if moved then cfg.opacity = math.floor(v + 0.5) end
+        if released then C.save() end
+        -- the mini player
+        ry = G.section(dl, rx, ry + S(ROW + 8), col, 'MINI PLAYER', CP.radio)
+        -- as it will look, over a dark and a light half
+        local ph = S(36)
+        ry = ry + S(2)
+        dl:AddRectFilled({ rx, ry }, { rx + col, ry + ph }, u32('#1B2230'), S(7))
+        dl:AddRectFilledMultiColor({ rx + col * 0.5, ry + 1 }, { rx + col - S(4), ry + ph - 1 }, u32('#1B2230'), u32('#8FA0A8'), u32('#8FA0A8'), u32('#1B2230'))
+        dl:AddRect({ rx, ry }, { rx + col, ry + ph }, u32(P.line), S(7), 15, 1)
+        local sample = C.M.text()
+        local sw2, sh2 = C.M.draw_text(nil, 0, 0, sample, 1)
+        dl:PushClipRect({ rx + S(6), ry }, { rx + col - S(6), ry + ph }, true)
+        local sx = (m.align == 'right' and sw2 < col - S(20)) and rx + col - S(10) - sw2 or rx + S(10)
+        C.M.draw_text(dl, sx, ry + ph / 2 - sh2 / 2, sample, 1)
+        dl:PopClipRect()
+        ry = ry + ph + S(4)
+        local third = col / 3
+        switch(rx, ry, '##vr_mi', 'Icon', m.icon, function (on) m.icon = on end)
+        switch(rx + third, ry, '##vr_mt', 'Timer', m.timer, function (on) m.timer = on end)
+        ry = switch(rx + third * 2, ry, '##vr_ms', 'Shadow', m.shadow, function (on) m.shadow = on end)
+        label(rx, ry, 'Align')
+        local align = G.chips(dl, '##vr_ma', cx, ry + S(ROW) / 2, cw, { { 'left', 'Left' }, { 'right', 'Right' } }, m.align)
+        if align ~= nil then
+            C.M.set_align(align)
+            C.save()
+        end
+        ry = ry + S(ROW)
+        label(rx, ry, 'Font')
+        choice(dl, '##vr_mf', cx, ry + S(ROW) / 2, cw, C.M.FONTS, m.font, function (f) m.font = f end, 'Font')
+        ry = ry + S(ROW)
+        label(rx, ry, 'Text size')
+        v, moved, released = G.slider(dl, '##vr_msz', cx, ry + S(ROW) / 2, cw, m.size, 10, 40, '%.0f')
+        if moved then m.size = math.floor(v + 0.5) end
+        if released then C.save() end
+        ry = ry + S(ROW)
+        label(rx, ry, 'Colour')
+        local cy = ry + S(ROW) / 2
+        local dot = math.min(S(20), (cw - S(22)) / #C.M.COLORS)
+        for i, color in ipairs(C.M.COLORS) do
+            local dx = cx + dot * (i - 0.5)
+            imgui.SetCursorScreenPos({ dx - dot / 2, cy - S(10) })
+            local tapped, _, chv = U.hit('##vr_mc' .. i, dot, S(20), S(10))
+            dl:AddCircleFilled({ dx, cy }, S(6) + S(1) * chv, u32(color), 24)
+            if m.color == color then dl:AddCircle({ dx, cy }, S(8), u32(P.text), 28, S(1.5)) end
+            if tapped then
+                m.color = color
+                C.save()
+            end
+        end
+        -- any other: ImGui's own picker
+        imgui.SetCursorScreenPos({ cx + dot * #C.M.COLORS + S(2), cy - S(9.5) })
+        local rgb = U.rgba(m.color)
+        local picked = { rgb[1], rgb[2], rgb[3] }
+        imgui.PushStyleVar(11, { S(3), S(3) })
+        local okc, changed = pcall(U.with_font, F.text, T.small, imgui.ColorEdit3, '##vr_mcolor', picked, 32 + 128) -- no inputs, no label
+        imgui.PopStyleVar(1)
+        if okc and changed then
+            local function b(c) return math.floor(math.max(0, math.min(1, c)) * 255 + 0.5) end
+            m.color = string.format('#%02X%02X%02X', b(picked[1]), b(picked[2]), b(picked[3]))
+        end
+        if imgui.IsItemDeactivatedAfterEdit and imgui.IsItemDeactivatedAfterEdit() then C.save() end
+        ry = lines(rx, ry + S(ROW + 2), 'Minimize from the top of the window. Click it to open the window again; Shift + drag moves it.', col)
+
+        -- right, at the end: VanaRadio's own updates
+        ry = G.section(dl, rx, ry + S(8), col, 'UPDATES', CP.rotate)
+        label(rx, ry, 'VanaRadio ' .. C.version)
+        local busy = C.UP.busy()
+        local uw = G.button_w('Check for updates', CP.rotate)
+        if G.button(dl, '##vr_upd', rx + col - uw, ry + S(ROW) / 2, busy and 'Looking...' or 'Check for updates', CP.rotate, 'ghost', P.accent, uw) and not busy then
+            C.UP.check(true)
+        end
+        ry = ry + S(ROW)
+        local line, kind = C.UP.status()
+        local tone = kind == 'ok' and P.ok or (kind == 'warn' and P.warn or (kind == 'busy' and P.cyan or P.faint))
+        ry = lines(rx, ry + S(2), line, col, tone)
+        local upd = C.update.data
+        local on = G.switch(dl, '##vr_upauto', rx, ry + S(ROW) / 2, 'Update itself when the game starts', upd.on ~= false)
+        if on ~= (upd.on ~= false) then
+            upd.on = on
+            C.update:save()
+        end
+        ry = ry + S(ROW)
+        SETTINGS[1].units = (math.max(ly, ry) - y) / S(1)
     end
-    local SETTINGS = { { units = 720, draw = settings_body } }
     local function settings_page(dl, x, y, w, h) list('##vr_settings', x, y, w, h, SETTINGS) end
 
     ---------------------------------------------------------------------------
@@ -1186,15 +1195,15 @@ return function (C)
 
     -- a heading: a category, opened and closed by a click (always open while searching)
     local function dd_heading(d, id, name, count, icon, searching)
-        return { units = 30, draw = function (dl, x, y, w, h)
-            local rh = h - S(3)
+        return { units = 25, draw = function (dl, x, y, w, h)
+            local rh = h - S(2)
             local open = searching or d.open[id]
             imgui.SetCursorScreenPos({ x, y })
             local pressed, _, hv = U.hit('##vr_ddh' .. id, w, rh, S(7))
             if hv > 0.01 then dl:AddRectFilled({ x, y }, { x + w, y + rh }, u32(P.text, 0.05 * hv), S(7)) end
-            G.icon(dl, x + S(12), y + rh / 2, open and CP.chev_down or CP.chev_right, P.faint, T.tiny * 0.8)
-            G.icon(dl, x + S(30), y + rh / 2, icon, P.accent2, T.tiny)
-            U.text_mid(dl, x + S(46), y + rh / 2, U.fit(name, F.semi, T.small, w - S(90)), mix(P.accent2, P.text, 0.3 + 0.4 * hv), F.semi, T.small)
+            G.icon(dl, x + S(10), y + rh / 2, open and CP.chev_down or CP.chev_right, P.faint, T.tiny * 0.8)
+            G.icon(dl, x + S(25), y + rh / 2, icon, P.accent2, T.tiny)
+            U.text_mid(dl, x + S(38), y + rh / 2, U.fit(name, F.semi, T.small, w - S(78)), mix(P.accent2, P.text, 0.3 + 0.4 * hv), F.semi, T.small)
             local label = tostring(count)
             U.text_mid(dl, x + w - S(10) - U.measure(label, F.semi, T.tiny), y + rh / 2, label, P.faint, F.semi, T.tiny)
             if pressed and not searching then
@@ -1206,15 +1215,15 @@ return function (C)
 
     -- an option that isn't a song (the server's, silence, a surprise), or a place
     local function dd_option(d, key, value, name, sub, icon, chosen, extra)
-        return { units = 38, draw = function (dl, x, y, w, h)
-            local rh = h - S(3)
+        return { units = 34, draw = function (dl, x, y, w, h)
+            local rh = h - S(2)
             imgui.SetCursorScreenPos({ x, y })
             local pressed, _, hv = U.hit('##vr_ddo' .. key, w, rh, S(7))
             if chosen then dl:AddRectFilled({ x, y }, { x + w, y + rh }, u32(P.accent, 0.2), S(7))
             elseif hv > 0.01 then dl:AddRectFilled({ x, y }, { x + w, y + rh }, u32(P.text, 0.06 * hv), S(7)) end
             G.icon(dl, x + S(16), y + rh / 2, icon, chosen and P.cyan or P.accent2, T.small)
-            U.text(dl, x + S(34), y + S(3), U.fit(name, F.semi, T.small, w - S(80)), P.text, F.semi, T.small)
-            U.text(dl, x + S(34), y + S(19), U.fit(sub, F.text, T.tiny, w - S(80)), P.faint, F.text, T.tiny)
+            U.text_mid(dl, x + S(30), y + rh / 2 - S(6), U.fit(name, F.semi, T.small, w - S(80)), P.text, F.semi, T.small)
+            U.text_mid(dl, x + S(30), y + rh / 2 + S(7), U.fit(sub, F.text, T.tiny, w - S(80)), P.faint, F.text, T.tiny)
             if extra then
                 U.text_mid(dl, x + w - S(10) - U.measure(extra, F.semi, T.tiny), y + rh / 2, extra, P.faint, F.semi, T.tiny)
             elseif chosen then
@@ -1226,14 +1235,14 @@ return function (C)
 
     -- a plain choice of a setting
     local function dd_plain(d, key, value, name)
-        return { units = 32, draw = function (dl, x, y, w, h)
-            local rh = h - S(3)
+        return { units = 25, draw = function (dl, x, y, w, h)
+            local rh = h - S(2)
             local chosen = d.value == value
             imgui.SetCursorScreenPos({ x, y })
             local pressed, _, hv = U.hit('##vr_ddl' .. key, w, rh, S(7))
             if chosen then dl:AddRectFilled({ x, y }, { x + w, y + rh }, u32(P.accent, 0.2), S(7))
             elseif hv > 0.01 then dl:AddRectFilled({ x, y }, { x + w, y + rh }, u32(P.text, 0.06 * hv), S(7)) end
-            U.text_mid(dl, x + S(14), y + rh / 2, U.fit(name, chosen and F.semi or F.text, T.small, w - S(50)),
+            U.text_mid(dl, x + S(10), y + rh / 2, U.fit(name, chosen and F.semi or F.text, T.small, w - S(50)),
                 chosen and P.text or mix(P.dim, P.text, 0.55 + 0.45 * hv), chosen and F.semi or F.text, T.small)
             if chosen then G.icon(dl, x + w - S(16), y + rh / 2, CP.check, P.cyan, T.tiny) end
             if pressed then choose(value) end
@@ -1243,11 +1252,11 @@ return function (C)
     -- a song: a click chooses it, its play button lets it be heard first
     local function dd_song(d, id, indent)
         local s = SONGS[id]
-        return { units = 30, draw = function (dl, x, y, w, h)
-            local rh = h - S(3)
+        return { units = 25, draw = function (dl, x, y, w, h)
+            local rh = h - S(2)
             local chosen = d.value == id
             local heard = E.preview == id or E.preview_wanted == id
-            local pw = S(28)
+            local pw = S(24)
             imgui.SetCursorScreenPos({ x, y })
             local pressed, _, hv = U.hit('##vr_dds' .. id, w - pw, rh, S(7))
             if chosen then dl:AddRectFilled({ x, y }, { x + w, y + rh }, u32(P.accent, 0.2), S(7))
@@ -1324,7 +1333,7 @@ return function (C)
                 if #found > 0 then
                     rows[#rows + 1] = dd_heading(d, cat.id, cat.name, #found, cat.icon, searching)
                     if searching or d.open[cat.id] then
-                        for _, id in ipairs(found) do rows[#rows + 1] = dd_song(d, id, 34) end
+                        for _, id in ipairs(found) do rows[#rows + 1] = dd_song(d, id, 28) end
                     end
                 end
             end
@@ -1391,10 +1400,10 @@ return function (C)
         end
         local sw, sh = vana.ui.screen()
         local r = d.rect
-        local w = math.max(r.w, S((d.kind == 'where' and 330) or (d.kind == 'list' and 200) or (d.kind == 'playlist' and 300) or 380))
-        local h = math.min(S(440), sh - S(40))
-        if d.kind == 'playlist' then h = math.min(h, math.max(S(150), S(70) + #(d.rows or { 1, 2, 3 }) * S(38))) end
-        if d.kind == 'list' then h = math.min(h, S(66) + #(d.options or {}) * S(32)) end
+        local w = math.max(r.w, S((d.kind == 'where' and 290) or (d.kind == 'list' and 170) or (d.kind == 'playlist' and 270) or 340))
+        local h = math.min(S(380), sh - S(40))
+        if d.kind == 'playlist' then h = math.min(h, math.max(S(115), S(50) + #(d.rows or { 1, 2, 3 }) * S(34))) end
+        if d.kind == 'list' then h = math.min(h, S(50) + #(d.options or {}) * S(25)) end
         local x = math.max(S(8), math.min(sw - w - S(8), r.x))
         local y = r.y + r.h + S(4)
         if y + h > sh - S(8) then y = math.max(S(8), r.y - h - S(4)) end
@@ -1411,16 +1420,16 @@ return function (C)
                 local dl = imgui.GetWindowDrawList()
                 local mg = S(30)
                 dl:PushClipRect({ x - mg, y - mg }, { x + w + mg, y + h + mg }, false)
-                U.shadow(dl, x, y, w, h, S(12), 1.3)
+                U.shadow(dl, x, y, w, h, S(10), 1.3)
                 dl:PopClipRect()
-                U.panel(dl, x, y, w, h, P.glass, 1, S(12), mix(P.accent, P.line, 0.35))
-                imgui.SetCursorScreenPos({ x + S(10), y + S(10) })
+                U.panel(dl, x, y, w, h, P.glass, 1, S(10), mix(P.accent, P.line, 0.35))
+                imgui.SetCursorScreenPos({ x + S(7), y + S(7) })
                 if d.search then
                     imgui.SetKeyboardFocusHere()
                     d.search = nil
                 end
                 local hint = d.kind == 'song' and 'Search songs' or (d.kind == 'list' and 'Search') or (d.kind == 'playlist' and 'Find a playlist, or name a new one') or 'Search zones and places'
-                local changed, _, entered = G.field('##vr_dd_search', hint, d.query, w - S(20), T.small, 48)
+                local changed, _, entered = G.field('##vr_dd_search', hint, d.query, w - S(14), T.small, 48)
                 if entered and d.kind == 'playlist' then
                     -- (Enter: the playlist of that name, or a new one by it)
                     local typed = (d.query[1] or ''):gsub('^%s+', ''):gsub('%s+$', '')
@@ -1431,13 +1440,13 @@ return function (C)
                         return
                     end
                 end
-                if (d.query[1] or '') == '' then G.icon(dl, x + w - S(28), y + S(26), CP.search, P.faint, T.small) end
+                if (d.query[1] or '') == '' then G.icon(dl, x + w - S(21), y + S(19), CP.search, P.faint, T.tiny) end
                 if changed then d.top = true end
                 local key = (d.query[1] or '') .. '|' .. d.rev .. '|' .. C.rev .. '|' .. tostring(E.preview)
                 if d.rows_key ~= key then
                     d.rows, d.rows_key = dd_rows(d), key
                 end
-                list('##vr_dd_list', x + S(6), y + S(52), w - S(8), h - S(58), d.rows, d.top)
+                list('##vr_dd_list', x + S(5), y + S(37), w - S(7), h - S(43), d.rows, d.top)
                 d.top = nil
             end)
             if not ok then
@@ -1468,13 +1477,13 @@ return function (C)
     local DRAW = { songs = songs_page, swaps = swaps_page, custom = custom_page, settings = settings_page }
 
     function V.body(dl, x, y, w, h, t, dt)
-        local _, _, clicked = U.segments(dl, '##vr_page', x, y, S(34), C.PAGES, cfg.page, nil, F.semi, T.body)
-        if clicked ~= nil and clicked ~= cfg.page then
-            cfg.page = clicked
+        local page = G.tabs(dl, '##vr_page', x, y, w, S(26), C.PAGES, cfg.page)
+        if page ~= cfg.page then
+            cfg.page = page
             C.save()
         end
         local draw = DRAW[cfg.page] or songs_page
-        draw(dl, x, y + S(46), w, h - S(46))
+        draw(dl, x, y + S(34), w, h - S(34))
     end
 
     return V

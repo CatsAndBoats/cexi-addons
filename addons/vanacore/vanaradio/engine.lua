@@ -75,6 +75,29 @@ return function (env)
         return list
     end
 
+    -- The last songs the radio played, the latest first, each once (a swap's, a preview's and silence aren't counted)
+    E.RECENT = 50
+    E.plays = 0 -- (how many were put there since the addon loaded: it going up says the list is to be saved)
+    local function remember(song)
+        if song == 0 then return end
+        local c = cfg()
+        c.recent = c.recent or {}
+        for i = #c.recent, 1, -1 do
+            if c.recent[i] == song then table.remove(c.recent, i) end
+        end
+        table.insert(c.recent, 1, song)
+        while #c.recent > E.RECENT do table.remove(c.recent) end
+        E.plays = E.plays + 1
+    end
+    -- (those still known: a folder may have gone)
+    function E.recent()
+        local out = {}
+        for _, song in ipairs(cfg().recent or {}) do
+            if env.songs[song] then out[#out + 1] = song end
+        end
+        return out
+    end
+
     -- The player's playlists: { id, name, songs = { song, ... } }, in the order made; a song once in each
     function E.playlists() return cfg().playlists or {} end
     function E.pl(id)
@@ -484,6 +507,7 @@ return function (env)
             if #history > 50 then table.remove(history, 1) end
         end
         r.on, r.song = true, song
+        remember(song)
         E.elapsed, E.preview = 0, nil
         E.jumped()
         if env.fresh then env.fresh(song) end
