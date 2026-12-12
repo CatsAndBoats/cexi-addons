@@ -701,7 +701,7 @@
       "launcher": {
         "n": "vanaradio",
         "a": "vekien",
-        "v": "1.2.0",
+        "v": "1.2.1",
         "d": "VanaRadio: play any of the game's songs, swap its music, and give music to silent zones.",
         "l": "",
         "sd": "-",
@@ -728,14 +728,14 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-06T09:21:52Z",
+      "updated": "2026-12-12T21:18:21Z",
       "manifest": "manifests/a_vanaradio.json"
     },
     "a_vanastore": {
       "launcher": {
         "n": "vanastore",
         "a": "Carver",
-        "v": "0.4.0",
+        "v": "0.4.1",
         "d": "VanaStore: browse, install and update VanaCore addons from ffxiprivateservers.com.",
         "l": "https://ffxiprivateservers.com/addons",
         "sd": "-",
@@ -762,7 +762,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-11-28T22:27:32Z",
+      "updated": "2026-12-12T21:18:21Z",
       "manifest": "manifests/a_vanastore.json"
     },
     "a_autojoin": {
