@@ -1,4 +1,6 @@
 name: Release .vcaddon
+# (a run's title is set before anything runs, so it has only what was picked; the job's name has the version)
+run-name: "Release ${{ inputs.addon }}${{ inputs.force && ' (replace)' || '' }}${{ inputs.dry_run && ' (dry run)' || '' }}"
 
 # Each VanaCore addon in addons/vanacore/ gets its own GitHub release, tagged <name>-v<version> (its addon.version), with
 # its .vcaddon as the one asset: what players double-click, install with /vana > Addons > Install from file, or open from
@@ -11,10 +13,21 @@ name: Release .vcaddon
 on:
   workflow_dispatch:
     inputs:
-      addons:
-        description: Comma-separated addon folder names (blank = every addon in addons/vanacore)
-        type: string
-        default: ""
+      addon:
+        description: Addon
+        type: choice
+        required: true
+        # One line for each folder in addons/vanacore: add a new addon's here (Check the addon catalogue fails without it)
+        options:
+          - (pick an addon)
+          - auctionhouse-vanacore
+          - clawmark-vanacore
+          - partyfinder-vanacore
+          - vanacam
+          - vanamaps
+          - vanaradio
+          - vanastore
+          - every new addon
       force:
         description: Replace the package on a version already released
         type: boolean
@@ -33,8 +46,31 @@ permissions:
   actions: write
 
 jobs:
+  versions:
+    name: Read versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      title: ${{ steps.read.outputs.title }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Read versions
+        id: read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ONLY: ${{ inputs.addon != 'every new addon' && inputs.addon || '' }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          flags=()
+          if [ "$FORCE" = "true" ]; then flags+=(--force); fi
+          title=$(python3 .github/scripts/release_vcaddon.py --only "$ONLY" --title "${flags[@]}")
+          echo "title=$title" | tee -a "$GITHUB_OUTPUT"
+
   release:
-    name: Release .vcaddon
+    name: ${{ needs.versions.outputs.title || 'Release' }}
+    needs: versions
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -51,7 +87,7 @@ jobs:
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
-          ONLY: ${{ inputs.addons }}
+          ONLY: ${{ inputs.addon != 'every new addon' && inputs.addon || '' }}
           FORCE: ${{ inputs.force }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |

@@ -35,10 +35,10 @@ Each VanaCore addon is also released on its own as a `.vcaddon`, one file a play
 with /vana > Addons > **Install from file**, or opens from a web page as `vanacore://install/<the file's address>`.
 
 - **Releasing (by hand only):** bump `addon.version` in the addon's Lua, push, then **Actions → Release
-  .vcaddon → Run workflow**. It releases every addon whose version is new as `<folder>-v<version>` (for example
-  `vanamaps-v1.0.2`), with its `.vcaddon` and the `vanacore://` link in the notes; an addon whose version is released
-  already is passed over. *addons* narrows it, *force* replaces the package on a version that's out, *dry run* only
-  says what it would do. A push never releases anything by itself.
+  .vcaddon → Run workflow** and pick the addon (or *every new addon*). It's released as `<folder>-v<version>` (for
+  example `vanamaps-v1.0.2`), with its `.vcaddon` and the `vanacore://` link in the notes; an addon whose version is
+  released already is passed over. *force* replaces the package on a version that's out, *dry run* only says what it
+  would do. A push never releases anything by itself. A new addon goes in the workflow's list too.
 - **Download links:** one release per version and no "latest" one. The Download column above links each addon's releases,
   the newest at the top.
 - **Nothing else is kept:** packages are built in the runner's temp folder and deleted once uploaded, no workflow

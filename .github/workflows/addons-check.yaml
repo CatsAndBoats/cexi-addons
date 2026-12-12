@@ -16,6 +16,7 @@ on:
       - legacy/**
       - tools/addons_catalog.py
       - .github/workflows/addons-check.yaml
+      - .github/workflows/release-vcaddon.yaml
   workflow_dispatch:
 
 permissions:
@@ -34,6 +35,15 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: python tools/addons_catalog.py check ${BASE:+--base "$BASE"}
+
+      - name: Release .vcaddon lists every addon
+        run: |
+          listed=$(sed -n '/^ *options:/,/every new addon/ s/^ *- \([a-z0-9_-]*\)$/\1/p' .github/workflows/release-vcaddon.yaml | sort)
+          folders=$(ls addons/vanacore | sort)
+          if ! diff <(echo "$folders") <(echo "$listed"); then
+            echo "::error file=.github/workflows/release-vcaddon.yaml::its list of addons isn't the folders in addons/vanacore (< is missing from it, > isn't a folder)"
+            exit 1
+          fi
 
       - name: The updater's self-checks
         run: |
