@@ -4,28 +4,50 @@ VanaCore's free camera as a photo studio, opened with `/photo` (or `/freecam`, o
 character and flies; a small window beside it has everything for the picture. It takes the place of VanaCore's own
 `freecam` addon, and takes its sequences and keys over the first time it runs.
 
-- **Camera.** Where it is, how fast it flies, *Floaty* (it glides to a stop) and its lag, and the field of view (with
-  Use true zoom).
-- **Orbit.** The camera circles your character or your target, looking at it: radius, height and turn, from where the
-  camera is when it starts.
-- **Guides.** A grid to frame by (thirds, golden, cross, diagonals) and a picture's shape (16:9, 21:9, 4:3, 1:1, 4:5,
-  9:16) with the rest dimmed. They aren't in a clean shot.
-- **Spots.** Where the camera is, kept by zone under a name; a click goes back.
-- **Shutter.** The camera button, `/photo shot` or a key of your own takes VanaCore's screenshot with the interface out
-  of the way (*Clean shot*), after a countdown if one is set. VanaCam's window is never in it.
-- **Scene.** Any weather and any hour of the Vana'diel day, on your screen only, and a timelapse that runs the day
-  through. Nameplates, far scenery and grass round the camera.
-- **Look.** Looks (Vivid, Warm, Cool, Dusk, Faded, Noir, Dream, and your own, saved from the page as it is), depth of
-  field (focus on your character, the centre, or a distance of your own), the colour grade, and the strengths of
-  ambient occlusion, shadows, sun, reflections and bloom. All for the camera only: your own settings come back when it
-  goes off.
-- **Pose.** Any of your race's animations played on your character, on your screen only: play, pause, loop, a frame
-  at a time, its speed, which way you face. Star a clip to play it again with one click.
-- **Path.** The keyframe sequencer: fly somewhere, *Add key* (R), fly on, add another, *Play* (P). A timeline to drag
-  keys and the playhead along, smooth curves or straight lines, ease in and out, loop, playback speed, *Zoom keys* (each
-  key records the field of view, and the path zooms between them), and any number of named sequences.
-- **Setup.** The family's themes, size and opacity, *Fade when idle* (the window fades while the pointer is off it), the
-  shutter's timer, and the keys.
+The window has four tabs, and all but the first have tabs of their own:
+
+- **Sequencer.** Fly somewhere, press the Camera row's red **•KF** (or R), fly on, add another, *Play* (P). A timeline to
+  drag keys and the playhead along, smooth curves or straight lines, ease in and out, loop, playback speed, and any number of named sequences.
+  - **Scene tracks.** Under the camera's path on the timeline, a track each for the **field of view**, the **shadows** (the
+    sun placed by hand), the **weather** (with *Falling snow*), the **time** of day, **depth of field** and your
+    character's **animation**. Set it on its own page, put the playhead where it should happen and press the row's **•KF**
+    (or `/photo key weather` and so on): the key holds what is set now. The field of view, the sun,
+    the hour and depth of field's strength and distance ease from key to key (the hour the short way round the clock); the
+    weather, depth of field's focus and on/off are held until the next key. An animation key starts its clip at its time,
+    so a key after it strings the next one on (an animation other than the one before loads its files first); *Game's own*
+    as a key ends them. The last clip plays through once before the path ends, and a looping one runs on after it.
+    Dragging the playhead shows the scene there, the clip posed at that frame. Click a key to select it (*Put it on now*,
+    *Set to now*, *Delete*, and *Undo*, which puts deleted keys back one by one), drag it to retime it, double-click it to put it on; a track's name at the timeline's left
+    switches it off without losing its keys. A sequence of scene keys alone leaves the camera to fly. An older sequence's
+    *Zoom keys* become its field of view track.
+  - **Sequence.** Pick one from the list, rename it, copy it (to change without losing the first), start a new one or
+    delete it. Under it, how fast it plays and the *Key gap*.
+- **Scene & Pose.** What the world, your character and the picture look like, on your screen only.
+  - **Weather and time.** Any weather and any hour of the Vana'diel day, and a timelapse that runs the day through.
+    *Falling snow* makes snow fall whatever the weather (outdoors; VanaCore's settling snow, so it lies too with Direct3D
+    12; not in rain, thunder, heat or dust, which VanaCore draws instead). *Cloud speed* holds the clouds still or sends
+    them by up to ten times as fast (VanaCore's own clouds: True Sky, DirectX 12).
+  - **Sun and shadows.** The sun the shadows are cast by, placed by hand: its direction and height, whatever the hour.
+  - **Character.** Any of your race's animations played on your character: play, pause, loop, a frame at a time, its
+    speed, which way you face. Star a clip to play it again with one click.
+  - **World.** Nameplates, far scenery, grass round the camera, and the interface hidden while a path plays.
+  - **Looks and colour.** Looks (Vivid, Warm, Cool, Dusk, Faded, Noir, Dream, and your own, saved from the
+    grade, depth of field and effects as they are), and the colour grade. These three are for the camera only: your own
+    settings come back when it goes off.
+  - **Depth of field.** Focus on your character, the centre, or a distance of your own.
+  - **Effects.** The strengths of ambient occlusion, shadows, sun, reflections and bloom.
+- **Camera & Settings.** The camera itself, and VanaCam's own settings.
+  - **Flight.** Where it is, how fast it flies, *Floaty* (it glides to a stop) and its lag, and the field of view (with
+    Use true zoom).
+  - **Orbit.** The camera circles your character or your target, looking at it: radius, height and turn, from where the
+    camera is when it starts.
+  - **Guides.** A grid to frame by (thirds, golden, cross, diagonals) and a picture's shape (16:9, 21:9, 4:3, 1:1, 4:5,
+    9:16) with the rest dimmed. They aren't in a clean shot.
+  - **Spots.** Where the camera is, kept by zone under a name; a click goes back.
+  - **Shutter.** The camera button, `/photo shot` or a key of your own takes VanaCore's screenshot with the interface out
+    of the way (*Clean shot*), after a countdown if one is set. VanaCam's window is never in it.
+  - **Window.** The family's themes, size and opacity, and *Fade when idle* (the window fades while the pointer is off it).
+  - **Keys.** The keys that record, play and take a photo, and the ones that fly the camera.
 
 Nothing is sent to the server: the weather, the hour, the animations and the camera itself are on your screen only.
 
@@ -38,6 +60,7 @@ Nothing is sent to the server: the weather, the hour, the animations and the cam
 | `/photo window`, `open`, `close` | The window alone |
 | `/photo shot [seconds]` | Takes a photo, after a countdown if one is given |
 | `/photo key` | Records a key of the path where the camera is |
+| `/photo key <track>` | Records a key of a scene track from what is set now: `fov`, `sun`, `weather`, `time`, `dof` or `anim` |
 | `/photo play`, `stop`, `rewind` | The path |
 | `/photo seq <number or name>` | Picks a sequence |
 | `/photo weather <name, 0 to 19, or off>` | A weather on your screen only; alone, which it is and the names |
@@ -58,18 +81,20 @@ Nothing is sent to the server: the weather, the hour, the animations and the cam
 | Shift | Four times as fast |
 | Drag (either mouse button), wheel | Look, speed |
 | V | First person: hides your character |
-| R, P | Record a key, play or stop the path (Setup names other keys, and one for the shutter) |
+| R, P | Record a key, play or stop the path (Camera & Settings, Keys names other keys, and one for the shutter) |
 | Esc | The window again, once it is hidden |
 | F11 | Hides the interface, the window too |
 
 ## Files
 
 `vanacam.lua` the camera's lifecycle, the window and the commands; `views.lua` the pages; `gfx.lua` the controls;
-`seq.lua` the paths; `fx.lua` the picture's settings and the looks; `tools.lua` Orbit, the spots, the guides, the shutter
-and the timelapse; `weather.lua`, `daytime.lua`, `anim.lua` and `animdata.lua` the weather, the hour and the animations
+`seq.lua` the paths; `tracks.lua` their scene tracks; `fx.lua` the picture's settings (the sun and the falling snow too)
+and the looks; `tools.lua` Orbit, the spots, the guides, the shutter and the timelapse; `weather.lua`, `daytime.lua`, `anim.lua` and `animdata.lua` the weather, the hour and the animations
 (VanaCore's, from its `freecam` addon); `ui.lua` the family's kit (`tools/make_ui.py`).
 
-Settings: `settings\addons\vanacam\settings.json` and `sequences.json`.
+Settings: `settings\addons\vanacam\settings.json` and `sequences.json` (each sequence's scene tracks with it).
+
+`luajit tools/vanacam_tracks_test.lua`, from the repository's root, runs the sequencer and its tracks with no game.
 
 Needs a VanaCore with `vana.camera`. A VanaCore that still has its own `freecam` addon loads that at `/freecam`:
 VanaCam unloads it and takes its place.

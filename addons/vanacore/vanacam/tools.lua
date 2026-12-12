@@ -172,7 +172,8 @@ return function (C)
     L.FRAMES = { { 'off', 'Off' }, { '16:9', '16:9' }, { '21:9', '21:9' }, { '4:3', '4:3' }, { '1:1', '1:1' }, { '4:5', '4:5' }, { '9:16', '9:16' } }
     local RATIOS = { ['16:9'] = 16 / 9, ['21:9'] = 21 / 9, ['4:3'] = 4 / 3, ['1:1'] = 1, ['4:5'] = 4 / 5, ['9:16'] = 9 / 16 }
 
-    function L.draw_guides(sw, sh)
+    -- (sw, sh: ImGui's whole screen; wide: how wide a unit of it is shown beside its height)
+    function L.draw_guides(sw, sh, wide)
         local g = cfg.guides
         if g.grid == 'off' and g.frame == 'off' then return end
         local dl = imgui.GetBackgroundDrawList()
@@ -180,6 +181,7 @@ return function (C)
         local x0, y0, x1, y1 = 0, 0, sw, sh
         local ratio = RATIOS[g.frame]
         if ratio ~= nil then
+            ratio = ratio / (wide or 1)
             local w, h = sw, sw / ratio
             if h > sh then w, h = sh * ratio, sh end
             w, h = math.floor(w + 0.5), math.floor(h + 0.5)

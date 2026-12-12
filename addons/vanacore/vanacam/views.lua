@@ -1,5 +1,6 @@
--- VanaCam's window: the header and its six pages (Camera, Scene, Look, Pose, Path, Setup). Each page draws from the
--- top down and returns where it ended; the window is as tall as the page was the frame before (vanacam.lua).
+-- VanaCam's window: the header, its three tabs (Sequencer, Scene & Pose, Camera & Settings) and, under the last
+-- two, their own (V.SUBS): a page for each. Each page draws from the top down and returns where it ended; the window is as tall as the
+-- page was the frame before (vanacam.lua).
 return function (C)
     local imgui = vana.imgui
     local camera = vana.camera
@@ -7,16 +8,38 @@ return function (C)
     local P, F, T = U.P, U.fonts(), U.sizes()
     local S, u32, mix = U.S, U.u32, U.mix
     local CP, clamp = G.CP, G.clamp
-    local SQ, FX, TL = C.SQ, C.FX, C.TL
+    local SQ, FX, TL, TR = C.SQ, C.FX, C.TL, C.TR
     local V = {}
 
     local ROW, LBL = 26, 96 -- a row's height, and the names' column
+    local CLOUD_TIP = 'How fast the clouds cross the sky: 0 holds them still. Put back when the camera goes off.'
+    local CLOUD_OFF = "Needs VanaCore's own clouds: /vana, Graphics, True Sky, with Clouds on (DirectX 12). The game's clouds have no speed to set."
     local FX_OFF = "Needs VanaCore's effects: /vana, Graphics, Effects (Direct3D 11 or 12)."
 
     V.TABS = {
-        { 'camera', 'Camera', CP.video }, { 'scene', 'Scene', CP.cloud_sun }, { 'look', 'Look', CP.palette },
-        { 'pose', 'Pose', CP.person }, { 'path', 'Path', CP.route }, { 'setup', 'Setup', CP.gear },
+        { 'sequencer', 'Sequencer', CP.route }, { 'scene', 'Scene & Pose', CP.cloud_sun },
+        { 'camera', 'Camera & Settings', CP.video },
     }
+    -- a tab's own tabs, the first one shown till another is picked (cfg.sub: tab -> the one picked); a third name is the
+    -- short one, for a window too narrow for the full ones
+    V.SUBS = {
+        scene = { { 'weather', 'Weather and time', 'Weather' }, { 'sun', 'Sun and shadows', 'Sun' }, { 'character', 'Character' },
+            { 'world', 'World' }, { 'colour', 'Looks and colour', 'Looks' }, { 'focus', 'Depth of field', 'Focus' }, { 'effects', 'Effects' } },
+        camera = { { 'flight', 'Flight' }, { 'orbit', 'Orbit' }, { 'guides', 'Guides' }, { 'spots', 'Spots' }, { 'shutter', 'Shutter' },
+            { 'window', 'Window' }, { 'keys', 'Keys' } },
+    }
+    -- the pages of VanaCam 1.0 (and the Look tab, its own tabs among Scene & Pose's now) and where they went
+    V.MOVED = { look = { 'scene', 'colour' }, path = { 'sequencer' }, pose = { 'scene', 'character' }, setup = { 'camera', 'window' } }
+
+    -- the tab's own tab that is shown; nil for a tab without any
+    function V.sub(id)
+        local list = V.SUBS[id]
+        if list == nil then return nil end
+        for _, sub in ipairs(list) do
+            if sub[1] == cfg.sub[id] then return sub[1] end
+        end
+        return list[1][1]
+    end
 
     -- a part's heading; folded, its rows aren't drawn. Returns where its rows start, whether it's open, and its
     -- heading's middle (for a switch at its right, `right_w` wide)
@@ -47,6 +70,14 @@ return function (C)
         return G.switch(dl, key, x + cw - S(G.SWITCH_W) - S(6), cy, on, enabled)
     end
 
+    -- a page's own switch, on the row at its top
+    local function switch_row(dl, key, x, y, cp, label, on, enabled, tip)
+        local cy = y + S(ROW) / 2
+        G.label(dl, x, cy, cp, label, on, enabled, tip, S(LBL))
+        local value, flipped = G.switch(dl, key, x + S(LBL), cy, on, enabled, tip)
+        return y + S(ROW), value, flipped
+    end
+
     local function shift_down()
         local got, io = pcall(imgui.GetIO)
         return got and io ~= nil and io.KeyShift == true
@@ -57,9 +88,9 @@ return function (C)
     ---------------------------------------------------------------------------
 
     V.HEADER = 44
-    function V.header(dl, x, y, w, t, cs)
+    function V.header(dl, x, y, w, win_h, t, cs)
         local h = S(V.HEADER)
-        U.aurora(dl, x, y, w, h + S(16), t, S(14))
+        G.backdrop(dl, x, y, w, win_h, h + S(16), t, S(14))
         local mid = y + S(23)
         G.icon(dl, x + S(22), mid, CP.video, mix(P.accent, P.cyan, 0.5 + 0.5 * math.sin(t * 1.3)), T.h2)
         local tw = U.gradient_text(dl, x + S(38), mid - S(10.5), 'VanaCam', P.text, mix(P.accent, P.text, 0.35), F.dispb, T.h1)
@@ -74,203 +105,217 @@ return function (C)
             label, color = 'LIVE', P.ok
         end
         U.pill(dl, x + S(38) + tw + S(10), mid - S(9.5), label, mix(color, P.ink, 0.78), color, F.semi, T.tiny)
-        local size = S(26)
-        local ix, iy = x + w - S(12) - size, mid - size / 2
+        local size, gap = math.floor(S(26) + 0.5), math.floor(S(5) + 0.5) -- (whole pixels, so they're spaced alike)
+        local ix, iy = math.floor(x + w - S(12) + 0.5) - size, mid - size / 2
         if G.icon_button(dl, '##vc_close', ix, iy, size, CP.xmark, P.dim, cs.on and 'Exit the camera and close' or 'Close') then C.exit() end
         if cs.on then
-            ix = ix - size - S(5)
+            ix = ix - size - gap
             if G.icon_button(dl, '##vc_hide', ix, iy, size, CP.minimize, P.dim, 'Hide this window: the camera stays on. Esc brings it back.') then C.hide() end
         end
-        ix = ix - size - S(5)
+        ix = ix - size - gap
         if G.icon_button(dl, '##vc_power', ix, iy, size, CP.power, cs.on and P.ok or P.dim,
             cs.on and 'The camera is on: click to go back to the game\'s' or 'Turn the camera on: it leaves your character and flies (/photo)', cs.on) then
             C.power(not cs.on)
         end
-        ix = ix - size - S(5)
+        ix = ix - size - gap
         if G.icon_button(dl, '##vc_shot', ix, iy, size, CP.camera, P.gold, 'Take a photo (/photo shot)', TL.shooting()) then TL.shoot() end
         return h
     end
 
     ---------------------------------------------------------------------------
-    -- Camera: where it is, how it flies, the lens, Orbit, the guides and the zone's spots
+    -- Camera: where it is, how it flies and the lens; Orbit; the guides; the zone's spots (and, at the end of this file, the
+    -- shutter, the window and the keys)
     ---------------------------------------------------------------------------
 
     local LAG_DEFAULT, SPEED_DEFAULT = 0.35, 10
 
-    local function page_camera(dl, x, y, w, ctx)
-        local cs = ctx.cs
-        local cx, cw = x + S(LBL), w - S(LBL)
+    -- where the camera is, or that it's off
+    local function pose_line(dl, x, y, w, cs)
         local px, py, pz, yaw, tilt = camera.pose()
         if px ~= nil then
-            y = caption(dl, x, y, w, string.format('X %.1f   Y %.1f   Z %.1f   YAW %.0f\194\176   TILT %.0f\194\176', px, py, pz, math.deg(yaw), math.deg(tilt)))
+            return caption(dl, x, y, w, string.format('X %.1f   Y %.1f   Z %.1f   YAW %.0f\194\176   TILT %.0f\194\176', px, py, pz, math.deg(yaw), math.deg(tilt)))
+        end
+        return caption(dl, x, y, w, cs.on and 'Taking the view...' or 'The camera is off: the power button or /photo turns it on.')
+    end
+
+    local function page_flight(dl, x, y, w, ctx)
+        local cs = ctx.cs
+        local cx, cw = x + S(LBL), w - S(LBL)
+        y = pose_line(dl, x, y, w, cs)
+        local cy
+        cy = y + S(ROW) / 2
+        local speed = cs.speed or SPEED_DEFAULT
+        G.label(dl, x, cy, CP.gauge, 'Speed', true, true, 'How fast it flies, in yalms a second. The wheel sets it too; Shift is four times as fast.', S(LBL))
+        local lo, hi = math.log(0.5), math.log(200)
+        local v, changed, _, reset = G.slider(dl, '##vc_speed', cx, cy, cw, math.log(clamp(speed, 0.5, 200)), lo, hi,
+            { text = string.format(speed < 10 and '%.1f' or '%.0f', speed), reset = math.abs(speed - SPEED_DEFAULT) > 0.05 })
+        if reset then camera.speed(SPEED_DEFAULT) elseif changed then camera.speed(math.exp(v)) end
+        y = y + S(ROW)
+
+        -- Floaty, and how long its glide takes (the slider's value while it's held, saved when it's let go)
+        cy = y + S(ROW) / 2
+        G.label(dl, x, cy, CP.wind, 'Floaty', cs.float, true, 'It glides to a stop and turns with some lag, as though on a spring.', S(LBL))
+        local float, flipped = G.switch(dl, '##vc_float', cx, cy, cs.float == true)
+        if flipped then camera.float(float) end
+        local lx = cx + S(G.SWITCH_W) + S(12)
+        local lag = st.lag_value or cs.lag or LAG_DEFAULT
+        local released
+        v, changed, released, reset = G.slider(dl, '##vc_lag', lx, cy, x + w - lx, clamp(lag, 0.05, 2), 0.05, 2,
+            { text = string.format('%.2f s', lag), enabled = cs.float == true, reset = math.abs(lag - LAG_DEFAULT) > 0.004 })
+        if reset then
+            st.lag_value = nil
+            camera.preview('freecam.lag', LAG_DEFAULT)
+            vana.config.set('camera', 'freecam.lag', string.format('%.2f', LAG_DEFAULT))
         else
-            y = caption(dl, x, y, w, cs.on and 'Taking the view...' or 'The camera is off: the power button or /photo turns it on.')
-        end
-
-        local open, cy
-        y, open = part(dl, 'flight', x, y, w, 'FLIGHT')
-        if open then
-            cy = y + S(ROW) / 2
-            local speed = cs.speed or SPEED_DEFAULT
-            G.label(dl, x, cy, CP.gauge, 'Speed', true, true, 'How fast it flies, in yalms a second. The wheel sets it too; Shift is four times as fast.', S(LBL))
-            local lo, hi = math.log(0.5), math.log(200)
-            local v, changed, _, reset = G.slider(dl, '##vc_speed', cx, cy, cw, math.log(clamp(speed, 0.5, 200)), lo, hi,
-                { text = string.format(speed < 10 and '%.1f' or '%.0f', speed), reset = math.abs(speed - SPEED_DEFAULT) > 0.05 })
-            if reset then camera.speed(SPEED_DEFAULT) elseif changed then camera.speed(math.exp(v)) end
-            y = y + S(ROW)
-
-            -- Floaty, and how long its glide takes (the slider's value while it's held, saved when it's let go)
-            cy = y + S(ROW) / 2
-            G.label(dl, x, cy, CP.wind, 'Floaty', cs.float, true, 'It glides to a stop and turns with some lag, as though on a spring.', S(LBL))
-            local float, flipped = G.switch(dl, '##vc_float', cx, cy, cs.float == true)
-            if flipped then camera.float(float) end
-            local lx = cx + S(G.SWITCH_W) + S(12)
-            local lag = st.lag_value or cs.lag or LAG_DEFAULT
-            local released
-            v, changed, released, reset = G.slider(dl, '##vc_lag', lx, cy, x + w - lx, clamp(lag, 0.05, 2), 0.05, 2,
-                { text = string.format('%.2f s', lag), enabled = cs.float == true, reset = math.abs(lag - LAG_DEFAULT) > 0.004 })
-            if reset then
+            if changed then
+                st.lag_value = v
+                camera.preview('freecam.lag', v)
+            end
+            if released and st.lag_value ~= nil then
+                vana.config.set('camera', 'freecam.lag', string.format('%.2f', st.lag_value))
                 st.lag_value = nil
-                camera.preview('freecam.lag', LAG_DEFAULT)
-                vana.config.set('camera', 'freecam.lag', string.format('%.2f', LAG_DEFAULT))
-            else
-                if changed then
-                    st.lag_value = v
-                    camera.preview('freecam.lag', v)
-                end
-                if released and st.lag_value ~= nil then
-                    vana.config.set('camera', 'freecam.lag', string.format('%.2f', st.lag_value))
-                    st.lag_value = nil
-                end
             end
-            y = y + S(ROW)
+        end
+        y = y + S(ROW)
 
-            -- the lens: [camera] fov, which VanaCore keeps only with True Zoom
-            cy = y + S(ROW) / 2
-            local true_zoom = SQ.true_zoom()
-            local fov = st.fov_value or SQ.fov()
-            G.label(dl, x, cy, CP.eye, 'Field of view', true_zoom, true_zoom, true_zoom and 'How wide the view is, in degrees: higher shows more.'
-                or 'Needs Use true zoom (/vana, Options, Camera): without it the game\'s zoom is the field of view.', S(LBL))
-            v, changed, released, reset = G.slider(dl, '##vc_fov', cx, cy, cw, clamp(fov, 10, 120), 10, 120,
-                { text = string.format('%.1f\194\176', fov), enabled = true_zoom, reset = math.abs(fov - SQ.FOV_DEFAULT) > 0.01 })
-            if reset then
+        -- the lens: [camera] fov, which VanaCore keeps only with True Zoom
+        cy = y + S(ROW) / 2
+        local true_zoom = SQ.true_zoom()
+        local fov = st.fov_value or SQ.fov()
+        G.label(dl, x, cy, CP.eye, 'Field of view', true_zoom, true_zoom, true_zoom and 'How wide the view is, in degrees: higher shows more.'
+            or 'Needs Use true zoom (/vana, Options, Camera): without it the game\'s zoom is the field of view.', S(LBL))
+        v, changed, released, reset = G.slider(dl, '##vc_fov', cx, cy, cw, clamp(fov, 10, 120), 10, 120,
+            { text = string.format('%.1f\194\176', fov), enabled = true_zoom, reset = math.abs(fov - SQ.FOV_DEFAULT) > 0.01 })
+        if reset then
+            st.fov_value = nil
+            camera.preview('fov', SQ.FOV_DEFAULT)
+            vana.config.set('camera', 'fov', string.format('%.1f', SQ.FOV_DEFAULT))
+        else
+            if changed then
+                st.fov_value = math.floor(v * 2 + 0.5) / 2
+                camera.preview('fov', st.fov_value)
+            end
+            if released and st.fov_value ~= nil then
+                vana.config.set('camera', 'fov', string.format('%.1f', st.fov_value))
                 st.fov_value = nil
-                camera.preview('fov', SQ.FOV_DEFAULT)
-                vana.config.set('camera', 'fov', string.format('%.1f', SQ.FOV_DEFAULT))
-            else
-                if changed then
-                    st.fov_value = math.floor(v * 2 + 0.5) / 2
-                    camera.preview('fov', st.fov_value)
-                end
-                if released and st.fov_value ~= nil then
-                    vana.config.set('camera', 'fov', string.format('%.1f', st.fov_value))
-                    st.fov_value = nil
-                end
-            end
-            y = y + S(ROW)
-        end
-
-        y, open = part(dl, 'orbit', x, y, w, 'ORBIT')
-        if open then
-            local o = cfg.orbit
-            local going = TL.orbiting()
-            cy = y + S(ROW) / 2
-            G.label(dl, x, cy, CP.orbit, 'Around', going, true, 'The camera circles your character or your target, looking at it.', S(LBL))
-            local pick = G.chips(dl, '##vc_orbit_a', cx, cy, cw - S(72), { { 'me', 'Me' }, { 'target', 'Target' } }, o.around)
-            if pick then
-                o.around = pick
-                C.keep()
-            end
-            local bw = S(66)
-            if going then
-                if G.button(dl, '##vc_orbit_go', x + w - bw, cy, 'Stop', CP.stop, 'ghost', P.danger, true, nil, bw) then TL.orbit_stop() end
-            elseif G.button(dl, '##vc_orbit_go', x + w - bw, cy, 'Start', CP.play, 'solid', P.accent, cs.have == true,
-                'Starts from where the camera is (/photo orbit).', bw) then
-                TL.orbit_start()
-            end
-            y = y + S(ROW)
-            for _, r in ipairs({
-                { 'radius', 'Radius', CP.arrows_h, 1, 40, nil, '%.1f', 'How far from it the camera circles, in yalms.' },
-                { 'height', 'Height', CP.layers, -5, 20, nil, '%+.1f', 'How far above its middle the camera is.' },
-                { 'speed', 'Turn', CP.loop, -90, 90, 1, '%+.0f\194\176/s', 'Degrees a second; below 0 goes the other way round.' },
-            }) do
-                cy = y + S(ROW) / 2
-                G.label(dl, x, cy, r[3], r[2], going, true, r[8], S(LBL))
-                local value = tonumber(o[r[1]]) or 0
-                local moved, let_go
-                v, moved, let_go = G.slider(dl, '##vc_orbit_' .. r[1], cx, cy, cw, clamp(value, r[4], r[5]), r[4], r[5],
-                    { step = r[6], text = string.format(r[7], value), marks = r[1] == 'speed' and { 0 } or nil })
-                if moved then o[r[1]] = v end
-                if let_go then C.keep() end
-                y = y + S(ROW)
             end
         end
+        y = y + S(ROW)
+        return y
+    end
 
-        y, open = part(dl, 'guides', x, y, w, 'GUIDES')
-        if open then
-            local g = cfg.guides
-            for _, r in ipairs({
-                { 'grid', 'Grid', CP.grid, TL.GRIDS, 'Lines over the view to frame by. They aren\'t in a clean shot.' },
-                { 'frame', 'Frame', CP.crop, TL.FRAMES, 'The picture\'s shape: what is outside it is dimmed, to frame for a crop.' },
-            }) do
-                cy = y + S(ROW) / 2
-                G.label(dl, x, cy, r[3], r[2], g[r[1]] ~= 'off', true, r[5], S(LBL))
-                local pick, ey = G.chips(dl, '##vc_guide_' .. r[1], cx, cy, cw, r[4], g[r[1]])
-                if pick then
-                    g[r[1]] = pick
-                    C.keep()
-                end
-                y = math.max(y + S(ROW), ey)
-            end
+    local function page_orbit(dl, x, y, w, ctx)
+        local cs = ctx.cs
+        local cx, cw = x + S(LBL), w - S(LBL)
+        local cy
+        local o = cfg.orbit
+        local going = TL.orbiting()
+        cy = y + S(ROW) / 2
+        G.label(dl, x, cy, CP.orbit, 'Around', going, true, 'The camera circles your character or your target, looking at it.', S(LBL))
+        local pick = G.chips(dl, '##vc_orbit_a', cx, cy, cw - S(72), { { 'me', 'Me' }, { 'target', 'Target' } }, o.around)
+        if pick then
+            o.around = pick
+            C.keep()
+        end
+        local bw = S(66)
+        if going then
+            if G.button(dl, '##vc_orbit_go', x + w - bw, cy, 'Stop', CP.stop, 'ghost', P.danger, true, nil, bw) then TL.orbit_stop() end
+        elseif G.button(dl, '##vc_orbit_go', x + w - bw, cy, 'Start', CP.play, 'solid', P.accent, cs.have == true,
+            'Starts from where the camera is (/photo orbit).', bw) then
+            TL.orbit_start()
+        end
+        y = y + S(ROW)
+        for _, r in ipairs({
+            { 'radius', 'Radius', CP.arrows_h, 1, 40, nil, '%.1f', 'How far from it the camera circles, in yalms.' },
+            { 'height', 'Height', CP.layers, -5, 20, nil, '%+.1f', 'How far above its middle the camera is.' },
+            { 'speed', 'Turn', CP.loop, -90, 90, 1, '%+.0f\194\176/s', 'Degrees a second; below 0 goes the other way round.' },
+        }) do
             cy = y + S(ROW) / 2
-            local lit = g.grid ~= 'off' or g.frame ~= 'off'
-            G.label(dl, x, cy, CP.half, 'Strength', lit, true, 'How strongly the guides are drawn.', S(LBL))
-            local strength = tonumber(g.alpha) or 60
-            local v, moved, let_go = G.slider(dl, '##vc_guide_alpha', cx, cy, cw, clamp(strength, 10, 100), 10, 100,
-                { step = 5, text = string.format('%.0f%%', strength), alpha = lit and 1 or 0.6 })
-            if moved then g.alpha = v end
+            G.label(dl, x, cy, r[3], r[2], going, true, r[8], S(LBL))
+            local value = tonumber(o[r[1]]) or 0
+            local v, moved, let_go
+            v, moved, let_go = G.slider(dl, '##vc_orbit_' .. r[1], cx, cy, cw, clamp(value, r[4], r[5]), r[4], r[5],
+                { step = r[6], text = string.format(r[7], value), marks = r[1] == 'speed' and { 0 } or nil })
+            if moved then o[r[1]] = v end
             if let_go then C.keep() end
             y = y + S(ROW)
-        end
-
-        y, open = part(dl, 'spots', x, y, w, 'SPOTS')
-        if open then
-            local list = TL.spots()
-            cy = y + S(ROW) / 2
-            local bw = G.button_w('Save spot', CP.bookmark)
-            imgui.SetCursorScreenPos({ x, cy - S(11) })
-            G.field('##vc_spot_name', 'A name for where the camera is', st.spot_buf, w - bw - S(8), T.small, 32)
-            if G.button(dl, '##vc_spot_save', x + w - bw, cy, 'Save spot', CP.bookmark, 'ghost', P.accent, cs.have == true,
-                'Keeps where the camera is, for this zone (/photo spot).', bw) then
-                if TL.spot_save(st.spot_buf[1]) then st.spot_buf[1] = '' end
-            end
-            y = y + S(ROW) + S(2)
-            local gone
-            for i, spot in ipairs(list) do
-                local rh = S(22)
-                imgui.SetCursorScreenPos({ x, y })
-                local pressed, _, hv = U.hit('##vc_spot' .. i, w - S(30), rh, S(6))
-                if hv > 0 then dl:AddRectFilled({ x, y }, { x + w - S(30), y + rh }, u32(P.accent, 0.12 * hv), S(6)) end
-                G.icon(dl, x + S(9), y + rh / 2, CP.pin, mix(P.accent2, P.cyan, hv), T.tiny)
-                U.text_mid(dl, x + S(22), y + rh / 2, U.fit(tostring(spot.name or ('Spot ' .. i)), F.text, T.small, w - S(60)), mix(P.dim, P.text, 0.5 + 0.5 * hv), F.text, T.small)
-                if pressed then TL.spot_go(i) end
-                if G.tool(dl, '##vc_spot_del' .. i, x + w - S(G.TOOL_W), y + rh / 2, CP.trash, false, true, 'Delete this spot') then gone = i end
-                y = y + S(24)
-            end
-            if #list == 0 then y = caption(dl, x, y, w, 'No spots in this zone yet.') end
-            if gone then TL.spot_delete(gone) end
         end
         return y
     end
 
+    local function page_guides(dl, x, y, w)
+        local cx, cw = x + S(LBL), w - S(LBL)
+        local cy
+        local g = cfg.guides
+        for _, r in ipairs({
+            { 'grid', 'Grid', CP.grid, TL.GRIDS, 'Lines over the view to frame by. They aren\'t in a clean shot.' },
+            { 'frame', 'Frame', CP.crop, TL.FRAMES, 'The picture\'s shape: what is outside it is dimmed, to frame for a crop.' },
+        }) do
+            cy = y + S(ROW) / 2
+            G.label(dl, x, cy, r[3], r[2], g[r[1]] ~= 'off', true, r[5], S(LBL))
+            local pick, ey = G.chips(dl, '##vc_guide_' .. r[1], cx, cy, cw, r[4], g[r[1]])
+            if pick then
+                g[r[1]] = pick
+                C.keep()
+            end
+            y = math.max(y + S(ROW), ey)
+        end
+        cy = y + S(ROW) / 2
+        local lit = g.grid ~= 'off' or g.frame ~= 'off'
+        G.label(dl, x, cy, CP.half, 'Strength', lit, true, 'How strongly the guides are drawn.', S(LBL))
+        local strength = tonumber(g.alpha) or 60
+        local v, moved, let_go = G.slider(dl, '##vc_guide_alpha', cx, cy, cw, clamp(strength, 10, 100), 10, 100,
+            { step = 5, text = string.format('%.0f%%', strength), alpha = lit and 1 or 0.6 })
+        if moved then g.alpha = v end
+        if let_go then C.keep() end
+        y = y + S(ROW)
+        return y
+    end
+
+    local function page_spots(dl, x, y, w, ctx)
+        local cs = ctx.cs
+        local cy
+        y = pose_line(dl, x, y, w, cs)
+        local list = TL.spots()
+        cy = y + S(ROW) / 2
+        local bw = G.button_w('Save spot', CP.bookmark)
+        imgui.SetCursorScreenPos({ x, cy - S(11) })
+        G.field('##vc_spot_name', 'A name for where the camera is', st.spot_buf, w - bw - S(8), T.small, 32)
+        if G.button(dl, '##vc_spot_save', x + w - bw, cy, 'Save spot', CP.bookmark, 'ghost', P.accent, cs.have == true,
+            'Keeps where the camera is, for this zone (/photo spot).', bw) then
+            if TL.spot_save(st.spot_buf[1]) then st.spot_buf[1] = '' end
+        end
+        y = y + S(ROW) + S(2)
+        local gone
+        for i, spot in ipairs(list) do
+            local rh = S(22)
+            imgui.SetCursorScreenPos({ x, y })
+            local pressed, _, hv = U.hit('##vc_spot' .. i, w - S(30), rh, S(6))
+            if hv > 0 then dl:AddRectFilled({ x, y }, { x + w - S(30), y + rh }, u32(P.accent, 0.12 * hv), S(6)) end
+            G.icon(dl, x + S(9), y + rh / 2, CP.pin, mix(P.accent2, P.cyan, hv), T.tiny)
+            U.text_mid(dl, x + S(22), y + rh / 2, U.fit(tostring(spot.name or ('Spot ' .. i)), F.text, T.small, w - S(60)), mix(P.dim, P.text, 0.5 + 0.5 * hv), F.text, T.small)
+            if pressed then TL.spot_go(i) end
+            if G.tool(dl, '##vc_spot_del' .. i, x + w - S(G.TOOL_W), y + rh / 2, CP.trash, false, true, 'Delete this spot') then gone = i end
+            y = y + S(24)
+        end
+        if #list == 0 then y = caption(dl, x, y, w, 'No spots in this zone yet.') end
+        if gone then TL.spot_delete(gone) end
+        return y
+    end
+
     ---------------------------------------------------------------------------
-    -- Scene: the weather and the hour, on this screen alone, and what the world shows
+    -- Scene: the weather and the hour, on this screen alone; the sun the shadows are cast by; and what the world shows (its
+    -- Character page is further down)
     ---------------------------------------------------------------------------
 
     local DAY_MARKS = { 360, 720, 1080 }
+    local SNOW_TIP = 'Snow falls whatever the weather (outdoors; not in rain, thunder, heat or dust), and settles with '
+        .. "Direct3D 12: VanaCore's settling snow, made to lie in every weather. Put back when the camera goes off."
+    local SUN_TIP = 'The sun the shadows are cast by, placed by hand: they fall where you put it, whatever the hour. '
+        .. "Needs Shadows (Scene & Pose, Effects). Put back when the camera goes off."
     local HOURS = { { 360, 'Dawn' }, { 720, 'Noon' }, { 1080, 'Dusk' }, { 0, 'Midnight' } }
 
-    local function page_scene(dl, x, y, w, ctx)
+    local function page_weather(dl, x, y, w, ctx)
         local cx, cw = x + S(LBL), w - S(LBL)
         local W, D = C.W, C.T
 
@@ -325,6 +370,34 @@ return function (C)
         end
         y = y + S(ROW)
 
+        -- Falling snow: snow falls in the weather shown, whatever it is (VanaCore's settling snow, made to lie in every
+        -- weather it can lie in); beside it, a word when the weather shown is one it can't fall in
+        cy = y + S(ROW) / 2
+        local snowing = FX.snow_forced()
+        G.label(dl, x, cy, CP.snowflake, 'Falling snow', snowing, true, SNOW_TIP, S(LBL))
+        local snow, flipped = G.switch(dl, '##vc_snow', cx, cy, snowing, true, SNOW_TIP)
+        if flipped then FX.force_snow(snow) end
+        local shown = held or (W ~= nil and W.now()) or nil
+        if snowing and shown ~= nil and not FX.SNOW_WEATHERS[shown] and shown ~= 12 and shown ~= 13 then
+            local tx = cx + S(G.SWITCH_W) + S(10)
+            U.text_mid(dl, tx, cy, U.fit('Not in ' .. W.name(shown):lower() .. ': VanaCore draws that instead', F.text, T.tiny, x + w - tx),
+                P.warn, F.text, T.tiny)
+        end
+        y = y + S(ROW)
+
+        -- Cloud speed: VanaCore's clouds (True Sky), from still to ten times as fast
+        cy = y + S(ROW) / 2
+        local clouds = FX.clouds_on()
+        local speed, cloud_saved = FX.cloud_speed(), FX.saved('g:sky.clouds.speed')
+        local cloud_was = cloud_saved ~= nil and (tonumber(cloud_saved) or 1) or nil
+        local cloud_moved = cloud_was ~= nil and math.abs(cloud_was - speed) > 0.01
+        G.label(dl, x, cy, CP.cloud, 'Cloud speed', cloud_moved, clouds, clouds and CLOUD_TIP or CLOUD_OFF, S(LBL))
+        local cv, cslid, _, creset = G.slider(dl, '##vc_clouds', cx, cy, cw, speed, 0, FX.CLOUD_MAX,
+            { step = FX.CLOUD_STEP, text = speed < 0.01 and 'Still' or string.format('%.4g\195\151', speed), enabled = clouds, marks = { 1 },
+              reset = cloud_moved, reset_tip = 'Yours again' })
+        if creset then FX.reset('g:sky.clouds.speed') elseif cslid then FX.set_cloud_speed(cv) end
+        y = y + S(ROW)
+
         -- Time: the knob is at the hour the game draws: the zone's own till it's dragged, which holds the day there
         cy = y + S(ROW) / 2
         local hour = D ~= nil and D.held() or nil
@@ -369,30 +442,67 @@ return function (C)
         if let_go then C.keep() end
         y = y + S(ROW)
 
-        local open
-        y, open = part(dl, 'world', x, y, w, 'WORLD')
-        if open then
-            local half = w / 2
+        return y
+    end
+
+    -- the sun the shadows are cast by, placed by hand: its switch, then where it is
+    local function page_sun(dl, x, y, w)
+        local cx, cw = x + S(LBL), w - S(LBL)
+        local cy
+        local fx_on = FX.running()
+        if not fx_on then y = caption(dl, x, y, w, FX_OFF, P.warn, CP.warn) end
+        local placed = FX.sun_placed()
+        local place, moved_sun
+        y, place, moved_sun = switch_row(dl, '##vc_sun_free', x, y, CP.pin, 'By hand', placed, fx_on, fx_on and SUN_TIP or FX_OFF)
+        if moved_sun then FX.place_sun(place) end
+        local az, el = FX.sun_angles()
+        for _, r in ipairs({
+            { 'sun_free_az', 'Direction', CP.compass, az, 0, 360, 1, 'Its bearing round the horizon, in degrees.', { 90, 180, 270 } },
+            { 'sun_free_el', 'Height', CP.sun, el, FX.SUN_EL_MIN, FX.SUN_EL_MAX, 0.5,
+              'How high over the horizon, in degrees: 90 is straight down, below 0 under it.', { 0 } },
+        }) do
             cy = y + S(ROW) / 2
-            local on, turned = cell(dl, '##vc_names', x, cy, half, CP.tag, 'Nameplates', FX.nameplates_shown(), true,
-                'The names over heads. Put back as they were when the camera goes off.')
-            if turned then FX.show_nameplates(on) end
-            on, turned = cell(dl, '##vc_scenery', x + half, cy, half, CP.tree, 'Far scenery', FX.scenery_on(), true,
-                'Detailed scenery farther out, and the whole zone drawn in view. Put back when the camera goes off.')
-            if turned then FX.set_scenery(on) end
-            y = y + S(ROW)
-            cy = y + S(ROW) / 2
-            on, turned = cell(dl, '##vc_grass', x, cy, half, CP.seedling, 'Grass follows', FX.grass_follows(), true,
-                'Mass Grass grows round the camera instead of your character.')
-            if turned then FX.set_grass(on) end
-            on, turned = cell(dl, '##vc_hideui', x + half, cy, half, CP.eye_off, 'Hide UI on play', cfg.hide_ui == true, true,
-                'A path hides the interface while it plays, as F11 does, and shows it again after.')
-            if turned then
-                cfg.hide_ui = on
-                C.keep()
+            G.label(dl, x, cy, r[3], r[2], placed, fx_on, fx_on and r[8] or FX_OFF, S(LBL))
+            local saved = FX.saved(r[1])
+            local mine = saved ~= nil and tonumber(saved) or nil
+            local v, slid, _, reset = G.slider(dl, '##vc_' .. r[1], cx, cy, cw, clamp(r[4], r[5], r[6]), r[5], r[6],
+                { step = r[7], text = string.format('%.0f\194\176', r[4]), enabled = fx_on, alpha = placed and 1 or 0.6, marks = r[9],
+                  reset = mine ~= nil and math.abs(mine - r[4]) > r[7] / 2, reset_tip = 'Yours again' })
+            if reset then
+                FX.reset(r[1])
+            elseif slid then
+                -- (moved, the sun is placed: the shadows follow it)
+                if r[1] == 'sun_free_az' then FX.set_sun(v, el) else FX.set_sun(az, v) end
             end
             y = y + S(ROW)
         end
+        return y
+    end
+
+    local CELL_W = 240 -- a switch's cell at its widest: in a wide window it stays near its name
+
+    local function page_world(dl, x, y, w)
+        local cy
+        local half = math.min(w / 2, S(CELL_W))
+        cy = y + S(ROW) / 2
+        local on, turned = cell(dl, '##vc_names', x, cy, half, CP.tag, 'Nameplates', FX.nameplates_shown(), true,
+            'The names over heads. Put back as they were when the camera goes off.')
+        if turned then FX.show_nameplates(on) end
+        on, turned = cell(dl, '##vc_scenery', x + half, cy, half, CP.tree, 'Far scenery', FX.scenery_on(), true,
+            'Detailed scenery farther out, and the whole zone drawn in view. Put back when the camera goes off.')
+        if turned then FX.set_scenery(on) end
+        y = y + S(ROW)
+        cy = y + S(ROW) / 2
+        on, turned = cell(dl, '##vc_grass', x, cy, half, CP.seedling, 'Grass follows', FX.grass_follows(), true,
+            'Mass Grass grows round the camera instead of your character.')
+        if turned then FX.set_grass(on) end
+        on, turned = cell(dl, '##vc_hideui', x + half, cy, half, CP.eye_off, 'Hide UI on play', cfg.hide_ui == true, true,
+            'A path hides the interface while it plays, as F11 does, and shows it again after.')
+        if turned then
+            cfg.hide_ui = on
+            C.keep()
+        end
+        y = y + S(ROW)
         return y
     end
 
@@ -472,8 +582,21 @@ return function (C)
         end
     end
 
-    local function page_look(dl, x, y, w, ctx)
-        local enabled, d3d12 = FX.running()
+    -- a group of the picture's settings (depth of field, the colour grade): its switch, then its rows
+    local function fx_group(dl, x, y, w, cp, label, rows, sw, tip, enabled)
+        local on = FX.switched(sw)
+        local turned, flipped
+        y, turned, flipped = switch_row(dl, '##vc_sw_' .. sw.key, x, y, cp, label, on, enabled, enabled and tip or FX_OFF)
+        if flipped then FX.turn(sw, turned) end
+        for _, row in ipairs(rows) do
+            fx_row(dl, x, y + S(ROW) / 2, w, row, sw, enabled, on)
+            y = y + S(ROW)
+        end
+        return y
+    end
+
+    local function page_colour(dl, x, y, w)
+        local enabled = FX.running()
         if not enabled then y = caption(dl, x, y, w, FX_OFF, P.warn, CP.warn) end
 
         -- the looks: Yours (the colour as /vana has it), the ones that come with VanaCam, your own, and Save
@@ -485,7 +608,7 @@ return function (C)
             items[#items + 1] = { 'own:' .. i, tostring(look.name), 'One of yours. Shift and click deletes it.' }
             if st.look == look.name then value = 'own:' .. i end
         end
-        items[#items + 1] = { '+', '+ Save', 'Keeps this page as it is now, as a look of your own.' }
+        items[#items + 1] = { '+', '+ Save', 'Keeps the whole Look tab as it is now (colour, depth of field and effects), as a look of your own.' }
         local pick, ey = G.chips(dl, '##vc_looks', x, y + S(ROW) / 2, w, items, value, P.accent2, enabled)
         y = ey + S(2)
         if pick == '' then
@@ -507,37 +630,28 @@ return function (C)
             end
         end
 
-        for _, group in ipairs({
-            { 'dof', 'DEPTH OF FIELD', FX.DOF, FX.DOF_SWITCH, 'Blurs what is nearer or farther than the focus.' },
-            { 'grade', 'COLOUR', FX.GRADE, FX.GRADE_SWITCH, 'The colour grade: saturation, contrast, brightness, warmth and hue.' },
-        }) do
-            local sw = group[4]
-            local open, hy
-            y, open, hy = part(dl, group[1], x, y, w, group[2], S(G.SWITCH_W) + S(4))
-            local on = FX.switched(sw)
-            local turned, flipped = G.switch(dl, '##vc_sw_' .. sw.key, x + w - S(G.SWITCH_W), hy, on, enabled, enabled and group[5] or FX_OFF)
-            if flipped then FX.turn(sw, turned) end
-            if open then
-                for _, row in ipairs(group[3]) do
-                    fx_row(dl, x, y + S(ROW) / 2, w, row, sw, enabled, on)
-                    y = y + S(ROW)
-                end
-            end
-        end
+        return fx_group(dl, x, y, w, CP.palette, 'Grade', FX.GRADE, FX.GRADE_SWITCH,
+            'The colour grade: saturation, contrast, brightness, warmth and hue.', enabled)
+    end
 
-        local open
-        y, open = part(dl, 'gfx', x, y, w, 'EFFECTS')
-        if open then
-            for _, row in ipairs(FX.GFX) do
-                gfx_row(dl, x, y + S(ROW) / 2, w, row, enabled, d3d12)
-                y = y + S(ROW)
-            end
+    local function page_focus(dl, x, y, w)
+        local enabled = FX.running()
+        if not enabled then y = caption(dl, x, y, w, FX_OFF, P.warn, CP.warn) end
+        return fx_group(dl, x, y, w, CP.eye, 'Blur', FX.DOF, FX.DOF_SWITCH, 'Blurs what is nearer or farther than the focus.', enabled)
+    end
+
+    local function page_effects(dl, x, y, w)
+        local enabled, d3d12 = FX.running()
+        if not enabled then y = caption(dl, x, y, w, FX_OFF, P.warn, CP.warn) end
+        for _, row in ipairs(FX.GFX) do
+            gfx_row(dl, x, y + S(ROW) / 2, w, row, enabled, d3d12)
+            y = y + S(ROW)
         end
         return y
     end
 
     ---------------------------------------------------------------------------
-    -- Pose: any of your race's animations played on your character, on this screen alone; which way it faces; and the
+    -- Scene's Character: any of your race's animations played on your character, on this screen alone; which way it faces; and the
     -- clips you starred
     ---------------------------------------------------------------------------
 
@@ -606,7 +720,7 @@ return function (C)
         st.anim_pending = fav.stem -- played once its files have loaded (vanacam.lua)
     end
 
-    local function page_pose(dl, x, y, w, ctx)
+    local function page_character(dl, x, y, w, ctx)
         local A = C.A
         local cx, cw = x + S(LBL), w - S(LBL)
         local list = A ~= nil and A.list(C.AD) or nil
@@ -757,14 +871,22 @@ return function (C)
     end
 
     ---------------------------------------------------------------------------
-    -- Path: the keyframe sequencer. Its transport, its switches, the timeline, the selected key, and the sequences
+    -- Sequencer: the camera's path by keyframes. Its transport, its switches, the timeline (a row for the camera's path and
+    -- one for each of the scene's tracks, each with its record button), the selected key, and the sequences
     ---------------------------------------------------------------------------
 
-    local TL_RULER, TL_LANE = 18, 44
+    local TL_RULER, TL_LANE, TL_TRACK, TL_GUTTER, TL_REC = 18, 26, 24, 24, 38
+    local TRACK_ICON = { fov = CP.lens, sun = CP.sun, weather = CP.cloud_sun, time = CP.clock, dof = CP.bullseye, anim = CP.walking }
 
     local function view_span(seq)
         local length = SQ.duration(seq)
         return math.max(8, length + math.max(2, length * 0.2), st.head + 2)
+    end
+
+    -- a lane's keys: the camera's (id 'cam') or a track's
+    local function keys_of(seq, id)
+        if id == nil or id == 'cam' then return seq.keys end
+        return seq.tracks[id].keys
     end
 
     local function finish_drag(seq)
@@ -772,9 +894,17 @@ return function (C)
         st.drag = nil
         st.scrub = false
         if drag ~= nil and drag.kind == 'key' then
-            local key = seq.keys[drag.index]
-            SQ.sort_keys(seq)
-            st.selected = SQ.index_of(seq, key)
+            local keys = keys_of(seq, drag.track)
+            local key = keys[drag.index]
+            if drag.track == nil or drag.track == 'cam' then
+                SQ.sort_keys(seq)
+                st.selected = SQ.index_of(seq, key)
+            else
+                TR.sort(seq.tracks[drag.track])
+                for i, k in ipairs(keys) do
+                    if k == key then st.sel_tkey = i end
+                end
+            end
             SQ.touch()
             SQ.save()
         end
@@ -786,9 +916,49 @@ return function (C)
         return string.format(step < 1 and '%.1fs' or '%gs', t)
     end
 
-    local function draw_timeline(dl, x0, y0, width, seq)
-        local ruler, lane = S(TL_RULER), S(TL_LANE)
-        local height = ruler + lane
+    -- the lanes, top down: the camera's path, then every scene track, with keys or without
+    local function lanes_of(seq)
+        local lanes = { { id = 'cam', name = 'Camera', short = 'Camera', keys = seq.keys } }
+        for _, def in ipairs(TR.LIST) do
+            local track = seq.tracks[def.id]
+            lanes[#lanes + 1] = { id = def.id, name = def.name, short = def.short, def = def, track = track, keys = track.keys }
+        end
+        return lanes
+    end
+
+    -- the record buttons beside the lanes: a key at the playhead, from what is set now
+    local function draw_records(dl, x, w, lanes, cs)
+        for _, l in ipairs(lanes) do
+            if l.id == 'cam' then
+                if G.record(dl, '##vc_rec_cam', x, l.cy, w, S(19), cs.have == true, cs.have == true
+                    and 'Records a key where the camera is, at the playhead (/photo key). The playhead then moves on by the Key gap.'
+                    or 'Turn the camera on first: a key records where it is.') then
+                    SQ.add_key()
+                end
+            else
+                if G.record(dl, '##vc_rec_' .. l.id, x, l.cy, w, S(19), l.now ~= nil, l.now ~= nil
+                    and ('Records a key at the playhead from what is set now: ' .. l.now .. ' (/photo key ' .. l.id .. ')') or l.why) then
+                    TR.add_key(l.id)
+                end
+            end
+        end
+    end
+
+    local function draw_timeline(dl, x0, y0, full, seq, cs)
+        local width = full - S(TL_REC) - S(6) -- (the record buttons, at its right)
+        local ruler, lane, tlane = S(TL_RULER), S(TL_LANE), S(TL_TRACK)
+        local lanes = lanes_of(seq)
+        local top = y0 + ruler
+        for i, l in ipairs(lanes) do
+            l.top, l.h = top, i == 1 and lane or tlane
+            l.cy = top + l.h / 2
+            top = top + l.h
+            if l.def ~= nil then
+                local values, why = TR.capture(l.id)
+                l.now, l.why = values ~= nil and TR.describe(l.id, values) or nil, why
+            end
+        end
+        local height = top - y0
         imgui.SetCursorScreenPos({ x0, y0 })
         imgui.InvisibleButton('##vc_timeline', { width, height })
         local hovered = imgui.IsItemHovered()
@@ -798,31 +968,55 @@ return function (C)
 
         local drag = st.drag
         local span = drag ~= nil and drag.span or view_span(seq)
-        local left, right = x0 + S(12), x0 + width - S(12)
+        -- the tracks' icons and names down the left (short ones in a narrow window): a click there switches a track on or off
+        local names, name_w = width >= S(440) and 'name' or 'short', 0
+        for _, l in ipairs(lanes) do name_w = math.max(name_w, (U.measure(l[names], F.text, T.tiny))) end
+        local gutter = S(TL_GUTTER) + name_w + S(8)
+        local left, right = x0 + gutter + S(12), x0 + width - S(12)
         local function px(t) return left + t / span * (right - left) end
         local function tm(x) return (x - left) / (right - left) * span end
-        local keys = seq.keys
-        local lane_top = y0 + ruler
-        local cy = lane_top + lane / 2 - S(4)
+        local cam = lanes[1]
+        local lane_top = cam.top
+        local sel_track = st.sel_track
+        if sel_track ~= nil and #keys_of(seq, sel_track) == 0 then sel_track = nil end
 
-        -- the key under the mouse
-        local over = 0
+        -- the lane under the mouse, and the key on it
+        local over_lane, over = nil, 0
         if hovered and drag == nil then
-            local best = S(9)
-            for i, k in ipairs(keys) do
-                local d = math.abs(mouse_x - px(k.t))
-                if d <= best and mouse_y >= lane_top - S(4) then best, over = d, i end
+            for _, l in ipairs(lanes) do
+                if mouse_y >= l.top - (l == cam and S(4) or 0) and mouse_y < l.top + l.h then over_lane = l end
+            end
+            if over_lane ~= nil and mouse_x >= x0 + gutter then
+                local best = S(9)
+                for i, k in ipairs(over_lane.keys) do
+                    local d = math.abs(mouse_x - px(k.t))
+                    if d <= best then best, over = d, i end
+                end
             end
         end
+        local in_gutter = hovered and mouse_x < x0 + gutter and over_lane ~= nil
 
-        -- a press: a key (selected, and dragged; twice, the camera goes there), or the playhead (the ruler, or the lane
-        -- between keys)
+        -- a press: a key (selected, and dragged; twice, it's put on: the camera goes there, or the scene takes it), a
+        -- track's icon (on or off), or the playhead (the ruler, or a lane between keys)
         if clicked then
-            if over > 0 then
-                st.selected = over
-                st.drag = { kind = 'key', index = over, span = span, offset = px(keys[over].t) - mouse_x }
+            if in_gutter then
+                if over_lane ~= cam then
+                    over_lane.track.on = not over_lane.track.on
+                    SQ.save()
+                end
+            elseif over > 0 then
+                local k = over_lane.keys[over]
+                if over_lane == cam then
+                    st.selected, st.sel_track = over, nil
+                else
+                    st.sel_track, st.sel_tkey = over_lane.id, over
+                end
+                sel_track = st.sel_track
+                st.drag = { kind = 'key', track = over_lane.id, index = over, span = span, offset = px(k.t) - mouse_x }
                 drag = st.drag
-                if imgui.IsMouseDoubleClicked(0) then SQ.go_to(keys[over]) end
+                if imgui.IsMouseDoubleClicked(0) then
+                    if over_lane == cam then SQ.go_to(k) else TR.go_to(seq, over_lane.id, k) end
+                end
             else
                 SQ.stop()
                 TL.orbit_stop()
@@ -837,9 +1031,12 @@ return function (C)
                 local t = SQ.snap_time(clamp(tm(mouse_x + drag.offset), 0, drag.span), free)
                 if drag.kind == 'head' then
                     st.head = t
-                elseif keys[drag.index] ~= nil then
-                    keys[drag.index].t = t
-                    SQ.touch()
+                else
+                    local keys = keys_of(seq, drag.track)
+                    if keys[drag.index] ~= nil then
+                        keys[drag.index].t = t
+                        SQ.touch()
+                    end
                 end
             else
                 finish_drag(seq)
@@ -847,11 +1044,14 @@ return function (C)
             end
         end
 
-        -- the ruler and the lane
+        -- the ruler and the lanes
         dl:AddRectFilled({ x0, y0 }, { x0 + width, y0 + height }, u32(P.well), S(8))
-        dl:AddRectFilled({ x0, y0 }, { x0 + width, y0 + ruler }, u32(P.card, 0.9), S(8), 3) -- (3: the top corners)
-        dl:AddRect({ x0, y0 }, { x0 + width, y0 + height }, u32(P.line), S(8), 15, 1)
+        dl:AddRectFilled({ x0, y0 }, { x0 + width, y0 + ruler }, u32(mix(P.card, P.card_hi, 0.6)), S(8), 48) -- (48: the top corners)
         dl:PushClipRect({ x0, y0 }, { x0 + width, y0 + height }, true)
+        for i, l in ipairs(lanes) do -- (every other row lighter, from the first: the ruler's shadow shows on it)
+            if i % 2 == 1 then dl:AddRectFilled({ x0, l.top }, { x0 + width, l.top + l.h }, u32(P.card, i == 1 and 0.75 or 0.35), i == #lanes and S(8) or 0, 192) end
+            if i > 1 then dl:AddLine({ x0, l.top }, { x0 + width, l.top }, u32(P.line, 0.8), 1) end
+        end
 
         -- the grid: a tick at every 0.25 s while they're far enough apart, taller at each whole second
         if (right - left) * SQ.SNAP / span >= S(5) then
@@ -869,35 +1069,109 @@ return function (C)
                 break
             end
         end
+        -- down the lanes: faint dashes, on whole pixels so they're all alike
+        local dash, gap, faint = math.max(2, math.floor(S(3) + 0.5)), math.max(2, math.floor(S(4) + 0.5)), u32(P.line, 0.45)
         for i = 0, math.floor(span / step) do
             local t = i * step
             local x = px(t)
             dl:AddLine({ x, y0 + S(7) }, { x, lane_top }, u32(P.dim, 0.7), 1)
-            dl:AddLine({ x, lane_top }, { x, y0 + height }, u32(P.line, 0.8), 1)
-            U.text(dl, x + S(3), y0 + S(2), fmt_time(t, step), P.dim, F.text, T.tiny - 1)
+            local lx = math.floor(x)
+            for ly = math.floor(lane_top) + gap, math.floor(y0 + height) - 1, dash + gap do
+                dl:AddRectFilled({ lx, ly }, { lx + 1, math.min(ly + dash, y0 + height - 1) }, faint)
+            end
+            local label = fmt_time(t, step)
+            local tw = U.measure(label, F.text, T.tiny - 1)
+            U.text(dl, x + S(3) + tw > x0 + width - S(2) and x - S(3) - tw or x + S(3), y0 + S(2), label, P.dim, F.text, T.tiny - 1) -- (left of its line at the end)
         end
-        dl:AddLine({ left, cy }, { right, cy }, u32(P.line), 1)
+        dl:AddLine({ left, cam.cy }, { right, cam.cy }, u32(P.line), 1)
+
+        -- the icons and names down the left: the camera's, and each track's (dim, and a crossed eye, while it's off)
+        dl:AddRectFilled({ x0, lane_top }, { x0 + gutter, y0 + height }, u32(P.card, 0.55), S(8), 64) -- (64: the bottom left corner, the timeline's)
+        dl:AddLine({ x0 + gutter, lane_top }, { x0 + gutter, y0 + height }, u32(P.line, 0.9), 1)
+        -- the ruler's shadow on the rows under it: dark at its edge, then a longer soft fade
+        local edge = lane_top
+        for _, part in ipairs({ { 3, 0.7, 0.4 }, { 9, 0.4, 0 } }) do
+            local from, to = u32('#000000', part[2]), u32('#000000', part[3])
+            dl:AddRectFilledMultiColor({ x0 + 1, edge }, { x0 + width - 1, edge + S(part[1]) }, from, from, to, to)
+            edge = edge + S(part[1])
+        end
+        dl:AddLine({ x0 + 1, lane_top }, { x0 + width - 1, lane_top }, u32(mix(P.line, P.text, 0.12)), 1)
+        dl:AddRect({ x0, y0 }, { x0 + width, y0 + height }, u32(P.line), S(8), 15, 1)
+        for _, l in ipairs(lanes) do
+            local on = l == cam or l.track.on
+            local hot = in_gutter and over_lane == l and l ~= cam
+            if hot then dl:AddRectFilled({ x0 + S(2), l.top + S(2) }, { x0 + gutter - S(2), l.top + l.h - S(2) }, u32(P.accent, 0.16), S(5)) end
+            G.icon(dl, x0 + S(TL_GUTTER) / 2 + S(1), l.cy, l == cam and CP.video or (on and TRACK_ICON[l.id] or CP.eye_off),
+                hot and P.cyan or (on and P.accent2 or P.faint), T.tiny, on and 1 or 0.6)
+            U.text_mid(dl, x0 + S(TL_GUTTER), l.cy, l[names], hot and P.text or (on and (#l.keys > 0 and P.text or P.dim) or P.faint), F.text, T.tiny)
+        end
+
+        -- a row with no keys: what its button would record, or why it can't
+        for _, l in ipairs(lanes) do
+            if #l.keys == 0 then
+                local text, color = nil, P.faint
+                if l == cam then text = 'Fly somewhere and press \226\128\162KF'
+                elseif l.now ~= nil then text = '\226\128\162KF records: ' .. l.now
+                else text, color = l.why or '', P.warn end
+                U.text_mid(dl, left + S(8), l.cy, U.fit(text, F.text, T.tiny, right - left - S(8)), color, F.text, T.tiny, 0.8)
+            end
+        end
 
         -- where a press would put the playhead
-        if hovered and drag == nil and over == 0 then
+        if hovered and drag == nil and over == 0 and not in_gutter then
             local gx = px(SQ.snap_time(clamp(tm(mouse_x), 0, span), free))
             dl:AddLine({ gx, lane_top }, { gx, y0 + height }, u32(P.accent, 0.35), 1)
         end
 
-        -- the path between keys, then the keys
+        -- the camera's path between keys, then its keys
+        local keys = seq.keys
+        local cy = cam.cy
+        local cam_sel = sel_track == nil and st.selected or 0
         for i = 1, #keys - 1 do
             dl:AddLine({ px(keys[i].t), cy }, { px(keys[i + 1].t), cy }, u32(P.accent, 0.55), S(3))
         end
         for i, k in ipairs(keys) do
             local x = px(k.t)
-            local r = S(i == st.selected and 7.5 or 6)
-            local colour = i == st.selected and P.gold or (i == over and P.cyan or P.accent2)
+            local r = S(i == cam_sel and 7.5 or 6)
+            local colour = i == cam_sel and P.gold or ((over_lane == cam and i == over) and P.cyan or P.accent2)
             local a, b, c, d = { x, cy - r }, { x + r, cy }, { x, cy + r }, { x - r, cy }
             dl:AddQuadFilled(a, b, c, d, u32(colour))
             dl:AddQuad(a, b, c, d, u32(P.ink), 1.5)
-            local label = tostring(i)
-            local lw = U.measure(label, F.text, T.tiny - 1)
-            U.text(dl, x - lw / 2, cy + r + S(1), label, P.dim, F.text, T.tiny - 1)
+        end
+
+        -- each track's keys: a line between eased ones, a bar from each held one to the next; its value beside it
+        for i = 2, #lanes do
+            local l = lanes[i]
+            local tk = l.keys
+            local a = l.track.on and 1 or 0.4
+            local ty = l.cy
+            local sel = sel_track == l.id and st.sel_tkey or 0
+            for j, k in ipairs(tk) do
+                local x = px(k.t)
+                local nx = tk[j + 1] ~= nil and px(tk[j + 1].t) or right
+                if l.def.eased then
+                    if tk[j + 1] ~= nil then dl:AddLine({ x, ty }, { nx, ty }, u32(P.accent, 0.45 * a), S(2)) end
+                else
+                    dl:AddRectFilled({ x, ty - S(6) }, { math.max(x, nx - S(3)), ty + S(6) }, u32(P.accent, 0.16 * a), S(3))
+                end
+                local room = nx - x - S(12)
+                if room > S(18) then
+                    local text = U.fit(TR.describe(l.id, k), F.text, T.tiny - 1, room)
+                    U.text_mid(dl, x + S(8), ty, text, P.dim, F.text, T.tiny - 1, a)
+                end
+            end
+            for j, k in ipairs(tk) do
+                local x = px(k.t)
+                local r = S(j == sel and 5.5 or 4.5)
+                local colour = j == sel and P.gold or ((over_lane == l and j == over) and P.cyan or P.accent2)
+                if l.def.eased then
+                    dl:AddCircleFilled({ x, ty }, r, u32(colour, a))
+                    dl:AddCircle({ x, ty }, r, u32(P.ink, a), 0, 1.5)
+                else
+                    dl:AddRectFilled({ x - r, ty - r }, { x + r, ty + r }, u32(colour, a), S(2))
+                    dl:AddRect({ x - r, ty - r }, { x + r, ty + r }, u32(P.ink, a), S(2), 15, 1.5)
+                end
+            end
         end
 
         -- the playhead, and its time while it (or a key) is dragged
@@ -906,7 +1180,8 @@ return function (C)
         dl:AddLine({ hx, y0 }, { hx, y0 + height }, colour, 2)
         dl:AddTriangleFilled({ hx - S(5), y0 }, { hx + S(5), y0 }, { hx, y0 + S(8) }, colour)
         if st.drag ~= nil then
-            local t = st.drag.kind == 'head' and st.head or (keys[st.drag.index] and keys[st.drag.index].t)
+            local dk = st.drag.kind ~= 'head' and keys_of(seq, st.drag.track)[st.drag.index] or nil
+            local t = st.drag.kind == 'head' and st.head or (dk and dk.t)
             if t ~= nil then
                 local label = string.format('%.2f s', t)
                 local lw = U.measure(label, F.semi, T.tiny) + S(10)
@@ -917,18 +1192,116 @@ return function (C)
         end
         dl:PopClipRect()
 
-        if over > 0 then
+        if in_gutter then
+            if over_lane == cam then
+                G.tip('The camera\'s path')
+            else
+                G.tip(over_lane.def.tip .. (over_lane.track.on and '\nClick to switch it off (its keys stay).' or '\nOff: it plays nothing, its keys kept. Click to switch it on.'))
+            end
+        elseif over > 0 and over_lane == cam then
             local k = keys[over]
-            G.tip(string.format('Key %d at %.2f s\nX %.1f  Y %.1f  Z %.1f  yaw %.0f\194\176  tilt %.0f\194\176%s\nDrag to retime; double-click to go there.',
-                over, k.t, k.x, k.y, k.z, math.deg(k.yaw), math.deg(k.tilt), type(k.fov) == 'number' and string.format('  FOV %.1f\194\176', k.fov) or ''))
+            G.tip(string.format('Key %d at %.2f s\nX %.1f  Y %.1f  Z %.1f  yaw %.0f\194\176  tilt %.0f\194\176\nDrag to retime; double-click to go there.',
+                over, k.t, k.x, k.y, k.z, math.deg(k.yaw), math.deg(k.tilt)))
+        elseif over > 0 then
+            local k = over_lane.keys[over]
+            G.tip(string.format('%s key %d at %.2f s\n%s%s\nDrag to retime; double-click to put it on now.', over_lane.def.name, over, k.t,
+                TR.describe(over_lane.id, k), over_lane.track.on and '' or '\n(The track is off: it doesn\'t play.)'))
         end
+        draw_records(dl, x0 + width + S(6), S(TL_REC), lanes, cs)
         return y0 + height
     end
 
-    -- the selected key: which, when, and Go to, Set to camera and Delete
+    -- the time field of the selected key, dragged or typed; returns whether its edit ended (to be sorted then)
+    local function key_time(fx, cy, key, id)
+        st.key_time[1] = key.t
+        imgui.SetCursorScreenPos({ fx, cy - S(11) })
+        imgui.SetNextItemWidth(S(76))
+        imgui.PushStyleVar(11, { S(8), S(4) }) -- FramePadding
+        imgui.PushStyleVar(12, S(7)) -- FrameRounding
+        local ok, changed = pcall(U.with_font, F.text, T.small, imgui.DragFloat, id, st.key_time, 0.01, 0, 3600, '%.2f s')
+        local done = imgui.IsItemDeactivatedAfterEdit()
+        imgui.PopStyleVar(2)
+        if ok and changed then
+            key.t = math.max(0, st.key_time[1])
+            SQ.touch()
+        end
+        return done
+    end
+
+    -- Undo, left of a key's buttons while there's a deleted one to put back (the same place with no key selected, so it
+    -- isn't under a pointer that has just pressed Delete). Returns whether it was pressed, and where the row's room ends.
+    local function undo_tool(dl, x, y, w, seq)
+        local last = SQ.deleted(seq)
+        local bx = x + w - S(G.TOOL_W) * 3
+        if last == nil then return false, bx end
+        bx = bx - S(G.TOOL_W) - S(4)
+        local name = last.id ~= nil and TR.BY[last.id].name or 'Camera'
+        if G.tool(dl, '##vc_key_undo', bx, y + S(ROW) / 2, CP.undo, true, true, string.format('Undo: puts back the %s key deleted at %.2f s', name, last.key.t)) then
+            SQ.undo_delete(seq)
+            return true, bx
+        end
+        return false, bx
+    end
+
+    -- a scene track's selected key: which, when, what it holds, and Put on, Set to now and Delete
+    local function draw_track_key(dl, x, y, w, seq, id)
+        local def, track = TR.BY[id], seq.tracks[id]
+        local keys = track.keys
+        local n = #keys
+        local cy = y + S(ROW) / 2
+        st.sel_tkey = clamp(st.sel_tkey or 1, 1, n)
+        local key = keys[st.sel_tkey]
+        G.icon(dl, x + S(10), cy, TRACK_ICON[id], track.on and P.accent2 or P.faint, T.small)
+        if G.over(x, cy - S(11), S(24), S(22)) then G.tip(def.name .. ': ' .. def.tip) end
+        local step = G.stepper(dl, '##vc_tkey', x + S(30), cy, string.format('%d / %d', st.sel_tkey, n), true, S(86))
+        if step ~= 0 then
+            st.sel_tkey = step < 0 and (st.sel_tkey > 1 and st.sel_tkey - 1 or n) or (st.sel_tkey < n and st.sel_tkey + 1 or 1)
+            key = keys[st.sel_tkey]
+        end
+        local fx = x + S(30) + S(86) + S(8)
+        if key_time(fx, cy, key, '##vc_tkeytime') then
+            TR.sort(track)
+            for i, k in ipairs(keys) do
+                if k == key then st.sel_tkey = i end
+            end
+            SQ.touch()
+            SQ.save()
+        end
+        local bx = x + w - S(G.TOOL_W)
+        if G.tool(dl, '##vc_tkey_del', bx, cy, CP.trash, false, true, 'Delete this key') then
+            SQ.delete_key(seq, id, st.sel_tkey)
+            return y + S(ROW)
+        end
+        bx = bx - S(G.TOOL_W)
+        local can = TR.capture(id) ~= nil
+        if G.tool(dl, '##vc_tkey_set', bx, cy, CP.pin, false, can, 'Set to now: this key recorded again from what is set now') then
+            if TR.set_key(id, key) then C.say(string.format('%s key %d set to %s.', def.name, st.sel_tkey, TR.describe(id, key))) end
+        end
+        bx = bx - S(G.TOOL_W)
+        if G.tool(dl, '##vc_tkey_go', bx, cy, CP.locate, false, true, 'Put it on now: the scene as this key has it') then TR.go_to(seq, id, key) end
+        local undone
+        undone, bx = undo_tool(dl, x, y, w, seq)
+        if undone then return y + S(ROW) end
+        local tx = fx + S(76) + S(10)
+        local room = bx - S(6) - tx
+        if room > S(20) then
+            U.text_mid(dl, tx, cy, U.fit(TR.describe(id, key), F.text, T.small, room), track.on and P.text or P.dim, F.text, T.small)
+        end
+        return y + S(ROW)
+    end
+
+    -- the selected key: which, when, and Go to, Set to camera and Delete (a scene track's, if one of theirs is selected)
     local function draw_key(dl, x, y, w, seq, cs)
+        if st.sel_track ~= nil and TR.BY[st.sel_track] ~= nil and #seq.tracks[st.sel_track].keys > 0 then
+            return draw_track_key(dl, x, y, w, seq, st.sel_track)
+        end
+        st.sel_track = nil
         local n = #seq.keys
-        if n == 0 then return caption(dl, x, y, w, 'No keys yet: fly somewhere and press Add key.') end
+        if n == 0 then
+            local _, right = undo_tool(dl, x, y, w, seq)
+            caption(dl, x, y + S(ROW) / 2 - S(10), SQ.deleted(seq) ~= nil and right - x - S(6) or w, 'No camera keys yet: fly somewhere and press \226\128\162KF.')
+            return y + S(ROW)
+        end
         local cy = y + S(ROW) / 2
         st.selected = clamp(st.selected, 1, n)
         local key = seq.keys[st.selected]
@@ -940,19 +1313,7 @@ return function (C)
         end
         -- when: dragged or typed
         local fx = x + S(30) + S(86) + S(8)
-        st.key_time[1] = key.t
-        imgui.SetCursorScreenPos({ fx, cy - S(11) })
-        imgui.SetNextItemWidth(S(76))
-        imgui.PushStyleVar(11, { S(8), S(4) }) -- FramePadding
-        imgui.PushStyleVar(12, S(7)) -- FrameRounding
-        local ok, changed = pcall(U.with_font, F.text, T.small, imgui.DragFloat, '##vc_keytime', st.key_time, 0.01, 0, 3600, '%.2f s')
-        local done = imgui.IsItemDeactivatedAfterEdit()
-        imgui.PopStyleVar(2)
-        if ok and changed then
-            key.t = math.max(0, st.key_time[1])
-            SQ.touch()
-        end
-        if done then
+        if key_time(fx, cy, key, '##vc_keytime') then
             SQ.sort_keys(seq)
             st.selected = SQ.index_of(seq, key)
             SQ.touch()
@@ -960,10 +1321,7 @@ return function (C)
         end
         local bx = x + w - S(G.TOOL_W)
         if G.tool(dl, '##vc_key_del', bx, cy, CP.trash, false, true, 'Delete this key') then
-            table.remove(seq.keys, st.selected)
-            st.selected = clamp(st.selected, 1, math.max(1, #seq.keys))
-            SQ.touch()
-            SQ.save()
+            SQ.delete_key(seq, nil, st.selected)
             return y + S(ROW)
         end
         bx = bx - S(G.TOOL_W)
@@ -976,15 +1334,16 @@ return function (C)
         end
         bx = bx - S(G.TOOL_W)
         if G.tool(dl, '##vc_key_go', bx, cy, CP.locate, false, cs.have == true, 'Go to: the camera to this key') then SQ.go_to(key) end
+        undo_tool(dl, x, y, w, seq)
         return y + S(ROW)
     end
 
-    local function page_path(dl, x, y, w, ctx)
+    local function page_sequencer(dl, x, y, w, ctx)
         local cs = ctx.cs
         local seq, index = SQ.current()
         local cx, cw = x + S(LBL), w - S(LBL)
 
-        -- the transport: Play (Stop while it plays), Rewind, Add key, and where the playhead is
+        -- one row: Play (Stop while it plays), Rewind, the sequence's switches, and where the playhead is
         local cy = y + S(ROW) / 2
         local playing = st.playing or st.pending_play
         local play_w = math.max(G.button_w('Play', CP.play), G.button_w('Stop', CP.stop)) -- (so what's after it stays put)
@@ -996,22 +1355,10 @@ return function (C)
         end
         if go then SQ.toggle_play() end
         local bx = x + play_w + S(6)
-        local pressed, bw = G.button(dl, '##vc_rewind', bx, cy, '', CP.rewind, 'plain', nil, true, 'Back to the start')
+        local pressed = G.button(dl, '##vc_rewind', bx, cy, '', CP.rewind, 'plain', nil, true, 'Back to the start')
         if pressed then SQ.rewind() end
-        bx = bx + bw + S(6)
-        pressed, bw = G.button(dl, '##vc_addkey', bx, cy, 'Add key', CP.pin, 'ghost', P.accent, true, 'Records a key where the camera is, at the playhead (/photo key)')
-        if pressed then SQ.add_key() end
-        local total = string.format(' / %.2f s', SQ.duration(seq))
-        local total_w = U.measure(total, F.text, T.small)
-        local head = string.format('%.2f', st.head)
-        U.text_mid(dl, x + w - total_w, cy, total, P.dim, F.text, T.small)
-        U.text_mid(dl, x + w - total_w - U.measure(head, F.semi, T.body), cy, head, st.playing and P.ok or P.text, F.semi, T.body)
-        y = y + S(ROW) + S(2)
-
-        -- the sequence's switches, and its name at their right
-        cy = y + S(ROW) / 2
         local smooth = seq.mode ~= 'linear'
-        bx = x
+        bx = bx + G.button_w('', CP.rewind) + S(8)
         local function tool(key, cp, on, enabled, tip)
             local hit = G.tool(dl, '##vc_t_' .. key, bx, cy, cp, on, enabled, tip)
             bx = bx + S(G.TOOL_W) + S(2)
@@ -1032,11 +1379,6 @@ return function (C)
             SQ.touch()
             SQ.save()
         end
-        if tool('lens', CP.lens, seq.lens, SQ.true_zoom(), 'Zoom keys: each key records the field of view too, and the path zooms between them. Needs Use true zoom.') then
-            seq.lens = not seq.lens
-            SQ.touch()
-            SQ.save()
-        end
         if tool('snap', CP.magnet, cfg.snap ~= false, true, 'Snap: the playhead and the keys land on every 0.25 s. Hold Shift to place one freely.') then
             cfg.snap = cfg.snap == false
             C.keep()
@@ -1050,36 +1392,69 @@ return function (C)
             C.keep()
             if st.binds_on and not SQ.set_space_bind(cfg.space_play) then C.say('Space is already one of your own binds, so it is left as it is.') end
         end
-        local name = SQ.name(seq, index)
-        local room = x + w - bx - S(6)
-        if room > S(40) then
-            local shown = U.fit(name, F.text, T.tiny, room)
-            U.text_mid(dl, x + w - U.measure(shown, F.text, T.tiny), cy, shown, P.faint, F.text, T.tiny)
-        end
-        y = y + S(ROW) + S(2)
+        local head, total = string.format('%.2f', st.head), string.format(' / %.2f s', SQ.duration(seq))
+        local head_w, total_w = U.measure(head, F.semi, T.body), U.measure(total, F.text, T.small)
+        if head_w + total_w > x + w - bx - S(4) then total, total_w = '', 0 end -- (no room for the length in a narrow window)
+        if total ~= '' then U.text_mid(dl, x + w - total_w, cy, total, P.dim, F.text, T.small) end
+        U.text_mid(dl, x + w - total_w - head_w, cy, head, st.playing and P.ok or P.text, F.semi, T.body)
+        y = y + S(ROW) + S(8)
 
-        y = draw_timeline(dl, x, y, w, seq) + S(4)
+        y = draw_timeline(dl, x, y, w, seq, cs) + S(4)
         y = draw_key(dl, x, y, w, seq, cs)
 
         local open
-        y, open = part(dl, 'sequence', x, y, w, 'SEQUENCE')
+        y, open = part(dl, 'sequence', x, y, w, cfg.fold.sequence and 'SEQUENCE: ' .. SQ.name(seq, index) or 'SEQUENCE')
         if open then
-            -- which one: picked, it's the one shown and played; New, and Delete (pressed twice)
+            -- which one (picked, it's the one shown and played), or its name while it's renamed; then Rename, Copy, New, and
+            -- Delete (pressed twice)
             cy = y + S(ROW) / 2
-            G.label(dl, x, cy, CP.folder, 'Sequence', true, true, 'The path shown and played. They are saved as they change (/photo seq <number or name>).', S(LBL))
             local list = SQ.sequences()
-            local options = {}
-            for i, s in ipairs(list) do options[i] = { i, SQ.name(s, i) } end
-            local tools_w = S(G.TOOL_W) * 2 + S(4)
-            local picked, moved = G.select(dl, '##vc_seq', cx, cy, cw - tools_w, options, index)
-            if moved then SQ.pick(picked) end
-            if G.tool(dl, '##vc_seq_new', x + w - S(G.TOOL_W) * 2, cy, CP.plus, false, true, 'A new, empty sequence') then
+            local tw = S(G.TOOL_W)
+            local frame = imgui.GetFrameCount()
+            if st.renaming ~= nil and frame - (st.rename_frame or 0) > 1 then -- (its box wasn't drawn: another tab, or folded)
+                st.renaming = nil
+                SQ.save()
+            end
+            local renaming = st.renaming == seq
+            if renaming then
+                st.rename_frame = frame
+                imgui.SetCursorScreenPos({ x, cy - S(12) })
+                if st.rename_focus then
+                    imgui.SetKeyboardFocusHere()
+                    st.rename_focus = nil
+                end
+                local changed, _, entered, left = G.field('##vc_seq_name', 'Name', st.name_buf, w - tw * 4 - S(6), T.small, 64)
+                if changed then seq.name = st.name_buf[1] end
+                if entered or left then
+                    st.renaming, st.rename_left = nil, imgui.IsMouseDown(0)
+                    SQ.save()
+                end
+            else
+                local options = {}
+                for i, s in ipairs(list) do options[i] = { i, SQ.name(s, i) } end
+                local picked, moved = G.select(dl, '##vc_seq', x, cy, w - tw * 4 - S(6), options, index)
+                if moved then SQ.pick(picked) end
+            end
+            local pen = G.tool(dl, '##vc_seq_rename', x + w - tw * 4, cy, renaming and CP.check or CP.pen, renaming, true, renaming and 'Done' or 'Rename this sequence')
+            if pen and renaming then
+                if st.renaming ~= nil then SQ.save() end
+                st.renaming = nil
+            elseif pen and not st.rename_left then
+                st.renaming, st.rename_focus, st.rename_frame = seq, true, frame
+                st.name_buf[1] = SQ.name(seq, index)
+            end
+            -- (the press that left the box may be on this button: let go there, it doesn't open the box again)
+            if not imgui.IsMouseDown(0) then st.rename_left = nil end
+            if G.tool(dl, '##vc_seq_copy', x + w - tw * 3, cy, CP.copy, false, true, 'A copy of this sequence, to change without losing this one') then
+                SQ.duplicate(index)
+            end
+            if G.tool(dl, '##vc_seq_new', x + w - tw * 2, cy, CP.plus, false, true, 'A new, empty sequence') then
                 list[#list + 1] = SQ.new_sequence('Sequence ' .. (#list + 1))
                 SQ.pick(#list)
                 SQ.touch()
             end
             local sure = ctx.now < st.confirm_delete
-            if G.tool(dl, '##vc_seq_del', x + w - S(G.TOOL_W), cy, sure and CP.check or CP.trash, sure, true,
+            if G.tool(dl, '##vc_seq_del', x + w - tw, cy, sure and CP.check or CP.trash, sure, true,
                 sure and 'Sure? Press again to delete it.' or 'Deletes this sequence and its keys. Press twice.') then
                 if sure then
                     table.remove(list, index)
@@ -1093,19 +1468,14 @@ return function (C)
             end
             y = y + S(ROW)
 
+            -- Playback: a log scale, 0.25 to 4 times, with 1 (as recorded) caught as it passes. Key gap
+            -- at its right, or under it in a narrow window
             cy = y + S(ROW) / 2
-            G.label(dl, x, cy, CP.pen, 'Name', true, true, nil, S(LBL))
-            if st.name_for ~= seq then st.name_buf[1], st.name_for = seq.name, seq end
-            imgui.SetCursorScreenPos({ cx, cy - S(11) })
-            local renamed, _, _, left = G.field('##vc_seq_name', 'Name', st.name_buf, cw, T.small, 64)
-            if renamed then seq.name = st.name_buf[1] end
-            if left then SQ.save() end
-            y = y + S(ROW)
-
-            -- Playback: a log scale, 0.25 to 4 times, with 1 (as recorded) caught as it passes
-            cy = y + S(ROW) / 2
+            local gap_l = S(20) + U.measure('Key gap', F.text, T.small) + S(10) -- (its name)
+            local gap_w = gap_l + S(G.STEPPER_W)
+            local beside = cw - gap_w - S(16) >= S(170)
             G.label(dl, x, cy, CP.film, 'Playback', true, true, 'How fast the path plays: 1 is as recorded.', S(LBL))
-            local log_rate, slid, _, reset = G.slider(dl, '##vc_rate', cx, cy, cw, math.log(clamp(st.rate, 0.25, 4)), math.log(0.25), math.log(4),
+            local log_rate, slid, _, reset = G.slider(dl, '##vc_rate', cx, cy, beside and cw - gap_w - S(16) or cw, math.log(clamp(st.rate, 0.25, 4)), math.log(0.25), math.log(4),
                 { text = string.format('%g', st.rate) .. '\195\151', reset = st.rate ~= 1 })
             if reset then
                 st.rate = 1
@@ -1113,11 +1483,12 @@ return function (C)
                 local rate = math.exp(log_rate)
                 st.rate = math.abs(rate - 1) < 0.04 and 1 or clamp(math.floor(rate * 20 + 0.5) / 20, 0.25, 4)
             end
-            y = y + S(ROW)
-
-            cy = y + S(ROW) / 2
-            G.label(dl, x, cy, CP.pin, 'Key gap', true, true, 'How far the playhead moves on after Add key, so the next key lands later.', S(LBL))
-            local by = G.stepper(dl, '##vc_gap', cx, cy, string.format('%g s', seq.spacing), true)
+            if not beside then
+                y = y + S(ROW)
+                cy = y + S(ROW) / 2
+            end
+            G.label(dl, beside and x + w - gap_w or x, cy, CP.pin, 'Key gap', true, true, 'How far the playhead moves on after a camera key, so the next one lands later. The other rows\' keys leave it where it is.', beside and gap_l or S(LBL))
+            local by = G.stepper(dl, '##vc_gap', beside and x + w - S(G.STEPPER_W) or cx, cy, string.format('%g s', seq.spacing), true)
             if by ~= 0 then
                 seq.spacing = clamp(math.floor((seq.spacing + by * SQ.SNAP) / SQ.SNAP + 0.5) * SQ.SNAP, SQ.SNAP, 60)
                 SQ.save()
@@ -1128,7 +1499,7 @@ return function (C)
     end
 
     ---------------------------------------------------------------------------
-    -- Setup: the window, the shutter, the keys
+    -- Camera's last pages: the window, the shutter, the keys
     ---------------------------------------------------------------------------
 
     local TIMERS = { { 0, 'Off' }, { 3, '3 s' }, { 5, '5 s' }, { 10, '10 s' } }
@@ -1148,119 +1519,126 @@ return function (C)
         { 'key_shot', 'Shutter key', 'Takes a photo.' },
     }
 
-    local function page_setup(dl, x, y, w, ctx)
+    local function page_window(dl, x, y, w)
         local cx, cw = x + S(LBL), w - S(LBL)
-        local open, cy
-        y, open = part(dl, 'window', x, y, w, 'WINDOW')
-        if open then
-            cy = y + S(ROW) / 2
-            G.label(dl, x, cy, CP.palette, 'Theme', true, true, nil, S(LBL))
-            local options = {}
-            for i, theme in ipairs(U.THEMES) do options[i] = { theme.id, theme.name } end
-            local picked, moved = G.select(dl, '##vc_theme', cx, cy, math.min(S(160), cw), options, cfg.theme)
-            if moved then
-                cfg.theme = picked
-                U.apply_theme(picked)
-                C.keep()
-            end
-            y = y + S(ROW)
-
-            cy = y + S(ROW) / 2
-            G.label(dl, x, cy, CP.expand, 'Size', true, true, 'The window\'s size: Auto goes by the screen (/photo scale).', S(LBL))
-            local auto = not (cfg.scale and cfg.scale > 0)
-            local by = G.stepper(dl, '##vc_scale', cx, cy, auto and 'Auto' or (cfg.scale .. '%'), true)
-            if by ~= 0 then
-                local now = C.scale_now()
-                local next = math.floor(now / 5 + 0.5) * 5 + by * 5
-                cfg.scale = clamp(next, 60, 250)
-                C.keep()
-            end
-            if not auto and G.chip(dl, '##vc_scale_auto', cx + S(G.STEPPER_W) + S(8), cy, 'Auto', false) then
-                cfg.scale = 0
-                C.keep()
-            end
-            y = y + S(ROW)
-
-            cy = y + S(ROW) / 2
-            G.label(dl, x, cy, CP.half, 'Opacity', true, true, nil, S(LBL))
-            local opacity = tonumber(cfg.opacity) or 100
-            local v, slid, let_go = G.slider(dl, '##vc_opacity', cx, cy, cw, clamp(opacity, 40, 100), 40, 100, { step = 5, text = string.format('%.0f%%', opacity) })
-            if slid then cfg.opacity = v end
-            if let_go then C.keep() end
-            y = y + S(ROW)
-
-            cy = y + S(ROW) / 2
-            local on, turned = cell(dl, '##vc_dim', x, cy, w / 2, CP.eye, 'Fade when idle', cfg.dim ~= false, true,
-                'While the camera is on, the window fades when the pointer is off it, out of the picture\'s way.')
-            if turned then
-                cfg.dim = on
-                C.keep()
-            end
-            y = y + S(ROW)
+        local cy
+        cy = y + S(ROW) / 2
+        G.label(dl, x, cy, CP.palette, 'Theme', true, true, nil, S(LBL))
+        local options = {}
+        for i, theme in ipairs(U.THEMES) do options[i] = { theme.id, theme.name } end
+        local picked, moved = G.select(dl, '##vc_theme', cx, cy, math.min(S(160), cw), options, cfg.theme)
+        if moved then
+            cfg.theme = picked
+            U.apply_theme(picked)
+            C.keep()
         end
+        y = y + S(ROW)
 
-        y, open = part(dl, 'shutter', x, y, w, 'SHUTTER')
-        if open then
-            cy = y + S(ROW) / 2
-            G.label(dl, x, cy, CP.stopwatch, 'Timer', (tonumber(cfg.shot.timer) or 0) > 0, true, 'A countdown before the photo is taken. The shutter again cancels it.', S(LBL))
-            local pick = G.chips(dl, '##vc_timer', cx, cy, cw, TIMERS, tonumber(cfg.shot.timer) or 0)
-            if pick ~= nil then
-                cfg.shot.timer = pick
-                C.keep()
-            end
-            y = y + S(ROW)
-            cy = y + S(ROW) / 2
-            local on, turned = cell(dl, '##vc_clean', x, cy, w / 2, CP.image, 'Clean shot', cfg.shot.clean ~= false, true,
-                'Hides the interface for the photo, as F11 does. Off, the game\'s interface is in it; VanaCam\'s window never is.')
-            if turned then
-                cfg.shot.clean = on
-                C.keep()
-            end
-            y = y + S(ROW)
+        cy = y + S(ROW) / 2
+        G.label(dl, x, cy, CP.expand, 'Size', true, true, 'The window\'s size: Auto goes by the screen (/photo scale).', S(LBL))
+        local auto = not (cfg.scale and cfg.scale > 0)
+        local by = G.stepper(dl, '##vc_scale', cx, cy, auto and 'Auto' or (cfg.scale .. '%'), true)
+        if by ~= 0 then
+            local now = C.scale_now()
+            local next = math.floor(now / 5 + 0.5) * 5 + by * 5
+            cfg.scale = clamp(next, 60, 250)
+            C.keep()
         end
+        if not auto and G.chip(dl, '##vc_scale_auto', cx + S(G.STEPPER_W) + S(8), cy, 'Auto', false) then
+            cfg.scale = 0
+            C.keep()
+        end
+        y = y + S(ROW)
 
-        y, open = part(dl, 'keys', x, y, w, 'KEYS')
-        if open then
-            -- the binds that exist while the camera is on: a key's name as /bind takes it, or off
-            for _, b in ipairs(BINDS) do
-                cy = y + S(ROW) / 2
-                G.label(dl, x, cy, CP.keyboard, b[2], SQ.key_setting(b[1]) ~= nil, true,
-                    b[3] .. ' A key\'s name as /bind takes it (r, f9, numpad1...), or off. Only while the camera is on.', S(LBL))
-                local buf = st.key_bufs[b[1]]
-                if buf == nil then
-                    buf = { tostring(cfg[b[1]] or 'off') }
-                    st.key_bufs[b[1]] = buf
-                end
-                imgui.SetCursorScreenPos({ cx, cy - S(11) })
-                local _, active, _, left = G.field('##vc_bind_' .. b[1], 'off', buf, S(90), T.small, 16)
-                if left then
-                    local text = (buf[1] or ''):lower():gsub('%s', '')
-                    cfg[b[1]] = text ~= '' and text or 'off'
-                    buf[1] = cfg[b[1]]
-                    C.keep()
-                    if st.binds_on then SQ.set_binds(true) end
-                elseif not active and buf[1] ~= tostring(cfg[b[1]] or 'off') then
-                    buf[1] = tostring(cfg[b[1]] or 'off')
-                end
-                y = y + S(ROW)
-            end
-            y = y + S(4)
-            for _, item in ipairs(KEYS) do
-                cy = y + S(11)
-                local kx = x + S(2)
-                for _, cap in ipairs(item[1]) do kx = kx + G.keycap(dl, kx, cy, cap) + S(3) end
-                U.text_mid(dl, math.max(kx + S(6), x + S(LBL) + S(24)), cy, item[2], P.dim, F.text, T.tiny)
-                y = y + S(22)
-            end
+        cy = y + S(ROW) / 2
+        G.label(dl, x, cy, CP.half, 'Opacity', true, true, nil, S(LBL))
+        local opacity = tonumber(cfg.opacity) or 100
+        local v, slid, let_go = G.slider(dl, '##vc_opacity', cx, cy, cw, clamp(opacity, 40, 100), 40, 100, { step = 5, text = string.format('%.0f%%', opacity) })
+        if slid then cfg.opacity = v end
+        if let_go then C.keep() end
+        y = y + S(ROW)
+
+        cy = y + S(ROW) / 2
+        local on, turned = cell(dl, '##vc_dim', x, cy, math.min(w / 2, S(CELL_W)), CP.eye, 'Fade when idle', cfg.dim ~= false, true,
+            'While the camera is on, the window fades when the pointer is off it, out of the picture\'s way.')
+        if turned then
+            cfg.dim = on
+            C.keep()
+        end
+        y = y + S(ROW)
+        return y
+    end
+
+    local function page_shutter(dl, x, y, w)
+        local cx, cw = x + S(LBL), w - S(LBL)
+        local cy
+        cy = y + S(ROW) / 2
+        G.label(dl, x, cy, CP.stopwatch, 'Timer', (tonumber(cfg.shot.timer) or 0) > 0, true, 'A countdown before the photo is taken. The shutter again cancels it.', S(LBL))
+        local pick = G.chips(dl, '##vc_timer', cx, cy, cw, TIMERS, tonumber(cfg.shot.timer) or 0)
+        if pick ~= nil then
+            cfg.shot.timer = pick
+            C.keep()
+        end
+        y = y + S(ROW)
+        local on, turned
+        y, on, turned = switch_row(dl, '##vc_clean', x, y, CP.image, 'Clean shot', cfg.shot.clean ~= false, true,
+            'Hides the interface for the photo, as F11 does. Off, the game\'s interface is in it; VanaCam\'s window never is.')
+        if turned then
+            cfg.shot.clean = on
+            C.keep()
         end
         return y
     end
 
-    local PAGES = { camera = page_camera, scene = page_scene, look = page_look, pose = page_pose, path = page_path, setup = page_setup }
+    local function page_keys(dl, x, y, w)
+        local cx, cy = x + S(LBL), nil
+        -- the binds that exist while the camera is on: a key's name as /bind takes it, or off
+        for _, b in ipairs(BINDS) do
+            cy = y + S(ROW) / 2
+            G.label(dl, x, cy, CP.keyboard, b[2], SQ.key_setting(b[1]) ~= nil, true,
+                b[3] .. ' A key\'s name as /bind takes it (r, f9, numpad1...), or off. Only while the camera is on.', S(LBL))
+            local buf = st.key_bufs[b[1]]
+            if buf == nil then
+                buf = { tostring(cfg[b[1]] or 'off') }
+                st.key_bufs[b[1]] = buf
+            end
+            imgui.SetCursorScreenPos({ cx, cy - S(11) })
+            local _, active, _, left = G.field('##vc_bind_' .. b[1], 'off', buf, S(90), T.small, 16)
+            if left then
+                local text = (buf[1] or ''):lower():gsub('%s', '')
+                cfg[b[1]] = text ~= '' and text or 'off'
+                buf[1] = cfg[b[1]]
+                C.keep()
+                if st.binds_on then SQ.set_binds(true) end
+            elseif not active and buf[1] ~= tostring(cfg[b[1]] or 'off') then
+                buf[1] = tostring(cfg[b[1]] or 'off')
+            end
+            y = y + S(ROW)
+        end
+        y = y + S(4)
+        for _, item in ipairs(KEYS) do
+            cy = y + S(11)
+            local kx = x + S(2)
+            for _, cap in ipairs(item[1]) do kx = kx + G.keycap(dl, kx, cy, cap) + S(3) end
+            U.text_mid(dl, math.max(kx + S(6), x + S(LBL) + S(24)), cy, item[2], P.dim, F.text, T.tiny)
+            y = y + S(22)
+        end
+        return y
+    end
 
-    -- the page's rows, from y down; returns where they end
-    function V.page(id, dl, x, y, w, ctx)
-        return (PAGES[id] or page_camera)(dl, x, y, w, ctx)
+    local PAGES = {
+        sequencer = page_sequencer,
+        scene = { weather = page_weather, sun = page_sun, character = page_character, world = page_world,
+            colour = page_colour, focus = page_focus, effects = page_effects },
+        camera = { flight = page_flight, orbit = page_orbit, guides = page_guides, spots = page_spots, shutter = page_shutter,
+            window = page_window, keys = page_keys },
+    }
+
+    -- the rows of a tab (and of its own tab, V.sub), from y down; returns where they end
+    function V.page(id, sub, dl, x, y, w, ctx)
+        local page = PAGES[id] or page_sequencer
+        if type(page) == 'table' then page = page[sub] end
+        return page(dl, x, y, w, ctx)
     end
 
     return V

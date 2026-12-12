@@ -2,11 +2,14 @@
 -- playing, and the keys that record and play while the free camera is on. No drawing: views.lua has the timeline.
 --
 -- Sequences are kept in settings\addons\vanacam\sequences.json: { current, sequences = { { name, mode, ends, loop,
--- spacing, lens, keys = { { t, x, y, z, yaw, tilt[, fov] }... } }... } }, the angles in radians. The freecam addon's file
--- (settings\addons\freecam\sequences.json) is the same shape, and is taken over once, the first time VanaCam runs.
+-- spacing, keys = { { t, x, y, z, yaw, tilt }... }, tracks = { ... } }... } }, the angles in radians; tracks are the
+-- scene's (the field of view, the shadows, the weather, the hour, depth of field, the animation: tracks.lua). The freecam
+-- addon's file (settings\addons\freecam\sequences.json) is the same shape, and is taken over once, the first time
+-- VanaCam runs. An older sequence's Zoom keys (a field of view on each key, lens on) become its FOV track.
 return function (C)
     local camera = vana.camera
     local cfg, st = C.cfg, C.st
+    local TR = C.TR
     local Q = {}
 
     local TWO_PI = 2 * math.pi
@@ -29,8 +32,11 @@ return function (C)
         return angle - TWO_PI * math.floor((angle + math.pi) / TWO_PI)
     end
 
+    Q.CLIP_WAIT = 5 -- the seconds a sequence's end waits for its last clip's files
+
     local version = 0 -- bumped by every change to a sequence's keys or options: the curve is built again
     function Q.touch() version = version + 1 end
+    TR.set_version(function () return version end)
 
     function Q.save()
         local ok, why = store:save()
@@ -38,7 +44,7 @@ return function (C)
     end
 
     function Q.new_sequence(name)
-        return { name = name, mode = 'spline', ends = true, loop = false, spacing = 2.0, lens = false, keys = {} }
+        return TR.fix({ name = name, mode = 'spline', ends = true, loop = false, spacing = 2.0, keys = {}, tracks = {} })
     end
 
     -- what a file can lack (an older one, a hand edit)
@@ -49,7 +55,6 @@ return function (C)
         if seq.mode ~= 'linear' then seq.mode = 'spline' end
         if type(seq.ends) ~= 'boolean' then seq.ends = true end
         if type(seq.loop) ~= 'boolean' then seq.loop = false end
-        if type(seq.lens) ~= 'boolean' then seq.lens = false end
         if type(seq.spacing) ~= 'number' or seq.spacing ~= seq.spacing then seq.spacing = 2.0 end
         for i = #seq.keys, 1, -1 do
             local k = seq.keys[i]
@@ -58,7 +63,7 @@ return function (C)
                 table.remove(seq.keys, i)
             end
         end
-        return seq
+        return TR.fix(seq)
     end
 
     -- the freecam addon's sequences, once: VanaCam's own file has none yet
@@ -134,13 +139,13 @@ return function (C)
     end
 
     ---------------------------------------------------------------------------
-    -- The curve: x, y, z, yaw (unwrapped, so it turns the short way round), tilt and the field of view, each through the
-    -- keys by time
+    -- The curve: x, y, z, yaw (unwrapped, so it turns the short way round) and tilt, each through the keys by time (the
+    -- field of view is a track of its own: tracks.lua)
     ---------------------------------------------------------------------------
 
-    local CHANNELS = 6
+    local CHANNELS = 5
     local curve = { seq = nil, version = -1, n = 0, t = {}, v = {}, m = {} }
-    local out = { 0, 0, 0, 0, 0, 0 }
+    local out = { 0, 0, 0, 0, 0 }
 
     local function build(seq)
         local list = {}
@@ -150,7 +155,6 @@ return function (C)
         local t, v, m = {}, {}, {}
         for c = 1, CHANNELS do v[c], m[c] = {}, {} end
         local yaw_before
-        local lens = seq.lens == true -- (every key needs a field of view for it to be played)
         for i, k in ipairs(list) do
             local at = k.t
             if i > 1 and at < t[i - 1] + MIN_GAP then at = t[i - 1] + MIN_GAP end
@@ -160,8 +164,6 @@ return function (C)
             if yaw_before ~= nil then yaw = yaw_before + wrap(yaw - yaw_before) end
             v[4][i] = yaw
             yaw_before = yaw
-            v[6][i] = type(k.fov) == 'number' and k.fov or Q.FOV_DEFAULT
-            if type(k.fov) ~= 'number' then lens = false end
         end
         -- a Catmull-Rom spline through the keys at their times (each key's slope the one between its neighbours'); the
         -- ends rest, or run straight on, as the sequence says. Straight lines need no slopes.
@@ -181,20 +183,21 @@ return function (C)
             end
         end
         curve.seq, curve.version, curve.n, curve.t, curve.v, curve.m = seq, version, n, t, v, m
-        curve.spline, curve.lens = spline, lens and n > 0
+        curve.spline = spline
     end
 
     local function ready(seq)
         if curve.seq ~= seq or curve.version ~= version then build(seq) end
     end
 
+    -- how long the sequence is: to its last key, the camera's or a track's, or till its last clip has played through once
     function Q.duration(seq)
         ready(seq)
-        return curve.n > 0 and curve.t[curve.n] or 0
+        return math.max(curve.n > 0 and curve.t[curve.n] or 0, TR.duration(seq))
     end
 
-    -- the camera's x, y, z, yaw, tilt and field of view (nil unless the sequence keys it) at `at` seconds; nil without
-    -- keys. Before the first key and after the last it stays on them.
+    -- the camera's x, y, z, yaw and tilt at `at` seconds; nil without keys. Before the first key and after the last it
+    -- stays on them.
     function Q.sample(seq, at)
         ready(seq)
         local n = curve.n
@@ -225,7 +228,7 @@ return function (C)
                 out[c] = v[c][i] + (v[c][i + 1] - v[c][i]) * s
             end
         end
-        return out[1], out[2], out[3], out[4], out[5], curve.lens and out[6] or nil
+        return out[1], out[2], out[3], out[4], out[5]
     end
 
     ---------------------------------------------------------------------------
@@ -242,9 +245,9 @@ return function (C)
         return tonumber(vana.config.get('camera', 'fov')) or Q.FOV_DEFAULT
     end
 
-    -- the sequence's field of view while it plays or is scrubbed: previewed, as the FOV slider's drag is, and the user's
-    -- own put back when the sequence lets go of the camera
-    local function drive_fov(fov)
+    -- the FOV track's field of view while the sequence plays or is scrubbed: previewed, as the FOV slider's drag is, and
+    -- the user's own put back when the sequence lets go of the camera
+    function Q.drive_fov(fov)
         if fov == nil or not Q.true_zoom() then return end
         if st.fov_before == nil then st.fov_before = Q.fov() end
         camera.preview('fov', clamp(fov, 10, 120))
@@ -257,27 +260,25 @@ return function (C)
         end
     end
 
-    function Q.apply_head(seq)
-        local x, y, z, yaw, tilt, fov = Q.sample(seq, st.head)
-        if x ~= nil then
-            camera.set_pose(x, y, z, yaw, tilt)
-            drive_fov(fov)
+    -- the camera where the path has it at the playhead (and the scene as its tracks have it, unless `camera_only`)
+    function Q.apply_head(seq, camera_only)
+        local x, y, z, yaw, tilt = Q.sample(seq, st.head)
+        if x ~= nil then camera.set_pose(x, y, z, yaw, tilt) end
+        if not camera_only then
+            TR.reset()
+            TR.apply(seq, st.head, false)
         end
     end
 
     function Q.go_to(key)
-        if type(key.fov) == 'number' and Q.true_zoom() and st.fov_before == nil then
-            camera.preview('fov', clamp(key.fov, 10, 120))
-        end
         return camera.set_pose(key.x, key.y, key.z, key.yaw, key.tilt)
     end
 
-    -- a key's pose (and, when the sequence keys the lens, its field of view) taken from the camera
+    -- a key's pose taken from the camera
     local function record(seq, key)
         local x, y, z, yaw, tilt = camera.pose()
         if x == nil then return false end
         key.x, key.y, key.z, key.yaw, key.tilt = x, y, z, yaw, tilt
-        key.fov = (seq.lens and Q.true_zoom()) and (st.fov_value or Q.fov()) or nil
         return true
     end
     Q.record = record
@@ -307,6 +308,7 @@ return function (C)
             st.head = key.t + seq.spacing -- the next key goes after this one
         end
         st.selected = Q.index_of(seq, key)
+        st.sel_track = nil
         Q.touch()
         Q.save()
         C.say(string.format(added and 'Key %d recorded at %.2f s.' or 'Key %d recorded again at %.2f s.', st.selected, key.t))
@@ -332,7 +334,8 @@ return function (C)
         local seq = Q.current()
         if st.head >= Q.duration(seq) - 0.001 then st.head = 0 end
         if C.TL then C.TL.orbit_stop() end
-        st.playing = true
+        TR.reset()
+        st.playing, st.end_wait = true, nil
         st.pending_play = false
         st.last = vana.time.clock()
         hide_interface()
@@ -351,8 +354,8 @@ return function (C)
             return
         end
         local seq = Q.current()
-        if #seq.keys < 2 then
-            C.say('Record at least two keys first.')
+        if Q.duration(seq) <= 0 and not TR.unfinished(seq) then
+            C.say('Record at least two keys first: on the path, or on the scene\'s tracks.')
             return
         end
         if not camera.state().on then
@@ -379,8 +382,75 @@ return function (C)
     function Q.pick(index)
         data.current = index
         Q.stop()
-        st.head, st.selected = 0, 1
+        st.head, st.selected, st.sel_track, st.sel_tkey = 0, 1, nil, 1
+        TR.reset()
         Q.save()
+    end
+
+    -- Deletes a key of `seq`: the camera's, or the scene track's of that id. The last 30 are kept for Undo till the addon stops.
+    local gone = {}
+    function Q.delete_key(seq, id, index)
+        local keys = id ~= nil and seq.tracks[id].keys or seq.keys
+        local key = table.remove(keys, index)
+        if key == nil then return false end
+        gone[#gone + 1] = { seq = seq, id = id, key = key }
+        if #gone > 30 then table.remove(gone, 1) end
+        if id ~= nil then
+            st.sel_tkey = clamp(index, 1, math.max(1, #keys))
+            if #keys == 0 then st.sel_track = nil end
+        else
+            st.selected = clamp(index, 1, math.max(1, #keys))
+        end
+        Q.touch()
+        Q.save()
+        return true
+    end
+
+    -- the last key deleted from `seq` (nil: none): its track's id (nil: the camera's), the key, and its place in the list
+    function Q.deleted(seq)
+        for i = #gone, 1, -1 do
+            if gone[i].seq == seq then return gone[i], i end
+        end
+        return nil
+    end
+
+    -- puts it back where it was, and selects it
+    function Q.undo_delete(seq)
+        local last, at = Q.deleted(seq)
+        if last == nil then return false end
+        table.remove(gone, at)
+        if last.id ~= nil then
+            local track = seq.tracks[last.id]
+            track.keys[#track.keys + 1] = last.key
+            TR.sort(track)
+            st.sel_track = last.id
+            for i, k in ipairs(track.keys) do
+                if k == last.key then st.sel_tkey = i end
+            end
+        else
+            seq.keys[#seq.keys + 1] = last.key
+            Q.sort_keys(seq)
+            st.sel_track, st.selected = nil, Q.index_of(seq, last.key)
+        end
+        Q.touch()
+        Q.save()
+        return true
+    end
+
+    -- a copy of a sequence, right after it in the list, and picked
+    function Q.duplicate(index)
+        local function copy(t)
+            if type(t) ~= 'table' then return t end
+            local out = {}
+            for k, v in pairs(t) do out[k] = copy(v) end
+            return out
+        end
+        local list = Q.sequences()
+        local twin = copy(list[index])
+        twin.name = Q.name(list[index], index) .. ' copy'
+        table.insert(list, index + 1, twin)
+        Q.pick(index + 1)
+        Q.touch()
     end
 
     -- Once a frame, window or not: playback, and the camera held while the sequence sets it. Returns whether the
@@ -394,17 +464,24 @@ return function (C)
                 begin_play()
             end
         end
-        local drive = false
+        local drive, run = false, false
         if st.playing then
+            run = true -- (on the last frame too: the clips run on, where a dragged playhead poses them)
             if not cs.have then
                 Q.stop() -- the free camera went off (a zone)
             else
                 st.head = st.head + (now - st.last) * st.rate
                 st.last = now
                 local length = Q.duration(seq)
-                if st.head >= length then
+                if st.head >= length and TR.unfinished(seq) and now - (st.end_wait or now) < Q.CLIP_WAIT then
+                    -- the last clip's files are still loading: held here till it plays, and the sequence is as long as it
+                    st.end_wait = st.end_wait or now
+                    st.head = length
+                elseif st.head >= length then
+                    st.end_wait = nil
                     if seq.loop and length > 0 then
                         st.head = st.head % length
+                        TR.reset() -- (the scene from its start again: the first clip plays again)
                     else
                         st.head = length
                         Q.stop()
@@ -415,8 +492,13 @@ return function (C)
         end
         if st.scrub and cs.have then drive = true end
         if drive then
-            if not cs.hold then camera.hold(true) end
-            Q.apply_head(seq)
+            if not st.driving then TR.reset() end -- (taken anew: every track puts its key on)
+            -- (a sequence of scene keys alone leaves the camera to fly)
+            if #seq.keys > 0 then
+                if not cs.hold then camera.hold(true) end
+                Q.apply_head(seq, true)
+            end
+            TR.apply(seq, st.head, run)
         elseif st.driving then
             if not (C.TL and C.TL.orbiting()) then camera.hold(false) end
             release_fov()
@@ -456,7 +538,7 @@ return function (C)
         return false
     end
 
-    -- Space plays and stops the sequence (the Path page's switch), for the free camera's time as R and P are. A bind, so
+    -- Space plays and stops the sequence (the Sequencer's switch), for the free camera's time as R and P are. A bind, so
     -- the game doesn't see the key and the chat line it opens stays shut. False when a bind of the player's own has Space.
     local SPACE = '%space'
     function Q.set_space_bind(want)

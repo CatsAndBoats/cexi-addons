@@ -198,6 +198,104 @@ return function (C)
     end
 
     ---------------------------------------------------------------------------
+    -- The sun the shadows are cast by, placed by hand: [graphics.effects] sun_free (1: the shadows' light where sun_free_az
+    -- and sun_free_el say, whatever the game's sun and the hour), its bearing round the horizon (0 to 360) and its height
+    -- over it (-20 to 90, 90 straight down). VanaCore's /vana has them under Shadows, Advanced Settings, Custom sun position.
+    ---------------------------------------------------------------------------
+
+    X.SUN_AZ, X.SUN_EL = 170, 41 -- VanaCore's defaults
+    X.SUN_EL_MIN, X.SUN_EL_MAX = -20, 90
+
+    function X.sun_placed()
+        return X.number('sun_free', 0) ~= 0
+    end
+
+    function X.sun_angles()
+        return X.number('sun_free_az', X.SUN_AZ) % 360, X.number('sun_free_el', X.SUN_EL)
+    end
+
+    -- `key` set to `text` (nil: taken out) only when it isn't already: a track writes every frame it plays, and the
+    -- renderer takes a change up again each time
+    function X.put(key, text)
+        local section, name = place(key)
+        local now = vana.config.get(section, name)
+        if now == '' then now = nil end
+        if now ~= text then X.set(key, text) end
+    end
+
+    function X.place_sun(on)
+        if on then X.put('sun_free', '1') else X.reset('sun_free') end
+        if not on and X.sun_placed() then X.put('sun_free', '0') end -- (it was on before VanaCam: off is off)
+    end
+
+    function X.set_sun(az, el)
+        X.put('sun_free', '1')
+        X.put('sun_free_az', X.text(az % 360, 0.1))
+        X.put('sun_free_el', X.text(math.max(X.SUN_EL_MIN, math.min(X.SUN_EL_MAX, el)), 0.1))
+    end
+
+    ---------------------------------------------------------------------------
+    -- Falling snow, whatever the weather: VanaCore's settling snow (Direct3D 12; [graphics] weather.snow.settle) lies in
+    -- the weathers ticked for it (weather.snow.in.*), and in one that isn't snow it makes snow fall as well, as much as in a
+    -- snowfall. All of them ticked, and not kept to snow zones (weather.snow.zones), snow falls outdoors in clear skies,
+    -- sunshine, clouds, fog, wind, auroras and gloom. Not in rain, thunder, heat or dust: VanaCore draws one of those in
+    -- its place. Snow and blizzards fall as they do, where the zone's own files have them.
+    ---------------------------------------------------------------------------
+
+    local SNOW_IN = { 'clear', 'sun', 'clouds', 'fog', 'wind', 'light', 'dark' }
+    -- the weathers (0x057's ids) snow can be made to fall in
+    X.SNOW_WEATHERS = { [0] = true, [1] = true, [2] = true, [3] = true, [10] = true, [11] = true, [16] = true, [17] = true,
+        [18] = true, [19] = true }
+
+    function X.snow_forced()
+        if not config_on(vana.config.get('graphics', 'weather.snow.settle') or '1') then return false end
+        if config_on(vana.config.get('graphics', 'weather.snow.zones')) then return false end
+        for _, name in ipairs(SNOW_IN) do
+            local value = vana.config.get('graphics', 'weather.snow.in.' .. name)
+            if not config_on(value ~= nil and value ~= '' and value or (name == 'clouds' and '1' or '0')) then return false end
+        end
+        return true
+    end
+
+    function X.force_snow(on)
+        if on then
+            X.put('g:weather', '1')
+            X.put('g:weather.snow.settle', '1')
+            X.put('g:weather.snow.zones', '0')
+            for _, name in ipairs(SNOW_IN) do X.put('g:weather.snow.in.' .. name, '1') end
+            return
+        end
+        for _, name in ipairs(SNOW_IN) do X.reset('g:weather.snow.in.' .. name) end
+        X.reset('g:weather.snow.zones')
+        X.reset('g:weather.snow.settle')
+        X.reset('g:weather')
+        if X.snow_forced() then -- (the player has snow everywhere of their own: off is the clear skies' and the sun's off)
+            for _, name in ipairs({ 'clear', 'sun', 'fog', 'wind', 'light', 'dark' }) do X.put('g:weather.snow.in.' .. name, '0') end
+        end
+    end
+
+    ---------------------------------------------------------------------------
+    -- How fast the clouds go: VanaCore's own (True Sky, Direct3D 12; [graphics] sky and sky.clouds), sky.clouds.speed, 0
+    -- (still) to 10 (VanaCore 0.9.52 and older stop at 4). They go on from where they are at any speed. The game's own clouds have no speed to set.
+    ---------------------------------------------------------------------------
+
+    X.CLOUD_MAX, X.CLOUD_STEP = 10, 0.5
+
+    -- whether VanaCore's clouds are drawn
+    function X.clouds_on()
+        local _, d3d12 = X.running()
+        return d3d12 and config_on(vana.config.get('graphics', 'sky')) and config_on(vana.config.get('graphics', 'sky.clouds') or '1')
+    end
+
+    function X.cloud_speed()
+        return math.max(0, math.min(X.CLOUD_MAX, tonumber(vana.config.get('graphics', 'sky.clouds.speed') or '') or 1))
+    end
+
+    function X.set_cloud_speed(speed)
+        X.put('g:sky.clouds.speed', X.text(math.max(0, math.min(X.CLOUD_MAX, speed)), X.CLOUD_STEP))
+    end
+
+    ---------------------------------------------------------------------------
     -- Nameplates and the far scenery ([graphics] keys)
     ---------------------------------------------------------------------------
 
@@ -255,7 +353,7 @@ return function (C)
 
     ---------------------------------------------------------------------------
     -- Looks: a name over a set of values. The built-in ones are colour grades; one of the player's own keeps the whole
-    -- Look page (depth of field, colour, effects) as it was when it was saved.
+    -- Look tab (depth of field, colour, effects) as it was when it was saved.
     ---------------------------------------------------------------------------
 
     X.LOOKS = {
