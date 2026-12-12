@@ -30,7 +30,7 @@ Settings: settings\addons\vanaradio\<Character>\settings.json.
 
 addon.name    = 'vanaradio'
 addon.author  = 'vekien'
-addon.version = '1.2.0'
+addon.version = '1.2.1'
 addon.desc    = 'VanaRadio: play any of the game\'s songs, swap its music, and give music to silent zones.'
 
 local imgui = vana.imgui
@@ -66,7 +66,7 @@ local DEFAULTS = {
 }
 local config = vana.settings.register({ scope = 'character', defaults = DEFAULTS, changed = function () if VANARADIO then VANARADIO.changed() end end })
 -- the server's songs as they were when the addon was last unloaded, for a reload in the middle of a zone
--- VanaRadio updating itself (updater.lua): on, from (a test copy of vanaradio.json), skip, pending, checked. The same for every
+-- VanaRadio updating itself (updater.lua): on, from (a test copy of addons.json), skip, pending, checked. The same for every
 -- character: it's read as the addon loads, which can be before one is in
 local updates = vana.settings.register({ name = 'update',
     defaults = { on = true, from = '', skip = '', skip_core = '', pending = '', pending_version = '', checked = 0 } })

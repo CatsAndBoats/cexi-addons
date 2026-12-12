@@ -1,10 +1,11 @@
 -- VanaStore updating itself. A while after the store loads, in the background, nothing of it blocking the game:
---   check     vanastore.json from CatsAndBoats/cexi-addons' rolling release (vanastore-latest; the workflow
---             .github/workflows/vanastore-release.yaml publishes it): the newest version, its package's address, size
---             and SHA-256. Older or the same as this one: done until the next start
---   download  the package into <VanaCore>\cache\vanastore\self\ (vana.http.download: GitHub, and only GitHub, may
---             answer it)
---   verify    its size and SHA-256 against vanastore.json's: a different file is deleted unopened
+--   check     addons.json in CatsAndBoats/cexi-addons (main, as plain files: no release, no API): the newest version.
+--             Older or the same as this one: done until the next start
+--   download  that version's manifest (its files, a size and a hash each), then the files that differ from the ones here
+--             (GitHub's raw.githubusercontent.com, and only it, may answer)
+--   verify    each file's size and hash against the manifest's, and the version the new main file says: a different one
+--             and nothing is installed
+--   package   those and the files that stay the same, into a package in <VanaCore>\cache\vanastore\self\ (release.lua)
 --   install   once the store's window is shut and it has no job going, the package goes to VanaCore
 --             (vana.addons.package_update_self), which checks it again, and at the next frame unloads this addon, puts
 --             the package in place of its folder (the old one kept in backups\addons) and loads it again. If the new
@@ -13,17 +14,16 @@
 --
 -- A VanaCore without package_update_self has no self-update: the store says so in the log and goes on as it is.
 -- /store update checks now; /store update off|on switches it (ledger.update.on); /store update from <url>|default
--- points it at a copy of vanastore.json (http on this PC, or https) for testing.
+-- points it at a copy of the repository's addons.json (http on this PC, or https) for testing.
+local R = require('release')
+
 return function (C, ledger)
     local U, D = C.U, C.D
     local UP = {}
 
-    local HOME = 'https://github.com/CatsAndBoats/cexi-addons/releases/download/vanastore-latest/vanastore.json'
+    local HOME = 'https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons.json'
     local DELAY = 20                      -- seconds after loading before the first look: the game's start comes first
-    local MAX_SIZE = 64 * 1024 * 1024
-    -- where the package may come from: GitHub's releases (github.com redirects to its own asset hosts)
-    local GITHUB = { ['github.com'] = true, ['objects.githubusercontent.com'] = true,
-                     ['release-assets.githubusercontent.com'] = true }
+    local MAX_LIST = 4 * 1024 * 1024      -- addons.json, a manifest
 
     local function clock() return vana.time.clock() end
     local function log(text) vana.log('self-update: ' .. text) end
@@ -34,11 +34,10 @@ return function (C, ledger)
         return type(url) == 'string' and (url:match('^http://127%.0%.0%.1[:/]') or url:match('^http://localhost[:/]')) ~= nil
     end
     local function origin_of(url) return type(url) == 'string' and url:match('^(%a+://[^/]+)') or nil end
-    -- whether an address may serve the package: GitHub's over https, or (testing with `from`) the copy's own origin
+    function UP.source() return state().from ~= '' and state().from or HOME end
+    -- whether an address may serve a file: the one the list comes from, GitHub's or (testing with `from`) the copy's
     local function allowed(url)
-        local from = state().from
-        if from ~= '' and origin_of(url) ~= nil and origin_of(url):lower() == (origin_of(from) or ''):lower() then return true end
-        return type(url) == 'string' and url:match('^https://') ~= nil and GITHUB[(host_of(url) or ''):lower()] == true
+        return origin_of(url) ~= nil and origin_of(url):lower() == (origin_of(UP.source()) or ''):lower()
     end
     -- a version not to try again (it didn't load, or VanaCore refused it) while VanaCore stays the same
     local function core() return tostring(vana.version or '') end
@@ -60,7 +59,6 @@ return function (C, ledger)
     end
 
     function UP.supported() return type(vana.addons.package_update_self) == 'function' end
-    function UP.source() return state().from ~= '' and state().from or HOME end
 
     -- the job, for /store update and a test's eyes: { state = 'check' | 'download' | 'verify' | 'waiting' | 'installing'
     -- | 'current' | 'failed', version, why }
@@ -89,31 +87,79 @@ return function (C, ledger)
         return true
     end
 
-    -- vanastore.json, checked: nil and why when it can't be used
-    local function read_info(res)
-        local ok, info = pcall(function () return res:json() end)
-        if not ok or type(info) ~= 'table' then return nil, "vanastore.json isn't JSON" end
-        if info.name ~= C.name then return nil, 'vanastore.json is for ' .. tostring(info.name) end
-        if type(info.version) ~= 'string' or not info.version:match('^%d+[%.%d]*$') then return nil, 'vanastore.json gives no version' end
-        if type(info.sha256) ~= 'string' or not info.sha256:match('^%x+$') or #info.sha256 ~= 64 then return nil, 'vanastore.json gives no SHA-256' end
-        info.sha256 = info.sha256:lower()
-        if type(info.size) ~= 'number' or info.size <= 0 or info.size > MAX_SIZE then return nil, 'vanastore.json gives no size' end
-        if not allowed(info.url) then return nil, 'vanastore.json names a package at ' .. tostring(host_of(info.url)) .. ', not GitHub' end
-        return info
+    -- inside a task: the game has its frame back once five milliseconds of it have gone
+    local till = 0
+    local function pause()
+        if clock() >= till then
+            coroutine.yield()
+            till = clock() + 0.005
+        end
+    end
+
+    -- inside a task: what's at an address, or nil and why
+    local function fetch(url, most)
+        local started, request = pcall(vana.http.get, url, { timeout = 20, max_time = 300, max_redirects = 5, max_size = most, strict = true })
+        if not started or type(request) ~= 'table' then return nil, "it couldn't start: " .. tostring(request) end
+        local ok, res = pcall(function () return request:await() end)
+        if not ok then
+            return nil, type(res) == 'table' and (res.status and ('GitHub answered ' .. tostring(res.status)) or res.message) or tostring(res)
+        end
+        if type(res) ~= 'table' then return nil, 'no answer' end
+        if type(res.url) == 'string' and not allowed(res.url) then return nil, 'it was sent to ' .. tostring(host_of(res.url)) .. ', not GitHub' end
+        return res
+    end
+    local function fetch_json(url)
+        local res, why = fetch(url, MAX_LIST)
+        if res == nil then return nil, why end
+        local ok, list = pcall(function () return res:json() end)
+        if not ok or type(list) ~= 'table' then return nil, "it isn't JSON" end
+        return list
+    end
+
+    -- inside a task: the new version's package made at `path`: the files this one has already, the others downloaded
+    local function build(job, path, root, newest)
+        local manifest, why = fetch_json(root .. R.url(newest.manifest))
+        if manifest == nil then return nil, "its list of files didn't come: " .. tostring(why) end
+        local files
+        files, why = R.files(manifest, C.name)
+        if files == nil then return nil, why end
+        local out, bad = io.open(path, 'wb')
+        if out == nil then return nil, "the package can't be written: " .. tostring(bad) end
+        local here = vana.paths.install .. '\\addons\\vanacore\\' .. C.name .. '\\'
+        local done, err = pcall(function ()
+            local pack = R.pack(out, C.name, newest.version)
+            for _, f in ipairs(files) do
+                job.state = 'download'
+                local mine = io.open(here .. f.path:gsub('/', '\\'), 'rb')
+                local data = mine and mine:read('*a') or nil
+                if mine then mine:close() end
+                if not R.matches(f, data, pause) then
+                    local res, no = fetch(root .. R.url(newest.folder .. '/' .. f.path), math.max(f.size, 1))
+                    if res == nil then error(f.path .. " didn't come: " .. tostring(no), 0) end
+                    job.state, data = 'verify', res.body
+                    if not R.matches(f, data, pause) then error(f.path .. " isn't the file its list says, so nothing was installed", 0) end
+                end
+                if f.path == C.name .. '.lua' and R.version_of(data) ~= newest.version then
+                    error(f.path .. ' says version ' .. tostring(R.version_of(data)) .. ', not ' .. newest.version, 0)
+                end
+                pack:add(f.path, data, pause)
+            end
+            pack:finish()
+        end)
+        local closed = out:close()
+        if not done then return nil, tostring(err) end
+        if not closed then return nil, "the package can't be written" end
+        return true
     end
 
     local function run(job, forced)
         -- 1. the newest version
         job.state = 'check'
         local url = UP.source()
-        local started, request = pcall(vana.http.get, url, { timeout = 20, max_time = 60, max_redirects = 5, strict = true })
-        if not started or type(request) ~= 'table' then return fail(job, "the check couldn't start: " .. tostring(request)) end
-        local ok, res = pcall(function () return request:await() end)
-        if not ok then
-            local why = type(res) == 'table' and (res.status and ('GitHub answered ' .. tostring(res.status)) or res.message) or tostring(res)
-            return fail(job, "the check didn't finish: " .. tostring(why))
-        end
-        local info, why = read_info(res)
+        local catalogue, why = fetch_json(url)
+        if catalogue == nil then return fail(job, "the check didn't finish: " .. tostring(why)) end
+        local info
+        info, why = R.newest(catalogue, C.name)
         if info == nil then return fail(job, why) end
         job.version = info.version
         state().checked = os.time()
@@ -128,45 +174,25 @@ return function (C, ledger)
             log(job.why)
             return
         end
-        log(string.format('%s is out (this is %s): %s', info.version, C.version, info.url))
+        log(string.format('%s is out (this is %s)', info.version, C.version))
 
-        -- 2. the download
+        -- 2. its files, each checked, made into a package
         job.state = 'download'
         local dir = D.cache_dir() .. '\\self'
         pcall(vana.fs.create_dir, D.cache_dir())
         pcall(vana.fs.create_dir, dir)
         local path = dir .. '\\vanastore-' .. info.version .. '.vcaddon'
         tidy(path)
-        started, request = pcall(vana.http.download, info.url, path, { timeout = 30, max_time = 600, max_redirects = 5 })
-        if not started or type(request) ~= 'table' then return fail(job, "the download couldn't start: " .. tostring(request)) end
-        ok, res = pcall(function () return request:await() end)
-        if not ok then
+        local root = url:gsub('[^/]*$', '')
+        local built
+        built, why = build(job, path, root, info)
+        if not built then
             tidy(path)
-            local why2 = type(res) == 'table' and (res.status and ('GitHub answered ' .. tostring(res.status)) or res.message) or tostring(res)
-            return fail(job, "the download didn't finish: " .. tostring(why2))
+            return fail(job, "the download didn't finish: " .. tostring(why))
         end
-        if type(res) == 'table' and type(res.url) == 'string' and not allowed(res.url) then
-            tidy(path)
-            return fail(job, 'the download was sent to ' .. tostring(host_of(res.url)) .. ', not GitHub, so it was not used')
-        end
+        pcall(vana.fs.write, path .. '.from', root .. info.folder) -- (where it came from, for VanaCore's record of the install)
 
-        -- 3. the size and the checksum, before anything opens it as a package
-        job.state = 'verify'
-        local file = io.open(path, 'rb')
-        local size = file and file:seek('end') or nil
-        if file then file:close() end
-        if size ~= info.size then
-            tidy(path)
-            return fail(job, string.format('the download is %s bytes, not the %d vanastore.json says, so it was deleted', tostring(size), info.size))
-        end
-        local got = C.I.sha256(path, job, info.size)
-        if got ~= info.sha256 then
-            tidy(path)
-            return fail(job, string.format('the download has SHA-256 %s, not %s, so it was deleted', tostring(got), info.sha256))
-        end
-        pcall(vana.fs.write, path .. '.from', info.url) -- (where it came from, for VanaCore's record of the install)
-
-        -- 4. once the store has nothing on the go: VanaCore puts it in place and loads it, at the next frame
+        -- 3. once the store has nothing on the go: VanaCore puts it in place and loads it, at the next frame
         job.state = 'waiting'
         while not idle() do coroutine.sleep(1) end
         state().pending = path
@@ -205,7 +231,7 @@ return function (C, ledger)
         if type(ledger.data.update) ~= 'table' then ledger.data.update = {} end
         local s = state()
         if s.on == nil then s.on = true end
-        s.from = type(s.from) == 'string' and s.from or ''
+        s.from = type(s.from) == 'string' and s.from:match('/addons%.json$') and s.from or '' -- (an older one's: GitHub's again)
         s.skip = type(s.skip) == 'string' and s.skip or ''
         s.skip_core = type(s.skip_core) == 'string' and s.skip_core or ''
         s.pending = type(s.pending) == 'string' and s.pending or ''
@@ -254,11 +280,11 @@ return function (C, ledger)
             ledger:save()
             C.say('updating itself at start is ' .. word)
         elseif word == 'from' then
-            -- a developer's: vanastore.json from a copy (https, or http on this PC); 'default' is GitHub's again
+            -- a developer's: the repository's addons.json from a copy, its other files beside it (https, or http on this PC); 'default' is GitHub's again
             local url = arg
             if url == '' or url:lower() == 'default' then s.from = ''
-            elseif url:match('^https://') or local_url(url) then s.from = url
-            else C.say('from: an https address, or http on this PC (127.0.0.1, localhost)') return end
+            elseif (url:match('^https://') or local_url(url)) and url:match('/addons%.json$') then s.from = url
+            else C.say("from: the address of a copy of addons.json: https, or http on this PC (127.0.0.1, localhost)") return end
             ledger:save()
             C.say('updates come from ' .. UP.source())
         else

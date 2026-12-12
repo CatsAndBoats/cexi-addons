@@ -23,8 +23,8 @@ VanaCore's own package installer does the rest (install.lua). Downloads: files V
 aren't addons (Stone Relief's textures), from CatsEyeXI's R2 into VanaCore's folder, each checked against its manifest's
 SHA-256 (downloads.lua). Only an addon the site marks trusted, hosts itself and
 gives a checksum for can be installed (catalog.lua). Itself: a while after it loads it looks for a newer VanaStore on
-CatsAndBoats/cexi-addons' releases, checks the download's size and SHA-256, and VanaCore puts it in place and loads it
-once the window is shut (updater.lua).
+CatsAndBoats/cexi-addons' addons.json, checks each file it downloads against the list's size and hash, and VanaCore puts
+it in place and loads it once the window is shut (updater.lua, release.lua).
 
 Settings: settings\addons\vanastore\<Character>\settings.json. What the store installed: settings\addons\vanastore\
 installed.json. The catalog as last fetched: settings\addons\vanastore\catalog.json. Downloads and pictures:
@@ -33,7 +33,7 @@ cache\vanastore\ in VanaCore's folder.
 
 addon.name    = 'vanastore'
 addon.author  = 'Carver'
-addon.version = '0.4.0'
+addon.version = '0.4.1'
 addon.desc    = 'VanaStore: browse, install and update VanaCore addons from ffxiprivateservers.com.'
 addon.link    = 'https://ffxiprivateservers.com/addons'
 
