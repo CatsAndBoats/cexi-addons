@@ -63,6 +63,17 @@ class Pack(unittest.TestCase):
         with zipfile.ZipFile(a) as z:
             self.assertEqual(sorted(z.namelist()), ["addon.json", "demo/demo.lua", "demo/img/a.png"])
 
+    def test_header_quotes(self) -> None:
+        cases = {
+            r"""addon.desc = 'The game\'s songs.' -- 'a note'""": "The game's songs.",
+            r'''addon.desc = "The game's \"songs\"."''': 'The game\'s "songs".',
+            r"""addon.desc = 'a \\'""": "a \\",
+            "addon.desc = ''": "",
+        }
+        for line, want in cases.items():
+            with self.subTest(line):
+                self.assertEqual(pack.lua_header("addon.name = 'demo'\n" + line + "\n"), {"name": "demo", "desc": want})
+
     def test_pack_refuses(self) -> None:
         cases = {
             "a .dll": {"demo.lua": LUA, "x.dll": b"MZ"},

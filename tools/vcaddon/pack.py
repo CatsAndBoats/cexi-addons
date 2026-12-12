@@ -52,8 +52,9 @@ class Problem(Exception):
 def lua_header(text: str) -> dict:
     """addon.<key> = '<value>' lines near the top of an addon's Lua."""
     found = {}
-    for m in re.finditer(r"""^[ \t]*addon\.(name|version|author|desc|link)[ \t]*=[ \t]*(['"])(.*?)\2""", text[:65536], re.M):
-        found.setdefault(m.group(1), m.group(3))
+    # (a quote or backslash inside one is written with a backslash before it: 'the game\'s songs')
+    for m in re.finditer(r"""^[ \t]*addon\.(name|version|author|desc|link)[ \t]*=[ \t]*(['"])((?:\\.|(?!\2)[^\\\n])*)\2""", text[:65536], re.M):
+        found.setdefault(m.group(1), re.sub(r"""\\(['"\\])""", r"\1", m.group(3)))
     return found
 
 
