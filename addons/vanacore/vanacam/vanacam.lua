@@ -31,7 +31,7 @@ Settings: settings\addons\vanacam\settings.json, and sequences.json beside it.
 
 addon.name    = 'vanacam'
 addon.author  = 'vekien'
-addon.version = '1.2.0'
+addon.version = '1.2.1'
 addon.desc    = 'VanaCam: the free camera as a photo studio. Lens, weather, time, looks, poses and camera paths.'
 
 local imgui = vana.imgui

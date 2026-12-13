@@ -49,7 +49,7 @@ Settings: settings\addons\clawmark-vanacore\settings.json.
 
 addon.name    = 'clawmark-vanacore'
 addon.author  = 'Carver'
-addon.version = '1.1'
+addon.version = '1.1.1'
 addon.desc    = 'Clawmark: raid-style target marks and waymarks shared with your party and alliance.'
 
 local imgui = vana.imgui
