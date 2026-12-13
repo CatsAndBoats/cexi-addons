@@ -27,16 +27,16 @@ local function log(msg) vana.log('bestiary: ' .. msg) end
 -- The /check words
 -------------------------------------------------------------------------------
 
--- charutils' EMobDifficulty, in order, with the colours the card gives them
+-- charutils' EMobDifficulty, in order, with the colours the card gives them (code: what the card says beside the level)
 D.DIFFICULTY = {
-    [0] = { name = 'Too Weak', short = 'Too weak', color = '#8F97AD' },
-    [1] = { name = 'Incredibly Easy Prey', short = 'Inc. easy', color = '#7FD4FF' },
-    [2] = { name = 'Easy Prey', short = 'Easy prey', color = '#5BA8FF' },
-    [3] = { name = 'Decent Challenge', short = 'Decent', color = '#5EE39A' },
-    [4] = { name = 'Even Match', short = 'Even match', color = '#F1F3F9' },
-    [5] = { name = 'Tough', short = 'Tough', color = '#FFD166' },
-    [6] = { name = 'Very Tough', short = 'Very tough', color = '#FF9F43' },
-    [7] = { name = 'Incredibly Tough', short = 'Inc. tough', color = '#FF5C6C' },
+    [0] = { name = 'Too Weak', code = 'TW', short = 'Too weak', color = '#8F97AD' },
+    [1] = { name = 'Incredibly Easy Prey', code = 'IEP', short = 'Inc. easy', color = '#7FD4FF' },
+    [2] = { name = 'Easy Prey', code = 'EP', short = 'Easy prey', color = '#5BA8FF' },
+    [3] = { name = 'Decent Challenge', code = 'DC', short = 'Decent', color = '#5EE39A' },
+    [4] = { name = 'Even Match', code = 'EM', short = 'Even match', color = '#F1F3F9' },
+    [5] = { name = 'Tough', code = 'T', short = 'Tough', color = '#FFD166' },
+    [6] = { name = 'Very Tough', code = 'VT', short = 'Very tough', color = '#FF9F43' },
+    [7] = { name = 'Incredibly Tough', code = 'IT', short = 'Inc. tough', color = '#FF5C6C' },
 }
 
 function D.difficulty(mine, theirs)

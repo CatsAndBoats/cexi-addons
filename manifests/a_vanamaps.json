@@ -6,12 +6,12 @@
  "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/vanacore/vanamaps/",
  "files": {
   "bestiary/card.lua": {
-   "h": "747ad6",
-   "s": 70933
+   "h": "3459f2",
+   "s": 70169
   },
   "bestiary/data.lua": {
-   "h": "a816d2",
-   "s": 26529
+   "h": "7ee626",
+   "s": 26677
   },
   "bestiary/exp.lua": {
    "h": "879c0d",

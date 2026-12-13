@@ -255,6 +255,7 @@ end
 -------------------------------------------------------------------------------
 
 local PAD_X = 16
+local HEAD_H = 42 -- (the card's head; the drawer's tab lines up with its middle)
 
 local function chip(dl, key, x, y, label, color, glyphs, tooltip, strong, pulse)
     local th = S(T.tiny + 9)
@@ -316,50 +317,37 @@ local function difficulty(mob, checked, my_level)
     return D.difficulty(my_level, mob.min_level), D.difficulty(my_level, mob.max_level)
 end
 
-local CLOSE = 24 -- (room for the close button, right of the level pill)
+local CLOSE = 24 -- (room for the close button, right of the level)
 
 local function draw_header(dl, x, y, w, e, mob, t, my)
-    local h = S(78)
+    local h = S(HEAD_H)
+    local mid = y + h / 2
     GFX.glow(dl, x, y, w, h, t, S(14))
     local checked = D.checked[e.id]
     local d_lo, d_hi = difficulty(mob, checked, my.level)
     local dcol = d_hi and D.DIFFICULTY[d_hi].color or P.dim
     local is_nm = mob and mob.nm ~= nil or (checked and checked.itg)
 
-    -- the sigil: the difficulty's colour, a ring of HP round it, a crown for a notorious monster
-    local cx, cy, r = x + S(40), y + h / 2 + S(1), S(21)
-    local hpp = math.max(0, math.min(100, e.hpp or 0)) / 100
-    for k = 3, 1, -1 do dl:AddCircleFilled({ cx, cy }, r + S(3) * k, u32(dcol, 0.035), 32) end
-    U.ring(dl, cx, cy, r + S(5), hpp, hp_color(hpp), mix(P.line, P.ink, 0.3), S(3))
-    dl:AddCircleFilled({ cx, cy }, r, u32(mix(dcol, P.ink, 0.78)), 32)
-    dl:AddCircleFilled({ cx, cy - r * 0.3 }, r * 0.62, u32(dcol, 0.07), 32)
-    dl:AddCircle({ cx, cy }, r, u32(dcol, 0.85), 32, S(1.5))
+    -- the sigil, plain, in the difficulty's colour; a crown for a notorious monster
     local sigil = (mob and mob.family_key and FAMILY_GLYPH[mob.family_key]) or G.paw
     if sigil ~= G.paw and not has_glyph(sigil) then sigil = G.paw end
-    glyph(dl, cx, cy, is_nm and G.crown or (e.hpp == 0 and G.skull or sigil), is_nm and P.gold or dcol, T.h2)
+    glyph(dl, x + S(PAD_X + 8), mid, is_nm and G.crown or (e.hpp == 0 and G.skull or sigil), is_nm and P.gold or dcol, T.body)
 
-    -- the level pill, at the right
+    -- the level and the /check, at the right, in the difficulty's colour: "Lv 72–74 - DC"
     local lv, exact = level_text(mob, checked)
-    local pill_w = 0
+    local level_w = 0
     if lv then
-        local tw, th = U.measure(lv, F.dispb, T.h2)
-        local pw, ph = tw + S(18) + (exact and S(14) or 0), th + S(8)
-        local px, py = x + w - S(PAD_X) - S(CLOSE) - pw, y + S(15)
+        local code = d_hi and (d_lo ~= d_hi and (D.DIFFICULTY[d_lo].code .. '–' .. D.DIFFICULTY[d_hi].code) or D.DIFFICULTY[d_hi].code)
+        if checked and checked.itg then code = 'ITG' end
+        local label = code and (lv .. ' - ' .. code) or lv
+        local tw, th = U.measure(label, F.dispb, T.h2)
+        local pw, ph = tw + (exact and S(16) or 0), th + S(6)
+        local px, py = x + w - S(PAD_X) - S(CLOSE) - pw, mid - ph / 2
         imgui.SetCursorScreenPos({ px, py })
-        local _, hovered = U.hit('##bes_level', pw, ph + S(16), S(9))
-        dl:AddRectFilled({ px, py }, { px + pw, py + ph }, u32(dcol, 0.16), ph / 2)
-        dl:AddRect({ px, py }, { px + pw, py + ph }, u32(dcol, 0.75), ph / 2, 15, 1)
-        U.text(dl, px + S(9), py + (ph - th) / 2, lv, dcol, F.dispb, T.h2)
-        if exact then glyph(dl, px + pw - S(14), py + ph / 2, G.check, dcol, T.tiny, 0.9) end
-        local word = d_hi and (d_lo ~= d_hi and (D.DIFFICULTY[d_lo].short .. ' – ' .. D.DIFFICULTY[d_hi].short) or D.DIFFICULTY[d_hi].name)
-        if checked and checked.itg then word = 'Impossible to gauge' end
-        if word then
-            local ww = U.measure(word, F.semi, T.tiny)
-            U.text(dl, px + pw - ww, py + ph + S(4), word, mix(dcol, P.dim, 0.25), F.semi, T.tiny)
-            pill_w = math.max(pw, ww)
-        else
-            pill_w = pw
-        end
+        local _, hovered = U.hit('##bes_level', pw, ph, S(9))
+        U.text_mid(dl, px, mid, label, dcol, F.dispb, T.h2)
+        if exact then glyph(dl, px + pw - S(6), mid, G.check, dcol, T.tiny, 0.9) end
+        level_w = pw
         if hovered then
             local lines = {}
             if checked and checked.level then
@@ -383,24 +371,18 @@ local function draw_header(dl, x, y, w, e, mob, t, my)
 
     -- close: into the edge of the screen (its tab brings it back)
     local cs = S(22)
-    if icon_button(dl, '##bes_close', x + w - S(PAD_X) - cs + S(7), y + S(19), cs, G.xmark, P.dim,
+    if icon_button(dl, '##bes_close', x + w - S(PAD_X) - cs + S(7), mid - cs / 2, cs, G.xmark, P.dim,
         'Close: it slides into the edge of the screen, and its tab there brings it back') then
         st.act = 'close'
     end
-    pill_w = pill_w + S(CLOSE)
+    level_w = level_w + S(CLOSE)
 
-    -- the name and what it is
-    local nx = x + S(76)
-    local name_w = w - (nx - x) - pill_w - S(PAD_X) - S(10)
+    -- the name
+    local nx = x + S(PAD_X + 23)
+    local name_w = w - (nx - x) - level_w - S(PAD_X) - S(10)
     local name = (mob and mob.name) or D.pretty(e.name) or '?'
-    U.text(dl, nx, y + S(15), U.fit(name, F.dispb, T.h1, name_w), P.text, F.dispb, T.h1)
-    local sub = {}
-    if mob and mob.family then sub[#sub + 1] = mob.family end
-    if mob and mob.zone_name then sub[#sub + 1] = mob.zone_name end
-    if #sub > 0 then
-        U.text(dl, nx, y + S(45), U.fit(table.concat(sub, '  ·  '), F.text, T.small, name_w), is_nm and mix(P.gold, P.dim, 0.3) or P.dim, F.text, T.small)
-    end
-    return y + h, { x = x, y = y, w = w - pill_w - S(PAD_X) - S(8), h = h }
+    U.text_mid(dl, nx, mid, U.fit(name, F.dispb, T.h1, name_w), P.text, F.dispb, T.h1)
+    return y + h, { x = x, y = y, w = w - level_w - S(PAD_X) - S(8), h = h }
 end
 
 local function draw_hp(dl, x, y, w, e, mob, my)
@@ -459,8 +441,12 @@ local CAMP_KIND = {
     camp     = { 'Camp', '#9FD3B8', 'A camp' },
 }
 
-local function draw_behaviour(dl, x, y, w, mob, e, my)
+-- with_family: the family as the first pill (the card; the Monsters tab's page says it under the name)
+local function draw_behaviour(dl, x, y, w, mob, e, my, with_family)
     local list = {}
+    if with_family and mob.family then
+        list[#list + 1] = { mob.family, P.accent2, {}, 'What kind of monster it is.' }
+    end
     if mob.camp then
         local k = CAMP_KIND[mob.camp.kind] or CAMP_KIND.camp
         local from = mob.camp.source and mob.camp.source ~= '' and mob.camp.source ~= 'custom_mob'
@@ -863,7 +849,7 @@ local function tab_mid()
     if st.dock_drag and st.dock_drag.mid then return st.dock_drag.mid end
     if cfg.tab_y and cfg.tab_y >= 0 then return cfg.tab_y * sh end
     local _, y = anchor(math.floor(S(W)), S(200))
-    return y + S(39)
+    return y + S(HEAD_H / 2)
 end
 
 local function nearer_side()
@@ -915,7 +901,7 @@ local function draw_card(t, dt, e)
     local tx, ty
     if cfg.docked then
         tx = cfg.open and (right and sw - w or 0) or off
-        ty = clamp(tab_mid() - S(39), S(8), math.max(S(8), sh - h - S(8)))
+        ty = clamp(tab_mid() - S(HEAD_H / 2), S(8), math.max(S(8), sh - h - S(8)))
     else
         tx, ty = anchor(w, h)
         if st.drag then tx, ty = st.drag.x, st.drag.y end
@@ -998,7 +984,7 @@ local function draw_card(t, dt, e)
                 st.drag.side = d <= zone and side or nil
                 if d < zone + S(120) then st.edge_side = side end
                 st.edge_target = d <= zone and 1 or clamp(1 - (d - zone) / S(120), 0, 1) * 0.3
-                st.edge_y = st.drag.y + S(39)
+                st.edge_y = st.drag.y + S(HEAD_H / 2)
             elseif st.dock_drag and not active then
                 cfg.tab_y = st.dock_drag.mid / sh
                 config:save()
@@ -1006,14 +992,14 @@ local function draw_card(t, dt, e)
             elseif st.drag and not active then
                 cfg.x, cfg.y = st.drag.x / sw, st.drag.y / sh
                 config:save()
-                if st.drag.side then dock(st.drag.side, st.drag.y + S(39), true) end
+                if st.drag.side then dock(st.drag.side, st.drag.y + S(HEAD_H / 2), true) end
                 st.drag = nil
                 st.edge_target = 0
             end
 
             cy = draw_hp(dl, wx, cy, w, e, mob, my)
             if mob then
-                cy = draw_behaviour(dl, wx, cy, w, mob, e, my)
+                cy = draw_behaviour(dl, wx, cy, w, mob, e, my, true)
                 if not cfg.compact then
                     if cfg.drops then cy = draw_drops(dl, wx, cy, w, mob) end
                     if cfg.nm and mob.nm then cy = draw_nm(dl, wx, cy, w, mob) end
@@ -1030,7 +1016,7 @@ local function draw_card(t, dt, e)
                 st.act = nil
                 if act == 'close' then
                     if cfg.docked then set_open(false)
-                    else dock((wx + w / 2 < sw / 2) and 'left' or 'right', wy + S(39), false) end
+                    else dock((wx + w / 2 < sw / 2) and 'left' or 'right', wy + S(HEAD_H / 2), false) end
                 elseif act == 'undock' then undock()
                 elseif act == 'book' then st.book_req = { mob = mob, e = e } end
             end
@@ -1365,12 +1351,12 @@ vana.events.on('command', function (e)
     elseif what == 'settings' or what == 'config' then st.settings = true
     elseif what == 'close' or what == 'tuck' or what == 'hide' or what == 'open' or what == 'untuck' then
         local out = what == 'open' or what == 'untuck'
-        if not cfg.docked then dock(nil, st.px and st.py and st.py + S(39), out)
+        if not cfg.docked then dock(nil, st.px and st.py and st.py + S(HEAD_H / 2), out)
         elseif what == 'tuck' then set_open(not cfg.open)
         else set_open(out) end
     elseif what == 'dock' then
         local side = (rest == 'left' or rest == 'right') and rest or nil
-        dock(side, st.px and st.py and st.py + S(39), true)
+        dock(side, st.px and st.py and st.py + S(HEAD_H / 2), true)
         say('the card is docked to the ' .. cfg.edge .. ' edge: its tab slides it in and out')
     elseif what == 'undock' then
         undock()
