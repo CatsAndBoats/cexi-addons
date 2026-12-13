@@ -49,6 +49,12 @@ R.names = {
     [44] = "Adoulin Islands",
     [45] = "East Ulbuka",
 }
+R.titles = { -- (in full, where that differs)
+    [19] = "Kingdom of San d'Oria",
+    [20] = "Republic of Bastok",
+    [21] = "Federation of Windurst",
+    [22] = "Grand Duchy of Jeuno",
+}
 R.groups = {
     { name = "The Nations", regions = { 19, 20, 21, 22 } },
     { name = "The Middle Lands", regions = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 } },

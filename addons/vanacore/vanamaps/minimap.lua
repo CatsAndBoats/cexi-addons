@@ -11,21 +11,19 @@ return function (C)
     local BEHIND = 8192 -- ImGui's NoBringToFrontOnFocus
 
     local MM = { strips = {}, lim = nil }
-    -- (the first two borders there were)
-    if cfg.bare_border == 'thin' or cfg.bare_border == 'thick' then cfg.bare_border = 'line' end
-    -- its size: a percentage of 1024 pixels square, whatever the screen's (100 is 1024, 200 is 2048)
-    MM.SMALLEST, MM.LARGEST, MM.FULL = 10, 200, 1024
+    -- its size: a percentage of the largest it goes, 614 pixels square, whatever the screen's
+    MM.SMALLEST, MM.LARGEST, MM.FULL = 15, 100, 614
 
     -- the widest it can be drawn on this screen, with its strips, in pixels; and the size setting that comes to
     function MM.room()
         local sw, sh = vana.ui.screen()
-        return math.min(sw, sh - math.floor(S(40)) * 2 - 8)
+        return math.min(sw, sh - MM.strip_room() * 2 - 8)
     end
     function MM.largest()
         return math.max(MM.SMALLEST, math.min(MM.LARGEST, math.floor(MM.room() / MM.FULL * 100 / 5) * 5))
     end
     -- the setting as it's drawn here (one made on a larger screen is kept, and held to this one)
-    function MM.size() return math.max(MM.SMALLEST, math.min(MM.largest(), cfg.bare_size or 80)) end
+    function MM.size() return math.max(MM.SMALLEST, math.min(MM.largest(), cfg.bare_size or 40)) end
 
     local function round_map() return cfg.bare_shape == 'circle' end
     -- round, or turning with you: you are always at its middle, whatever of the map's outside that shows (a map held to
@@ -99,9 +97,97 @@ return function (C)
         return ox, oy, m
     end
 
+    -- The soft edge: how far in from its edge it starts (a share of the way to the middle), and how much of the map is
+    -- there at a place `t` of that way in (0 its edge, 1 and on all of it).
+    local RINGS = 6
+    function MM.soft() return cfg.bare_soft == true end
+    local function soft_width() return math.max(0.05, math.min(1, (tonumber(cfg.bare_soft_w) or 35) / 100)) end
+    local function shown(t) t = math.max(0, math.min(1, t)) return t * t * (3 - 2 * t) end
+    -- how much of something at a place on the screen is there: what sits on the map goes with the map under it
+    function MM.edge(r, sx, sy)
+        if not MM.soft() then return 1 end
+        local dx, dy, half = math.abs(sx - r.x - r.w / 2), math.abs(sy - r.y - r.h / 2), r.w / 2
+        local far = round_map() and math.sqrt(dx * dx + dy * dy) or math.max(dx, dy)
+        return shown((1 - far / half) / soft_width())
+    end
+
+    -- what of a shape is inside the picture (its corners' uv from 0 to 1), each corner { p, uv, a }
+    local function cut_uv(pts, axis, bound, sign)
+        local out = {}
+        for i = 1, #pts do
+            local a, b = pts[i], pts[i % #pts + 1]
+            local d0, d1 = (a.uv[axis] - bound) * sign, (b.uv[axis] - bound) * sign
+            if d0 >= 0 then out[#out + 1] = a end
+            if (d0 >= 0) ~= (d1 >= 0) then
+                local k = d0 / (d0 - d1)
+                local function mid(p, q) return { p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k } end
+                local uv = mid(a.uv, b.uv)
+                uv[axis] = bound
+                out[#out + 1] = { p = mid(a.p, b.p), uv = uv, a = a.a + (b.a - a.a) * k }
+            end
+        end
+        return out
+    end
+    -- The minimap's shape with its soft edge, in a colour or (with `tex`) the map's picture: rings from its edge in, each
+    -- corner as strong as the map is there, and the middle whole. (cx, cy), z and angle as for MM.picture.
+    local function soft_shape(dl, tex, r, color, alpha, cx, cy, z, angle)
+        local xs, ys, n = outline(r.w)
+        local every, width = round_map() and 2 or 1, soft_width()
+        local x0, y0, half = r.x + r.w / 2, r.y + r.h / 2, r.w / 2
+        local c, s = math.cos(angle or 0), math.sin(angle or 0)
+        local white, inside = nil, true
+        if not tex then
+            local u, v = imgui.GetFontTexUvWhitePixel()
+            white = type(u) == 'table' and { u[1] or u.x, u[2] or u.y } or { u, v }
+        end
+        local rows = {}
+        for k = 0, RINGS do
+            local t = k / RINGS
+            -- (a colour goes under the picture: it thins sooner, or the two together make a dark ring)
+            local scale, a = 1 - width * t, alpha * shown(t) ^ (tex and 1 or 4)
+            local row, col = {}, u32(color, a)
+            for i = 1, n, every do
+                local ox, oy = xs[i] * scale, ys[i] * scale
+                local uv = white
+                if tex then
+                    uv = { (cx + (ox * c + oy * s) / z) / SIZE, (cy + (oy * c - ox * s) / z) / SIZE }
+                    if uv[1] < 0 or uv[1] > 1 or uv[2] < 0 or uv[2] > 1 then inside = false end
+                end
+                row[#row + 1] = { p = { x0 + ox, y0 + oy }, uv = uv, a = a, col = col }
+            end
+            rows[k] = row
+        end
+        local function fill(pts)
+            if not inside then
+                pts = cut_uv(cut_uv(cut_uv(cut_uv(pts, 1, 0, 1), 1, 1, -1), 2, 0, 1), 2, 1, -1)
+            end
+            local m = #pts
+            if m < 3 then return end
+            dl:PrimReserve((m - 2) * 3, (m - 2) * 3)
+            for i = 2, m - 1 do
+                for _, q in ipairs({ pts[1], pts[i], pts[i + 1] }) do dl:PrimVtx(q.p, q.uv, q.col or u32(color, q.a)) end
+            end
+        end
+        if tex then dl:PushTexture(tex) end
+        local ok, err = pcall(function ()
+            local m = #rows[0]
+            for k = 0, RINGS - 1 do
+                local out, inn = rows[k], rows[k + 1]
+                for i = 1, m do
+                    local j = i % m + 1
+                    fill({ out[i], out[j], inn[j], inn[i] })
+                end
+            end
+            if width < 1 then fill(rows[RINGS]) end
+        end)
+        if tex then dl:PopTexture() end
+        if not ok then error(err, 0) end
+    end
+
     -- The map's picture on the minimap at `r`: (cx, cy) of the map at its middle, `z` pixels to a map unit, turned by
     -- `angle`. The shape is cut to the map, in the map's own measure, and drawn as a fan of triangles.
     function MM.picture(dl, tex, r, cx, cy, z, angle, alpha)
+        if MM.soft() then soft_shape(dl, tex, r, '#FFFFFF', alpha or 1, cx, cy, z, angle) return end
         local color = u32('#FFFFFF', alpha)
         local half = r.w / 2
         if angle == 0 and cx * z >= half and cy * z >= half and (SIZE - cx) * z >= half and (SIZE - cy) * z >= half then
@@ -134,62 +220,172 @@ return function (C)
         end
     end
 
-    -- behind the picture, where the map's outside shows
-    function MM.backdrop(dl, r)
-        if cfg.bare_shape == 'square' and not cfg.bare_turn and cfg.bare_border == 'none' then return end
-        dl:AddRectFilled({ r.x, r.y }, { r.x + r.w, r.y + r.h }, u32(P.well, 0.8), MM.radius(r.w))
-    end
-
-    -- a ring along its edge, `inset` in from it
-    local function rim(dl, r, inset, thick, color)
+    -- a ring along its edge, `inset` in from it (and `down` from where it is, for the shadow)
+    local function rim(dl, r, inset, thick, color, down)
+        down = down or 0
         if round_map() then
-            dl:AddCircle({ r.x + r.w / 2, r.y + r.h / 2 }, r.w / 2 - inset, color, 96, thick)
+            dl:AddCircle({ r.x + r.w / 2, r.y + r.h / 2 + down }, r.w / 2 - inset, color, 96, thick)
         else
-            dl:AddRect({ r.x + inset, r.y + inset }, { r.x + r.w - inset, r.y + r.h - inset }, color, math.max(0, MM.radius(r.w) - inset), 15, thick)
+            dl:AddRect({ r.x + inset, r.y + inset + down }, { r.x + r.w - inset, r.y + r.h - inset + down }, color, math.max(0, MM.radius(r.w) - inset), 15, thick)
+        end
+    end
+    -- a colour going out to nothing, from `from` in from its edge to `reach` past it: rings side by side
+    local function halo(dl, r, from, reach, color, strength, down)
+        local span = from + reach
+        local n = math.max(6, math.min(28, math.floor(span / 1.5 + 0.5)))
+        local step = span / n
+        for k = 0, n - 1 do
+            local out = -from + (k + 0.5) * step
+            local a = strength * (1 - math.max(0, out) / reach) ^ 2
+            if a > 0.004 then rim(dl, r, -out, step, u32(color, a), down) end
         end
     end
 
-    -- Its border and, on a map that turns, north: over everything on the map. A border's outer edge is a hair past the
-    -- map's own, so none of the map shows outside it.
-    MM.BORDERS = { { 'none', 'None' }, { 'line', 'Line' }, { 'double', 'Double' }, { 'glow', 'Glow' } }
+    -- What goes round it, each on its own switch: a line along its edge, a drop shadow, and a glow.
     MM.THINNEST, MM.WIDEST = 1, 12
-    local function border_width() return S(math.max(MM.THINNEST, math.min(MM.WIDEST, cfg.bare_border_w or 3))) end
-    local function border_color()
-        local own = cfg.bare_border_color
-        return type(own) == 'string' and own:match('^#%x%x%x%x%x%x$') or mix(P.accent, P.text, 0.2)
+    MM.GLOW_LEAST, MM.GLOW_MOST = 4, 40
+    local SHADOW = { reach = 12, down = 4 }
+    local function held_to(v, lo, hi, plain) return math.max(lo, math.min(hi, tonumber(v) or plain)) end
+    local function line_width() return S(held_to(cfg.bare_border_w, MM.THINNEST, MM.WIDEST, 3)) end
+    local function glow_size() return S(held_to(cfg.bare_glow_size, MM.GLOW_LEAST, MM.GLOW_MOST, 12)) end
+    -- a colour of the player's own, or the theme's
+    local function theme_color(field)
+        if field == 'arrow_color' or field == 'bare_arrow_color' then return P.cyan end
+        if field == 'bare_north_color' then return P.text end
+        return field == 'bare_ground_color' and P.well or mix(P.accent, P.text, 0.2)
     end
-    -- how far past the map it reaches
-    local function border_reach() return cfg.bare_border == 'glow' and S(5) + border_width() * 1.5 or S(2) end
-    function MM.frame(dl, r, angle, turning)
-        local kind, w, inner = cfg.bare_border, border_width(), 0
-        local color, strength = border_color(), math.max(0.1, math.min(1, (cfg.bare_border_alpha or 100) / 100))
-        -- a band from `from` to `to` in from the edge
-        local function band(from, to, col, alpha) rim(dl, r, (from + to) / 2, to - from, u32(col, alpha * strength)) end
-        if kind == 'line' or kind == 'glow' then
-            if kind == 'glow' then
-                local reach = border_reach()
-                for i = 8, 1, -1 do rim(dl, r, -reach * i / 8, reach / 8 + 1, u32(color, 0.42 * (1 - i / 9) ^ 1.5 * strength)) end
-            end
-            band(w - 1, w + S(1), '#000000', 0.35) -- (a faint dark edge inside: a pale line is lost on parchment)
-            band(-1, w, kind == 'glow' and mix(color, '#FFFFFF', 0.25) or color, 1)
-            inner = w
-        elseif kind == 'double' then
-            local thin = math.max(S(1), w * 0.4)
-            inner = w + math.max(S(1.5), w * 0.6) + thin
-            band(w - 1, inner + S(1), P.bg, 0.9)
-            band(-1, w, color, 1)
-            band(inner - thin, inner, color, 1)
-        elseif cfg.bare_shape ~= 'square' or turning then
-            rim(dl, r, 0, S(1.5), u32('#000000', 0.45)) -- (a cut or turned picture's own edge is rough)
+    local function own_color(field)
+        local own = cfg[field]
+        return type(own) == 'string' and own:match('^#%x%x%x%x%x%x$') or theme_color(field)
+    end
+    -- the compass: none, N, or all four (bare_letters 'off', 'n' or 'all'), whichever way the map turns
+    local LETTER = 21
+    local POINTS = { { 'N', 0, -1 }, { 'E', 1, 0 }, { 'S', 0, 1 }, { 'W', -1, 0 } }
+    local function lettered() return cfg.bare_letters ~= 'off' end
+    local function letter_scale() return held_to(cfg.bare_letter_size, 50, 250, 100) / 100 end
+    -- how far a letter and its shadow reach from the map's edge
+    local function letter_reach() return S(6 + 11 * letter_scale()) end
+    -- the room over and under the map for its strips, and the gap between (they stay clear of the compass letters)
+    function MM.strip_room()
+        local gap = lettered() and letter_reach() or S(4)
+        return math.floor(S(36) + gap), gap
+    end
+    -- Its fonts: the addon's own two, those in VanaCore's fonts folder ('vanacore:<file>'), and the ones Windows comes with
+    -- that suit it ('windows:<file>'), as far as they are on this PC. Only the one picked is loaded.
+    local WINDOWS = {
+        { 'ariblk.ttf', 'Arial Black' }, { 'bahnschrift.ttf', 'Bahnschrift' }, { 'ANTQUAB.TTF', 'Book Antiqua Bold' }, { 'comicbd.ttf', 'Comic Sans Bold' },
+        { 'constanb.ttf', 'Constantia Bold' }, { 'framd.ttf', 'Franklin Gothic' }, { 'Gabriola.ttf', 'Gabriola' }, { 'GARABD.TTF', 'Garamond Bold' },
+        { 'georgiab.ttf', 'Georgia Bold' }, { 'impact.ttf', 'Impact' }, { 'palab.ttf', 'Palatino Bold' }, { 'seguibl.ttf', 'Segoe UI Black' },
+        { 'timesbd.ttf', 'Times New Roman Bold' }, { 'trebucbd.ttf', 'Trebuchet Bold' }, { 'verdanab.ttf', 'Verdana Bold' },
+    }
+    local loaded = {}
+    local function font_path(id)
+        local from, file = tostring(id):match('^(%a+):([^\\/:]+)$')
+        if from == 'vanacore' then return vana.paths.install .. '\\fonts\\' .. file end
+        if from == 'windows' then return (os.getenv('WINDIR') or 'C:\\Windows') .. '\\Fonts\\' .. file end
+        return nil
+    end
+    function MM.letter_font(id)
+        if id == 'inter' then return F.bold end
+        if loaded[id or ''] == nil then
+            local path = font_path(id)
+            local ok, font = false, nil
+            if path and vana.fs.exists(path) then ok, font = pcall(imgui.AddFontFromFileTTF, path, 24) end
+            loaded[id or ''] = ok and font or false
         end
-        if turning then
-            local s, c = math.sin(angle), math.cos(angle)
-            local reach = r.w / 2 - S(11) - math.max(S(2), inner)
-            if not round_map() then reach = reach / math.max(math.abs(s), math.abs(c)) end
-            local nx, ny = r.x + r.w / 2 + s * reach, r.y + r.h / 2 - c * reach
-            dl:AddCircleFilled({ nx, ny }, S(9), u32(P.bg, 0.9), 24)
-            dl:AddCircle({ nx, ny }, S(9), u32(kind == 'none' and P.accent or color, 0.95), 24, S(1.2))
-            U.text_center(dl, nx - S(9), ny, S(18), 'N', '#FFFFFF', F.bold, T.tiny)
+        return loaded[id or ''] or F.dispb or F.bold -- (a font that's gone: the plain one)
+    end
+    -- what there is to pick from (looked for again each time the settings come up)
+    local function letter_fonts()
+        local now = U.clock()
+        if MM.faces and now - MM.faces_seen < 1 then MM.faces_seen = now return MM.faces end
+        local out = { { id = 'rajdhani', name = 'Rajdhani' }, { id = 'inter', name = 'Inter' } }
+        local ok, files = pcall(vana.fs.list, vana.paths.install .. '\\fonts', '.*', 'files')
+        for _, file in ipairs(ok and files or {}) do
+            local name, kind = file:match('^(.+)%.(%a+)$')
+            kind = kind and kind:lower()
+            if (kind == 'ttf' or kind == 'otf') and not name:lower():find('symbol') and not name:lower():find('icon') then
+                out[#out + 1] = { id = 'vanacore:' .. file, name = (name:gsub('[-_]', ' ')) }
+            end
+        end
+        for _, w in ipairs(WINDOWS) do
+            if vana.fs.exists(font_path('windows:' .. w[1])) then out[#out + 1] = { id = 'windows:' .. w[1], name = w[2] } end
+        end
+        MM.faces, MM.faces_seen = out, now
+        return out
+    end
+    -- how far past the map they reach
+    local function edge_reach()
+        return math.max(S(2), lettered() and letter_reach() or 0, cfg.bare_glow and glow_size() or 0, cfg.bare_shadow and S(SHADOW.reach + SHADOW.down) or 0)
+    end
+
+    -- your arrow on this map or the window's: its colour, and how big it is (1 as it comes)
+    function MM.arrow(bare)
+        local pre = bare and 'bare_' or ''
+        return own_color(pre .. 'arrow_color'), held_to(cfg[pre .. 'arrow_size'], 50, 250, 100) / 100
+    end
+
+    -- behind the picture: its shadow, and its background, where the map's outside (or its torn edge) shows
+    function MM.backdrop(dl, r)
+        if cfg.bare_shadow then halo(dl, r, S(SHADOW.down), S(SHADOW.reach), '#000000', 0.5, S(SHADOW.down)) end
+        if cfg.bare_ground == false then return end
+        local color, alpha = own_color('bare_ground_color'), held_to(cfg.bare_ground_alpha, 10, 100, 80) / 100
+        if MM.soft() then soft_shape(dl, nil, r, color, alpha)
+        else dl:AddRectFilled({ r.x, r.y }, { r.x + r.w, r.y + r.h }, u32(color, alpha), MM.radius(r.w)) end
+    end
+
+    -- a compass letter with its middle at (x, y): no plate under it, a heavy soft shadow instead, so it reads over anything
+    local SHADE = { { 4, 0.07, 16 }, { 3, 0.12, 12 }, { 2, 0.22, 12 }, { 1, 0.55, 8 } }
+    local function letter(dl, x, y, char, color)
+        local font, size = MM.letter_font(cfg.bare_letter_font), LETTER * letter_scale()
+        -- (centred by the letter itself: fonts leave different room over and under their capitals)
+        local x0, y0
+        local ok = pcall(function ()
+            local glyph = font:GetFontBaked(S(size)):FindGlyph(char:byte())
+            x0, y0 = (glyph.X0 + glyph.X1) / 2, (glyph.Y0 + glyph.Y1) / 2
+        end)
+        if not ok or x0 == nil or y0 == nil then
+            local w, h = U.measure(char, font, size)
+            x0, y0 = w / 2, h / 2
+        end
+        x, y = math.floor(x - x0 + 0.5), math.floor(y - y0 + 0.5)
+        local spread = math.max(0.75, math.min(1.6, letter_scale()))
+        for _, ring in ipairs(SHADE) do
+            local far = math.max(1, S(ring[1]) * spread)
+            for i = 0, ring[3] - 1 do
+                local a = i / ring[3] * math.pi * 2
+                U.text(dl, x + math.cos(a) * far, y + S(1) + math.sin(a) * far, char, '#000000', font, size, ring[2])
+            end
+        end
+        U.text(dl, x, y, char, color, font, size)
+    end
+
+    -- Its glow, its line and its compass letters: over everything on the map. The line's outer edge is a hair past
+    -- the map's own, so none of the map shows outside it.
+    function MM.frame(dl, r, angle, turning)
+        local color = own_color('bare_border_color')
+        local glow = own_color('bare_glow_color')
+        if cfg.bare_glow then halo(dl, r, 0, glow_size(), glow, 0.6 * held_to(cfg.bare_glow_alpha, 10, 100, 100) / 100) end
+        if cfg.bare_line then
+            local inner = line_width()
+            rim(dl, r, (inner - 1) / 2, inner + 1, u32(color, held_to(cfg.bare_border_alpha, 10, 100, 100) / 100))
+        elseif (cfg.bare_shape ~= 'square' or turning) and not MM.soft() then
+            rim(dl, r, 0, S(1.5), u32(cfg.bare_glow and glow or '#000000', 0.45)) -- (a cut or turned picture's own edge is rough)
+        end
+        if not lettered() then return end
+        -- (on its edge; on a soft one a little in from it, where the map is still seen)
+        local half = r.w / 2 * (MM.soft() and 1 - 0.3 * soft_width() or 1)
+        local s, c = math.sin(angle), math.cos(angle)
+        local sw, sh = vana.ui.screen()
+        local keep = S(10) * letter_scale()
+        for i, pt in ipairs(POINTS) do
+            if i == 1 or cfg.bare_letters == 'all' then
+                local dx, dy = pt[2] * c - pt[3] * s, pt[2] * s + pt[3] * c
+                local reach = round_map() and half or half / math.max(math.abs(dx), math.abs(dy))
+                local lx, ly = r.x + r.w / 2 + dx * reach, r.y + r.h / 2 + dy * reach
+                letter(dl, math.max(keep, math.min(sw - keep, lx)), math.max(keep, math.min(sh - keep, ly)), pt[1],
+                    i == 1 and own_color('bare_north_color') or P.text)
+            end
         end
     end
 
@@ -242,7 +438,7 @@ return function (C)
     -- bar under it, each off, shown while the pointer is here, or always.
     function MM.draw(t, dt)
         local sw, sh = vana.ui.screen()
-        local strip = math.floor(S(40))
+        local strip, gap = MM.strip_room()
         local top, bottom = cfg.bare_floors ~= 'off' and strip or 0, cfg.bare_bar ~= 'off' and strip or 0
         local side = math.floor(math.min(MM.room(), MM.FULL * MM.size() / 100))
         local y0, y1 = top > 0 and top + 4 or 0, sh - side - (bottom > 0 and bottom + 4 or 0)
@@ -259,10 +455,10 @@ return function (C)
             local sx = (round_map() or width > side) and x + (side - width) / 2 or x
             return { math.floor(math.max(0, math.min(sw - width, sx))), ty, width, th }
         end
-        if top > 0 and zone and #zone.floors > 1 then strips.floors = place(C.CV.floor_width() + S(54), y - th - S(4)) end
-        if bottom > 0 then strips.bar = place(round_map() and S(236) or math.max(side, S(228)), y + side + S(4)) end
+        if top > 0 and zone and #zone.floors > 1 then strips.floors = place(C.CV.floor_width() + S(54), y - th - gap) end
+        if bottom > 0 then strips.bar = place(round_map() and S(236) or math.max(side, S(228)), y + side + gap) end
 
-        local edge = math.ceil(border_reach() + S(2)) -- (room for the border's glow)
+        local edge = math.ceil(edge_reach() + S(2)) -- (room for its glow and shadow)
         local wx0, wx1 = x, x + side
         for _, s in pairs(strips) do wx0, wx1 = math.min(wx0, s[1]), math.max(wx1, s[1] + s[3]) end
         imgui.SetNextWindowPos({ wx0 - edge, y - top - edge }, U.ALWAYS)
@@ -322,6 +518,39 @@ return function (C)
 
     local SHOWN = { { 'off', 'Off' }, { 'hover', 'On hover' }, { 'always', 'Always' } }
 
+    -- a colour's row (both pages): the theme's, the pins' eight, or any other. Returns the next row, and whether it changed.
+    function MM.color_row(dl, px, py, cw, kit, field, name)
+        local LBL, ROW, changed = kit.LBL, kit.ROW, false
+        kit.label(dl, px, py, name or 'Colour')
+        local dot, cy = math.min(S(26), cw / 10), py + S(ROW) / 2
+        local now = cfg[field]
+        for i = 0, #C.K.COLORS do
+            local id = i == 0 and 'theme' or C.K.COLORS[i]
+            local dx = px + S(LBL) + dot * (i + 0.5)
+            imgui.SetCursorScreenPos({ dx - dot / 2, cy - S(10) })
+            local tapped, over, hv = U.hit('##vm_' .. field .. i, dot, S(20), S(10))
+            dl:AddCircleFilled({ dx, cy }, S(6.5) + S(1) * hv, u32(i == 0 and theme_color(field) or id), 24)
+            if i == 0 then G.icon(dl, dx, cy, G.CP.palette or G.CP.sliders, field == 'bare_ground_color' and P.text or P.ink, T.tiny - 2) end
+            if now == id then dl:AddCircle({ dx, cy }, S(9), u32(P.text), 28, S(1.5)) end
+            if over then G.tip(i == 0 and 'The theme\'s' or C.K.COLOR_NAMES[i]) end
+            if tapped then cfg[field] = id changed = true end
+        end
+        -- any other: ImGui's own picker (no inputs, no label)
+        imgui.SetCursorScreenPos({ px + S(LBL) + dot * 9 + S(2), cy - S(9.5) })
+        local rgb = U.rgba(own_color(field))
+        local picked = { rgb[1], rgb[2], rgb[3] }
+        imgui.PushStyleVar(11, { S(3), S(3) })
+        local ok, edited = pcall(U.with_font, F.text, T.small, imgui.ColorEdit3, '##vm_' .. field .. '_any', picked, 32 + 128)
+        imgui.PopStyleVar(1)
+        if ok and edited then
+            local function b(c) return math.floor(math.max(0, math.min(1, c)) * 255 + 0.5) end
+            cfg[field] = string.format('#%02X%02X%02X', b(picked[1]), b(picked[2]), b(picked[3]))
+            MM.unsaved = true -- (saved when the picker is let go, not at each step of a drag)
+        end
+        if MM.unsaved and not imgui.IsMouseDown(0) then MM.unsaved, changed = nil, true end
+        return py + S(ROW), changed
+    end
+
     -- kit: vanamaps.lua's rows (label, small, key_row) and their measures. Returns where the page ends, and whether a
     -- setting changed.
     function MM.page(dl, x, y, w, kit)
@@ -344,36 +573,10 @@ return function (C)
             if moved then cfg[field] = v changed = true end
             return py + S(ROW), held
         end
-        -- the border's colour: the theme's, the pins' eight, or any other
-        local function colors(px, py)
-            kit.label(dl, px, py, 'Colour')
-            local dot, cy = math.min(S(26), cw / 10), py + S(ROW) / 2
-            local now = cfg.bare_border_color
-            for i = 0, #C.K.COLORS do
-                local id = i == 0 and 'theme' or C.K.COLORS[i]
-                local dx = px + S(LBL) + dot * (i + 0.5)
-                imgui.SetCursorScreenPos({ dx - dot / 2, cy - S(10) })
-                local tapped, over, hv = U.hit('##vm_bc' .. i, dot, S(20), S(10))
-                dl:AddCircleFilled({ dx, cy }, S(6.5) + S(1) * hv, u32(i == 0 and mix(P.accent, P.text, 0.2) or id), 24)
-                if i == 0 then G.icon(dl, dx, cy, G.CP.palette or G.CP.sliders, P.ink, T.tiny - 2) end
-                if now == id then dl:AddCircle({ dx, cy }, S(9), u32(P.text), 28, S(1.5)) end
-                if over then G.tip(i == 0 and 'The theme\'s' or C.K.COLOR_NAMES[i]) end
-                if tapped then cfg.bare_border_color = id changed = true end
-            end
-            -- any other: ImGui's own picker (no inputs, no label)
-            imgui.SetCursorScreenPos({ px + S(LBL) + dot * 9 + S(2), cy - S(9.5) })
-            local rgb = U.rgba(border_color())
-            local picked = { rgb[1], rgb[2], rgb[3] }
-            imgui.PushStyleVar(11, { S(3), S(3) })
-            local ok, edited = pcall(U.with_font, F.text, T.small, imgui.ColorEdit3, '##vm_bc_any', picked, 32 + 128)
-            imgui.PopStyleVar(1)
-            if ok and edited then
-                local function b(c) return math.floor(math.max(0, math.min(1, c)) * 255 + 0.5) end
-                cfg.bare_border_color = string.format('#%02X%02X%02X', b(picked[1]), b(picked[2]), b(picked[3]))
-                MM.unsaved = true -- (saved when the picker is let go, not at each step of a drag)
-            end
-            if MM.unsaved and not imgui.IsMouseDown(0) then MM.unsaved, changed = nil, true end
-            return py + S(ROW)
+        local function colors(px, py, field, name)
+            local ny, edited = MM.color_row(dl, px, py, cw, kit, field, name)
+            changed = changed or edited
+            return ny
         end
         local function switch(px, py, text, field)
             local v = G.switch(dl, '##vm_' .. field, px, py + S(ROW) / 2, text, cfg[field] == true)
@@ -387,12 +590,35 @@ return function (C)
         ly = chips(x, ly, 'Shape', 'bare_shape', { { 'square', 'Square' }, { 'rounded', 'Rounded' }, { 'circle', 'Circle' } })
         ly = slider(x, ly, 'Size', 'bare_size', MM.size(), MM.SMALLEST, MM.largest())
         ly = slider(x, ly, 'Opacity', 'bare_opacity', MM.opacity(), 40, 100)
-        ly = G.section(dl, x, ly + S(8), col, 'BORDER', G.CP.pen)
-        ly = chips(x, ly, 'Style', 'bare_border', MM.BORDERS)
-        if cfg.bare_border ~= 'none' then
-            ly = colors(x, ly)
+        ly = switch(x, ly, 'Background', 'bare_ground')
+        if cfg.bare_ground then
+            ly = colors(x, ly, 'bare_ground_color')
+            ly = slider(x, ly, 'Opacity', 'bare_ground_alpha', cfg.bare_ground_alpha or 80, 10, 100)
+        end
+        ly = G.section(dl, x, ly + S(8), col, 'EDGE', G.CP.pen)
+        ly = switch(x, ly, 'Edge fade', 'bare_soft')
+        if cfg.bare_soft then ly = slider(x, ly, 'Width', 'bare_soft_w', cfg.bare_soft_w or 35, 5, 100) + S(4) end
+        ly = switch(x, ly, 'Line border', 'bare_line')
+        if cfg.bare_line then
+            ly = colors(x, ly, 'bare_border_color')
             ly = slider(x, ly, 'Thickness', 'bare_border_w', cfg.bare_border_w or 3, MM.THINNEST, MM.WIDEST, '%.0f px', 1)
-            ly = slider(x, ly, 'Opacity', 'bare_border_alpha', cfg.bare_border_alpha or 100, 10, 100)
+            ly = slider(x, ly, 'Opacity', 'bare_border_alpha', cfg.bare_border_alpha or 100, 10, 100) + S(4)
+        end
+        ly = switch(x, ly, 'Glow', 'bare_glow')
+        if cfg.bare_glow then
+            ly = colors(x, ly, 'bare_glow_color')
+            ly = slider(x, ly, 'Size', 'bare_glow_size', cfg.bare_glow_size or 12, MM.GLOW_LEAST, MM.GLOW_MOST, '%.0f px', 1)
+            ly = slider(x, ly, 'Opacity', 'bare_glow_alpha', cfg.bare_glow_alpha or 100, 10, 100) + S(4)
+        end
+        ly = switch(x, ly, 'Drop shadow', 'bare_shadow')
+        ly = G.section(dl, x, ly + S(8), col, 'COMPASS', G.CP.compass)
+        ly = chips(x, ly, 'Letters', 'bare_letters', { { 'off', 'Off' }, { 'n', 'Show N' }, { 'all', 'Show N E S W' } })
+        if lettered() then
+            kit.label(dl, x, ly, 'Font')
+            local face = G.dropdown(dl, '##vm_bare_letter_font', x + S(LBL), ly + S(ROW) / 2, cw, letter_fonts(), cfg.bare_letter_font or 'rajdhani')
+            if face ~= (cfg.bare_letter_font or 'rajdhani') then cfg.bare_letter_font = face changed = true end
+            ly = slider(x, ly + S(ROW), 'Size', 'bare_letter_size', cfg.bare_letter_size or 100, 50, 250)
+            ly = colors(x, ly, 'bare_north_color', 'Colour of N')
         end
         ly = G.section(dl, x, ly + S(8), col, 'WHILE YOU MOVE', G.CP.eye)
         ly = switch(x, ly, 'Fade it while I move', 'bare_fade')
@@ -407,15 +633,23 @@ return function (C)
         -- right: how it behaves
         local rx, ry = x + col + S(24), y
         if one then rx, ry = x, ly + S(8) end
-        ry = G.section(dl, rx, ry, col, 'THE MAP', G.CP.compass)
-        local turn = G.chips(dl, '##vm_bare_turn', rx + S(LBL), ry + S(ROW) / 2, cw, { { 'north', 'Keep north up' }, { 'me', 'Turn with me' } },
-            cfg.bare_turn and 'me' or 'north')
+        ry = G.section(dl, rx, ry, col, 'THE MAP', G.CP.map)
+        local turn = G.chips(dl, '##vm_bare_turn', rx + S(LBL), ry + S(ROW) / 2, cw, { { 'north', 'Keep north up' }, { 'me', 'Turn with me' },
+            { 'camera', 'Turn with camera' } }, cfg.bare_turn and (cfg.bare_turn_by == 'camera' and 'camera' or 'me') or 'north')
         kit.label(dl, rx, ry, 'Rotation')
-        if turn ~= nil then cfg.bare_turn = turn == 'me' changed = true end
+        if turn ~= nil then
+            cfg.bare_turn = turn ~= 'north'
+            if cfg.bare_turn then cfg.bare_turn_by = turn end
+            changed = true
+        end
         ry = ry + S(ROW)
         ry = switch(rx, ry, 'Lock the minimap', 'bare_lock')
         ry = kit.small(dl, rx + S(38), ry, 'It stays on you, and only Shift + drag moves it (Shift + wheel sizes it).', col - S(38))
-        ry = switch(rx, ry + S(2), 'Hide it while the main viewer is open', 'bare_hide')
+        ry = switch(rx, ry + S(2), 'Open on Game Start', 'bare_start')
+        ry = switch(rx, ry, 'Hide it while the main viewer is open', 'bare_hide')
+        ry = G.section(dl, rx, ry + S(8), col, 'YOUR ARROW', G.CP.locate)
+        ry = colors(rx, ry, 'bare_arrow_color')
+        ry = slider(rx, ry, 'Size', 'bare_arrow_size', cfg.bare_arrow_size or 100, 50, 250)
         ry = G.section(dl, rx, ry + S(8), col, 'AROUND THE MAP', G.CP.layers)
         ry = chips(rx, ry, 'Status bar', 'bare_bar', SHOWN)
         ry = kit.small(dl, rx, ry, 'Your square (or the pointer\'s), find me, zoom and Maximize Map, under the map.', col) + S(4)
@@ -428,7 +662,7 @@ return function (C)
         ry = kit.small(dl, rx, ry + S(2), 'Only while the chat line is closed. /vmap mini opens it too. The controller is left to the game while it is up.', col)
 
         local by = math.max(ly, ry) + S(10)
-        by = kit.small(dl, x, by, 'The theme, the maps\' quality and what is on the map (pins, party, names, ways out) are the Main Viewer\'s, for both.', w)
+        by = kit.small(dl, x, by, 'The theme, the maps\' quality and what is on the map (pins, party, names, ways out, crystals) are the Main Viewer\'s, for both.', w)
         return by, changed
     end
 

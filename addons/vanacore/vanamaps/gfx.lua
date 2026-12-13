@@ -532,7 +532,7 @@ function G.reticle(dl, x, y, r, color, t, alpha)
     dl:AddCircleFilled({ x, y }, S(2), u32(color, alpha), 12)
 end
 
--- a way into a neighbouring zone: a small dark signpost badge (not a pin's drop, so the two never read as each other)
+-- a way into a neighbouring zone where its picture (icons\zone_line.png) can't be loaded: a small dark signpost badge
 function G.way(dl, x, y, r, hv, t, alpha)
     alpha = alpha or 1
     r = r * (1 + 0.22 * hv)

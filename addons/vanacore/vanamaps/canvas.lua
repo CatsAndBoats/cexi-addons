@@ -1,6 +1,8 @@
 -- The map itself: the picture, moved and zoomed, with everything that sits on it (your arrow, your party, your
 -- target, pins), its own controls (floors, zoom, the grid's letters along the edges), a pin's card, and the menus.
 -- Made twice: for the window, and for the minimap with a context of its own (vanamaps.lua's N).
+local PICTURES = {} -- the zone lines' and the teleport crystals', one of each for both maps (false: it couldn't be loaded)
+
 return function (C)
     local imgui = vana.imgui
     local U, G, PAD, DATA, TEX, K = C.U, C.G, C.PAD, C.DATA, C.TEX, C.K
@@ -72,6 +74,9 @@ return function (C)
         st.follow = false
     end
 
+    -- the minimap's zoom (times the fit, so it holds at any size of it) is kept for the zone it shows
+    local function keep_zoom() if M.bare and st.zone then C.keep_zoom(st.zone, V.tz / math.max(0.0001, V.fit)) end end
+
     -- the minimap's zoom: while it follows you it stays on you (the window's goes by the pointer, and lets you go)
     local function zoom(factor, sx, sy)
         if M.bare and st.follow then
@@ -80,6 +85,7 @@ return function (C)
         else
             zoom_about(factor, sx, sy)
         end
+        keep_zoom()
     end
 
     local function centre_on(mx, my, times_fit)
@@ -93,6 +99,7 @@ return function (C)
         -- (a round map is small enough for the picture's corners to be in it)
         V.tx, V.ty, V.tz = SIZE / 2, SIZE / 2, V.fit * ((M.bare and cfg.bare_shape == 'circle') and 0.71 or 1)
         st.follow = false
+        keep_zoom()
     end
 
     -- the map is about to change: its picture is kept a moment, to fade out under the new one; the view goes into
@@ -112,17 +119,25 @@ return function (C)
         local o = M.want
         if o == nil then return end
         M.want = nil
+        -- the minimap in another zone (and as it first comes up): that zone's own zoom, or the one it has from the last
+        -- zone, which is this one's from here on
+        local came = M.bare and st.zone ~= nil and M.zoom_zone ~= st.zone
+        local kept = came and C.kept_zoom(st.zone) or nil
         if o.view then
             V.tx, V.ty, V.tz = o.view[1], o.view[2], o.view[3] * V.fit
         elseif o.at then
             V.tx, V.ty = o.at[1], o.at[2]
-            if o.zoom or V.fresh or not o.keep_zoom then V.tz = V.fit * (o.zoom or 1) end
+            if o.zoom or kept or V.fresh or not o.keep_zoom then V.tz = V.fit * (o.zoom or kept or 1) end
             -- (a panel over the map's right side: the place is centred in what it leaves of the map)
             if o.reserve_right and o.reserve_right > 0 then V.tx = V.tx + (o.reserve_right / 2) / V.tz end
         else
-            V.tx, V.ty, V.tz = SIZE / 2, SIZE / 2, V.fit
+            V.tx, V.ty, V.tz = SIZE / 2, SIZE / 2, V.fit * (kept or 1)
         end
         clamp_target()
+        if came then
+            M.zoom_zone = st.zone
+            if kept == nil then keep_zoom() end
+        end
         -- a map that just opened is shown where it's wanted at once: the glide is for moves within a map
         if V.fresh or (clock() - (M.shown_at or 0)) < 0.05 then V.cx, V.cy, V.z = V.tx, V.ty, V.tz end
         V.fresh = false
@@ -135,7 +150,7 @@ return function (C)
     -- the picture's part that the canvas shows, rounded where it meets the canvas's own corners
     local function draw_picture(dl, tex, cx, cy, z, alpha)
         local r = V.rect
-        if M.bare and (V.a ~= 0 or cfg.bare_shape ~= 'square') then MM.picture(dl, tex, r, cx, cy, z, V.a, alpha) return end
+        if M.bare and (V.a ~= 0 or cfg.bare_shape ~= 'square' or MM.soft()) then MM.picture(dl, tex, r, cx, cy, z, V.a, alpha) return end
         local ix0, iy0 = r.x + r.w / 2 + (0 - cx) * z, r.y + r.h / 2 + (0 - cy) * z
         local span = SIZE * z
         local x0, y0 = math.max(ix0, r.x), math.max(iy0, r.y)
@@ -271,7 +286,7 @@ return function (C)
         if m == nil then return end
         if m.open then imgui.OpenPopup('##vm_ctx') m.open = false end
         local on_pin = m.pin ~= nil
-        local rows = on_pin and 4 or 3
+        local rows = (on_pin and 4 or 3) + (M.bare and 2 or 0)
         local alive = false
         imgui.SetNextWindowSize({ S(230), S(14) + rows * S(28) }, U.ALWAYS)
         if imgui.BeginPopup('##vm_ctx', 8 + 16) then
@@ -298,6 +313,12 @@ return function (C)
                 end
                 pressed, ry = menu_row(dl, '##cx_centre', x + S(6), ry, S(218), G.CP.crosshairs, 'Centre the map here', P.dim)
                 if pressed then centre_on(m.mx, m.my) st.follow = false imgui.CloseCurrentPopup() end
+                if M.bare then
+                    pressed, ry = menu_row(dl, '##cx_main', x + S(6), ry, S(218), G.CP.maximize, 'Open Main Viewer', P.dim)
+                    if pressed then C.KEYS.fire = 'max' imgui.CloseCurrentPopup() end
+                    pressed, ry = menu_row(dl, '##cx_set', x + S(6), ry, S(218), G.CP.gear, 'Minimap Settings', P.dim)
+                    if pressed then C.KEYS.fire = 'mini_settings' imgui.CloseCurrentPopup() end
+                end
                 if m.share then
                     if not m.share_open then imgui.OpenPopup('##vm_ctx_share') m.share_open = true end
                     CV.share_popup('##vm_ctx_share', m.share)
@@ -585,36 +606,18 @@ return function (C)
         end
         V.cx, V.cy = V.cx + (V.tx - V.cx) * k, V.cy + (V.ty - V.cy) * k
         V.z = V.z * (V.tz / V.z) ^ k
-        -- the turn, the short way round: the way you face is up (your heading is 0 to the map's right, clockwise)
+        -- the turn, the short way round: the way you face (or the camera looks) is up (your heading is 0 to the map's right, clockwise)
         local turning = M.bare and cfg.bare_turn == true and me_here
         if M.bare then
-            local want = turning and -math.pi / 2 - me.heading or 0
+            local by_camera = cfg.bare_turn_by == 'camera'
+            local up = turning and (by_camera and C.camera_heading() or me.heading) or 0
+            local want = turning and -math.pi / 2 - up or 0
             local by = (want - V.a + math.pi) % (math.pi * 2) - math.pi
-            if math.abs(by) < 0.002 then V.a = turning and want or 0 else V.a = V.a + by * (1 - math.exp(-dt * 12)) end
+            if math.abs(by) < 0.002 then V.a = turning and want or 0 else V.a = V.a + by * (1 - math.exp(-dt * (by_camera and 30 or 12))) end
         else
             V.a = 0
         end
         V.c, V.s = math.cos(V.a), math.sin(V.a)
-
-        -- the picture, and the one before it fading out
-        local born = math.min(1, (clock() - (M.shown_at or 0)) / 0.22)
-        if M.old then
-            local age = (clock() - M.old.at) / 0.25
-            if age >= 1 then M.old = nil
-            else draw_picture(dl, M.old.tex, M.old.cx, M.old.cy, M.old.z, (1 - age)) end
-        end
-        if M.tex then
-            draw_picture(dl, M.tex, V.cx, V.cy, V.z, M.old and born or 1)
-        else
-            G.icon(dl, x + w / 2, y + h / 2 - S(20), G.CP.map, P.faint, 34)
-            U.text_center(dl, x, y + h / 2 + S(20), w, zone and "This map's file couldn't be read" or 'No map', P.dim, F.semi, T.body)
-            if why then U.text_center(dl, x, y + h / 2 + S(42), w, U.fit(tostring(why), F.text, T.tiny, w - S(40)), P.faint, F.text, T.tiny) end
-        end
-        -- a soft edge inside the well, and its rim
-        if not bare then
-            dl:AddRect({ x, y }, { x + w, y + h }, u32('#000000', 0.35), radius, 15, S(3))
-            dl:AddRect({ x, y }, { x + w, y + h }, u32(P.line, 0.95), radius, 15, 1)
-        end
 
         -- the canvas takes the mouse (so a drag moves the map, not the window); the controls drawn after it lie over it
         imgui.SetCursorScreenPos({ x, y })
@@ -658,7 +661,7 @@ return function (C)
         local ways = (f and cfg.exits) and C.ways(st.zone) or {}
         local over_way = nil
         if pointing and not over then
-            local reach, nearest = (S(14)) ^ 2, nil
+            local reach, nearest = S(14) ^ 2, nil
             for _, wy in ipairs(ways) do
                 if wy.floor == st.floor then
                     local wmx, wmy = DATA.to_map(f, wy.x, wy.y)
@@ -669,6 +672,19 @@ return function (C)
             end
         end
         M.hover_way = over_way
+        -- the teleport crystals, and the one under the pointer (its name comes up; there's nothing to click)
+        local crystals = (f and cfg.crystals) and C.crystals(st.zone) or {}
+        local over_crystal = nil
+        if pointing and not over and not over_way then
+            local nearest = S(14) ^ 2
+            for _, c in ipairs(crystals) do
+                if c.floor == st.floor then
+                    local sx, sy = to_screen(DATA.to_map(f, c.x, c.y))
+                    local d = (px - sx) ^ 2 + (py - sy) ^ 2
+                    if d <= nearest then over_crystal, nearest = c, d end
+                end
+            end
+        end
         -- a mark another addon put here (Bestiary's spawn points) under the pointer (a pin or a way comes first)
         local mk = (f and C.marks and C.marks.zone == st.zone) and C.marks or nil
         local over_mark = nil
@@ -699,6 +715,7 @@ return function (C)
                 local nz = math.min(hi, V.tz * 1.8)
                 V.tx, V.ty, V.tz = hmx, hmy, nz
                 clamp_target()
+                keep_zoom()
                 st.follow = false
                 M.skip_click = true
             end
@@ -748,24 +765,56 @@ return function (C)
         end
         if imgui.IsItemActivated() then M.press_pin, M.press_way, M.press_mark = over, over_way, over_mark end
 
+        -- the picture, and the one before it fading out. (After the mouse's part above: a drag moves the view there, and
+        -- a picture drawn before it trailed what sits on the map by a frame's worth of the drag.)
+        local born = math.min(1, (clock() - (M.shown_at or 0)) / 0.22)
+        if M.old then
+            local age = (clock() - M.old.at) / 0.25
+            if age >= 1 then M.old = nil
+            else draw_picture(dl, M.old.tex, M.old.cx, M.old.cy, M.old.z, (1 - age)) end
+        end
+        if M.tex then
+            draw_picture(dl, M.tex, V.cx, V.cy, V.z, M.old and born or 1)
+        else
+            G.icon(dl, x + w / 2, y + h / 2 - S(20), G.CP.map, P.faint, 34)
+            U.text_center(dl, x, y + h / 2 + S(20), w, zone and "This map's file couldn't be read" or 'No map', P.dim, F.semi, T.body)
+            if why then U.text_center(dl, x, y + h / 2 + S(42), w, U.fit(tostring(why), F.text, T.tiny, w - S(40)), P.faint, F.text, T.tiny) end
+        end
+        -- a soft edge inside the well, and its rim
+        if not bare then
+            dl:AddRect({ x, y }, { x + w, y + h }, u32('#000000', 0.35), radius, 15, S(3))
+            dl:AddRect({ x, y }, { x + w, y + h }, u32(P.line, 0.95), radius, 15, 1)
+        end
+
         ---------------------------------------------------------------------
         -- what sits on the map
         ---------------------------------------------------------------------
         dl:PushClipRect({ x, y }, { x + w, y + h }, true)
-        -- The names that come up over a signpost or a pin under the pointer are drawn last, over every marker (drawn
-        -- with their marker they came out under whatever was drawn after it: a neighbouring signpost, a pin, your
+        -- The names that come up over a zone line or a pin under the pointer are drawn last, over every marker (drawn
+        -- with their marker they came out under whatever was drawn after it: a neighbouring zone line, a pin, your
         -- arrow), and are kept inside the map: over the marker where there's room, under it at the map's top edge.
         local labels = {}
         -- (the grid's letters go along straight, upright edges)
-        local rulers = cfg.rulers and V.z > V.fit * 1.12 and (not bare or (cfg.bare_shape == 'square' and not cfg.bare_turn and V.a == 0))
+        local rulers = cfg.rulers and V.z > V.fit * 1.12 and (not bare or (cfg.bare_shape == 'square' and not cfg.bare_turn and V.a == 0 and not MM.soft()))
         -- (what's on the map stays clear while the map itself is faded for walking)
         U.set_window_alpha(C.mark_alpha or 1)
+        -- (on a minimap with a soft edge each goes with the map under it; with no place: as strong as ever)
+        local function soft(sx, sy)
+            if bare and MM.soft() then U.set_window_alpha((C.mark_alpha or 1) * (sx and MM.edge(rect, sx, sy) or 1)) end
+        end
         -- (a round minimap cuts these to its edge: the clipping is a rectangle's)
         local function disc(sx, sy, r, color)
             if bare then MM.disc(dl, rect, sx, sy, r, color) else dl:AddCircleFilled({ sx, sy }, r, color, 48) end
         end
         local function ring(sx, sy, r, color, thick)
             if bare then MM.ring(dl, rect, sx, sy, r, color, thick) else dl:AddCircle({ sx, sy }, r, color, 48, thick) end
+        end
+        -- one of the addon's own pictures (icons\), `r` out from its middle each way; false if it can't be loaded
+        local function picture(name, sx, sy, r)
+            if PICTURES[name] == nil then PICTURES[name] = U.load_image(name, vana.paths.addon .. '\\icons\\' .. name .. '.png') or false end
+            if PICTURES[name] == false then return false end
+            dl:AddImage(PICTURES[name], { sx - r, sy - r }, { sx + r, sy + r }, { 0, 0 }, { 1, 1 }, u32('#FFFFFF'))
+            return true
         end
         if f and M.tex then
             -- the ways into neighbouring zones
@@ -777,14 +826,36 @@ return function (C)
                         local hv = U.A.hover[key('way' .. wy.id)] or 0
                         hv = U.lerp(hv, wy == over_way and 1 or 0, math.min(1, dt * 14))
                         U.A.hover[key('way' .. wy.id)] = hv
-                        G.way(dl, sx, sy, S(10), hv, t, 1)
+                        local r = S(bare and 8 or 10) * (1 + 0.22 * hv)
+                        soft(sx, sy)
+                        if not picture('zone_line', sx, sy, r) then
+                            G.way(dl, sx, sy, S(10), hv, t, 1)
+                        end
                         if hv > 0.05 then
-                            labels[#labels + 1] = { cx = sx, above = sy - S(10) * (1 + 0.22 * hv) - S(6), below = sy + S(10) * (1 + 0.22 * hv) + S(6),
+                            labels[#labels + 1] = { cx = sx, above = sy - r - S(4), below = sy + r + S(4),
                                 text = 'To ' .. C.zone_name(wy.to), color = P.cyan, alpha = hv }
                         end
                     end
                 end
             end
+            -- the teleport crystals
+            for _, c in ipairs(crystals) do
+                if c.floor == st.floor then
+                    local sx, sy = to_screen(DATA.to_map(f, c.x, c.y))
+                    if bare and MM.inside(rect, sx, sy, S(6)) or not bare and sx > x - S(20) and sx < x + w + S(20) and sy > y - S(20) and sy < y + h + S(20) then
+                        local hkey = key('cry' .. c.id)
+                        local hv = U.lerp(U.A.hover[hkey] or 0, c == over_crystal and 1 or 0, math.min(1, dt * 14))
+                        U.A.hover[hkey] = hv
+                        local r = S(bare and 17 or 22) * (1 + 0.22 * hv) -- (a tall picture with room round it for its shadow)
+                        soft(sx, sy)
+                        if not picture('home_point', sx, sy, r) then dl:AddCircleFilled({ sx, sy }, r * 0.5, u32(P.cyan), 4) end
+                        if hv > 0.05 then
+                            labels[#labels + 1] = { cx = sx, above = sy - r - S(4), below = sy + r + S(4), text = c.name, color = P.cyan, alpha = hv }
+                        end
+                    end
+                end
+            end
+            soft()
             -- pins, the hovered and the selected ones last
             local function draw_pin(p, sel)
                 local sx, sy = to_screen(p.mx, p.my)
@@ -806,6 +877,7 @@ return function (C)
                 end
                 local icon = K.ICON_BY_ID[p.icon] or K.ICONS[1]
                 local color = K.COLORS[p.color] or K.COLORS[1]
+                soft(sx, sy)
                 local hy = G.pin(dl, sx, sy, pr, icon.cp, color, grow, 1, sel, t, lift)
                 if (hv > 0.05 or sel) and (p.title or '') ~= '' and not (sel and M.card_open) then
                     labels[#labels + 1] = { cx = sx, above = hy - pr * grow - S(5), below = sy + S(7), text = p.title, color = color,
@@ -815,6 +887,7 @@ return function (C)
             for _, p in ipairs(pins) do if p ~= over and p ~= st.sel then draw_pin(p, false) end end
             if over and over ~= st.sel then draw_pin(over, false) end
             if st.sel and st.sel.zone == st.zone and st.sel.floor == st.floor then draw_pin(st.sel, true) end
+            soft()
 
             -- rings spreading from a place just opened: a shared pin, or where a way from the last map comes out
             if st.pings then
@@ -859,6 +932,7 @@ return function (C)
                         if not bare or MM.inside(rect, sx, sy, S(3)) then
                             local hot = p == over_mark
                             local r = S(hot and 8 or 6)
+                            soft(sx, sy)
                             if hot then dl:AddCircleFilled({ sx, sy }, r + S(6), u32(col, 0.25), 24) end
                             dl:AddCircleFilled({ sx, sy }, r + S(2), u32('#000000', 0.6), 20)
                             dl:AddCircleFilled({ sx, sy }, r, u32(col, 0.95), 20)
@@ -868,6 +942,7 @@ return function (C)
                         end
                     end
                 end
+                soft()
                 if n > 0 and mk.title ~= '' then
                     local cxm = sumx / n
                     labels[#labels + 1] = { cx = cxm, above = top - S(22), below = top + S(22), text = mk.title, color = col, alpha = 1 }
@@ -885,11 +960,13 @@ return function (C)
                     local sx, sy = to_screen(pmx, pmy)
                     local col = GROUP_COLOR[m.group] or GROUP_COLOR[0]
                     if not bare or MM.inside(rect, sx, sy, S(2)) then
+                        soft(sx, sy)
                         G.member(dl, sx, sy, S(10), col, U.JOBS[m.job], 1)
                         if cfg.names then G.tag(dl, sx + S(13), sy, m.name, col, 0.95) end
                     end
                 end
             end
+            soft()
             -- your target
             local tg = C.target
             local tsx, tsy
@@ -898,15 +975,18 @@ return function (C)
                 local sx, sy = tsx, tsy
                 -- (a party member targeted has their own dot and name: the ring goes round it)
                 local member = false
+                soft(sx, sy)
                 for _, m in ipairs(C.party) do if m.name == tg.name then member = true end end
                 G.reticle(dl, sx, sy, member and S(15) or S(9), P.danger, t, 1)
                 if cfg.names and tg.name ~= '' and not member then G.tag(dl, sx + S(15), sy, tg.name, P.danger, 0.95) end
+                soft()
             end
             -- you; out of view, a small arrow at the edge points the way to you
             if me_here then
                 local sx, sy = to_screen(mmx, mmy)
                 local inset = S(20)
                 local seen
+                local color, big = MM.arrow(bare)
                 if bare then seen = MM.inside(rect, sx, sy, inset)
                 else seen = sx >= x + inset and sx <= x + w - inset and sy >= y + inset and sy <= y + h - inset end
                 if not seen then
@@ -922,10 +1002,10 @@ return function (C)
                     if bar and ex > bar[1] - S(16) and ey > bar[2] - S(16) then ey = bar[2] - S(18) end
                     if fl and ex > fl[1] - S(16) and ey < fl[2] + fl[4] + S(16) then ex = fl[1] - S(18) end
                     local ang = math.atan2(sy - ey, sx - ex)
-                    dl:AddCircleFilled({ ex, ey }, S(14), u32(P.bg, 0.8), 24)
-                    G.arrow(dl, ex, ey, S(8), ang, P.cyan, t, 1)
+                    dl:AddCircleFilled({ ex, ey }, S(14) * math.min(big, 1.4), u32(P.bg, 0.8), 24)
+                    G.arrow(dl, ex, ey, S(8) * math.min(big, 1.4), ang, color, t, 1)
                 else
-                    G.arrow(dl, sx, sy, S(11), me.heading + V.a, P.cyan, t, 1)
+                    G.arrow(dl, sx, sy, S(11) * big, me.heading + V.a, color, t, 1)
                 end
             end
         end

@@ -2,8 +2,9 @@
 -- seven bits are the kind and the next nineteen its length in 16-byte units), one of them a picture (kind 0x20):
 --   a flag byte, a 16-byte name, a BITMAPINFOHEADER (40 bytes: width at +4, height at +8), then
 --   flag 0xA1: 'DXT3' backwards, the data's size, a block size, and the DXT3 blocks, top row first
---   flag 0xB1 (and the other 8-bit kinds): 256 colours of four bytes (blue, green, red, and an alpha that is whole
---              at 0x80), then a byte a pixel
+--   flag 0xB1: four bytes more (always 10), then 256 colours of four bytes (blue, green, red, and an alpha that is
+--              whole at 0x80), then a byte a pixel; the other 8-bit kinds go without the four bytes. (Read as
+--              colours they shift every pixel to the entry beside its own: much the same tan, with black specks.)
 -- The DXT3 ones (the map pack's, 4 MB at 2048 x 2048) go to Direct3D as they are, which takes a few milliseconds; the
 -- 8-bit ones (most of the game's own) are spread to 32 bits here. Textures are made through the device VanaCore hands
 -- addons, which is the same call on its Direct3D 11 and 12 renderers as on the game's Direct3D 8.
@@ -100,31 +101,12 @@ local function parse(data)
         if size ~= w * h or body + 12 + size > n then return nil, 'a short DXT3 picture' end
         return { w = w, h = h, kind = 'dxt3', at = body + 12, size = size }
     end
+    if flag == 0xB1 then body = body + 4 end
     if body + 1024 + w * h > n then return nil, 'a short picture' end
     return { w = w, h = h, kind = 'indexed', at = body, size = w * h }
 end
 
--- A broken 8-bit copy. Twelve of the map pack's pictures (Ranguemont Pass 1, Toraimarai Canal 1-2, Ordelle's Caves
--- 1-4, Outer Horutoto Ruins 5-6, Fei'Yin 1-3; the same files in its 2048 and 1024 sets) are 512-pixel 8-bit copies
--- whose colours don't come out of their palette: they draw as a few posterised tones in streaks with a solid red,
--- white or grey band where the torn edge should be see-through. What gives them away: the picture's outermost ring of
--- pixels is mostly one opaque colour, where a map's torn edge is the palette's transparent entry. Such a copy is passed
--- over for the next place the map is (the game's own picture), never when it is the last.
-local function broken_copy(p, pic)
-    if pic.kind ~= 'indexed' then return false end
-    local w, h = pic.w, pic.h
-    local px = p + pic.at + 1024
-    local counts, total = {}, 0
-    local function add(i) counts[i] = (counts[i] or 0) + 1 total = total + 1 end
-    for x = 0, w - 1 do add(px[x]) add(px[(h - 1) * w + x]) end
-    for y = 1, h - 2 do add(px[y * w]) add(px[y * w + w - 1]) end
-    local best, n = nil, 0
-    for i, c in pairs(counts) do if c > n then best, n = i, c end end
-    local alpha = p[pic.at + best * 4 + 3]
-    return alpha ~= 0 and n / total > 0.4
-end
-
-local function load(path, strict)
+local function load(path)
     local f = io.open(path, 'rb')
     if f == nil then return nil, "can't open the file" end
     local data = f:read('*a')
@@ -132,7 +114,6 @@ local function load(path, strict)
     if data == nil or #data < 128 then return nil, 'an empty file' end
     local pic, why = parse(data)
     if pic == nil then return nil, why end
-    if strict and broken_copy(ffi.cast('const uint8_t*', data), pic) then return nil, 'a broken 8-bit copy (passed over)' end
     local p = ffi.cast('const uint8_t*', data)
     local tex, err, bytes
     if pic.kind == 'dxt3' then
@@ -362,8 +343,8 @@ function X.get(sources)
     end
     local t0 = vana.time.clock()
     local why = nil
-    for i, s in ipairs(sources) do
-        local made, err = load(s.path, i < #sources)
+    for _, s in ipairs(sources) do
+        local made, err = load(s.path)
         if made ~= nil then
             made.from, made.path, made.used = s.from, s.path, X.clock
             X.cache[first.path] = made

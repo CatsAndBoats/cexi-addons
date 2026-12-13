@@ -45,6 +45,10 @@ NAMES = {
     36: 'Derfland Front', 37: 'Sarutabaruta Front', 38: 'Aragoneu Front', 39: 'Fauregandi Front', 40: 'Valdeaunia Front',
     41: 'Abyssea', 42: 'The Threshold', 43: "Abdhaljs", 44: 'Adoulin Islands', 45: 'East Ulbuka',
 }
+# the nations' names in full, for the window's title
+TITLES = {
+    19: "Kingdom of San d'Oria", 20: 'Republic of Bastok', 21: 'Federation of Windurst', 22: 'Grand Duchy of Jeuno',
+}
 GROUPS = [
     ('The Nations', [19, 20, 21, 22]),
     ('The Middle Lands', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]),
@@ -59,6 +63,9 @@ out = ['-- Which region each zone is in, and the zone browser\'s groups. Generat
        'local R = {}', 'R.names = {']
 for k in sorted(NAMES):
     out.append('    [%d] = %s,' % (k, '"%s"' % NAMES[k]))
+out += ['}', 'R.titles = { -- (in full, where that differs)']
+for k in sorted(TITLES):
+    out.append('    [%d] = "%s",' % (k, TITLES[k]))
 out += ['}', 'R.groups = {']
 for name, ids in GROUPS:
     out.append('    { name = "%s", regions = { %s } },' % (name, ', '.join(str(i) for i in ids)))

@@ -26,7 +26,7 @@ In game (/vmap works as well as /vanamaps):
   /vmap help                this list
 
 The map: drag to pan, wheel to zoom, double-click to centre and zoom in, right-click for a menu (pin here, share this
-spot, centre). Click a pin to open its card. A signpost marks each way into a neighbouring zone: click it and that zone's
+spot, centre). Click a pin to open its card. A crystal over three lights marks each way into a neighbouring zone: click it and that zone's
 map opens, with a ring where you would come out. The crosshair button on the map finds you again. With a controller: the left stick moves the pointer, the right stick the
 map, the triggers zoom, Confirm drops or opens a pin, Cancel backs out, the bumpers change floors.
 
@@ -70,18 +70,28 @@ local DEFAULTS = {
     key = 'm', scale = 0, theme = 'aurora', opacity = 100, quality = 2048, size = { w = DEFAULT_W, h = DEFAULT_H }, sidebar = true, side_tab = 'zones',
     follow = true, party = true, target = true, rulers = true, names = true, cards = true, pin_size = 100,
     collapsed = {}, last = { zone = 0, floor = 0 }, layout_checked = false,
-    exits = true,
-    bare_key = '+m', pad_key = 'none', bare_pad_key = 'none', bare_size = 80, bare_x = 0.5, bare_y = 0.5, bare_tip = false, move_alpha = 40, move_pass = true,
+    exits = true, crystals = true,
+    menu_map = false, -- (Map in the game's main menu opens the window, not the game's map)
+    bare_key = '+m', pad_key = 'none', bare_pad_key = 'none', bare_size = 40, bare_x = 0.9, bare_y = 0.28, bare_tip = false, move_alpha = 40, move_pass = true,
     -- the minimap's own (minimap.lua; its name here is the bare map): its strips 'off', 'hover' or 'always'; bare_turn: the
     -- way you face is up; bare_opacity 0: as the window's
-    bare_shape = 'square', bare_border = 'none', bare_opacity = 0, bare_bar = 'hover', bare_floors = 'hover', bare_lock = false, bare_turn = false,
-    bare_border_w = 3, bare_border_color = 'theme', bare_border_alpha = 100, bare_hide = false, -- (bare_hide: put away while the window is open)
+    bare_shape = 'square', bare_opacity = 0, bare_bar = 'hover', bare_floors = 'hover', bare_lock = false, bare_turn = false,
+    arrow_size = 100, arrow_color = 'theme', bare_arrow_size = 100, bare_arrow_color = 'theme', -- (your arrow, on each map)
+    bare_letters = 'n', bare_north_color = 'theme', bare_letter_font = 'rajdhani', bare_letter_size = 100, -- (the compass: 'off', 'n' or 'all' four; N's colour)
+    bare_turn_by = 'me', -- (what it turns with: 'me' or 'camera')
+    bare_line = false, bare_border_w = 3, bare_border_color = 'theme', bare_border_alpha = 100,
+    bare_soft = false, bare_soft_w = 35, -- (the edge fade: how far in it goes, a share of the way to the middle)
+    bare_ground = true, bare_ground_color = 'theme', bare_ground_alpha = 80,
+    bare_glow = false, bare_glow_size = 12, bare_glow_color = 'theme', bare_glow_alpha = 100, bare_shadow = false, bare_hide = false, -- (bare_hide: put away while the window is open)
     bare_fade = false, bare_move_alpha = 40, bare_move_pass = true,
+    bare_start = true, mini_rev = 0, -- (bare_start: it comes up as a character enters the game)
 }
 local config = vana.settings.register({ defaults = DEFAULTS })
 local pins_store = vana.settings.register({ name = 'pins', scope = 'character', defaults = { pins = {}, shared = {}, next_id = 1 } })
 -- (the floors of zones' ways out that the game was asked about on this PC: see the ways, below)
 local learned = vana.settings.register({ name = 'floors', defaults = { exits = {} } })
+-- (the minimap's zoom in each zone, times the fit, by the zone's id)
+local zooms = vana.settings.register({ name = 'zooms', defaults = { zones = {} } })
 
 -- what every part of the addon shares (canvas.lua, sidebar.lua)
 local C = {
@@ -115,6 +125,32 @@ if cfg.w ~= nil or cfg.h ~= nil then
     cfg.w, cfg.h, cfg.layout_rev = nil, nil, nil
     config:save()
 end
+-- The minimap before it came up on its own (1.1 and earlier: most of the screen, in its middle): one never moved or sized
+-- takes the new corner.
+if cfg.mini_rev < 1 then
+    if cfg.bare_size == 80 and cfg.bare_x == 0.5 and cfg.bare_y == 0.5 then
+        cfg.bare_size, cfg.bare_x, cfg.bare_y = DEFAULTS.bare_size, DEFAULTS.bare_x, DEFAULTS.bare_y
+        cfg.mini_rev = 2
+    end
+end
+-- Its size was a percentage of 1024 pixels before it was one of the largest it goes: one that was set stays as large as it
+-- was, up to that.
+if cfg.mini_rev < 2 then
+    cfg.bare_size = math.max(15, math.min(100, math.floor((tonumber(cfg.bare_size) or 25) / 0.6 + 0.5)))
+    cfg.mini_rev = 2
+    config:save()
+end
+-- Its border was one of none, line, double and glow (a line with a glow round it) before they had a switch each.
+if cfg.mini_rev < 3 then
+    local was = cfg.bare_border
+    cfg.bare_line = was ~= nil and was ~= 'none'
+    if was == 'glow' then
+        cfg.bare_glow, cfg.bare_glow_color, cfg.bare_glow_alpha = true, cfg.bare_border_color, cfg.bare_border_alpha
+        cfg.bare_glow_size = math.max(4, math.min(40, math.floor(5 + (tonumber(cfg.bare_border_w) or 3) * 1.5 + 0.5)))
+    end
+    cfg.bare_border, cfg.mini_rev = nil, 3
+    config:save()
+end
 VANAMAPS = C -- (this addon's own Lua state: for a test's eyes, through VanaCore's MCP)
 
 local function clock() return vana.time.clock() end
@@ -123,6 +159,22 @@ local function fail(where, err) vana.log('vanamaps ' .. where .. ': ' .. tostrin
 C.say, C.fail = say, fail
 
 function C.save() config:save() end
+-- The minimap's zoom in a zone, as it was left there; and a new one, written once the wheel has been still a moment (or
+-- as the minimap closes, at logout, and as the addon unloads).
+local ZOOM = { due = nil }
+function C.kept_zoom(zone)
+    local z = tonumber(zooms.data.zones[tostring(zone)])
+    return z and z > 0.1 and z < 1000 and z or nil
+end
+function C.keep_zoom(zone, times_fit)
+    local z = math.floor(times_fit * 1000 + 0.5) / 1000
+    if zooms.data.zones[tostring(zone)] == z then return end
+    zooms.data.zones[tostring(zone)] = z
+    ZOOM.due = clock() + 1
+end
+function ZOOM.save(now)
+    if ZOOM.due and (now or clock() > ZOOM.due) then ZOOM.due = nil zooms:save() end
+end
 function C.pins() return pins_store.data.pins end
 function C.shared() return pins_store.data.shared end
 -- how many of those haven't been looked at
@@ -161,9 +213,11 @@ function C.zone_name(id)
     return n
 end
 
+-- a zone's region, and the name it goes by in full ("Grand Duchy of Jeuno")
 function C.region_name(zone)
     local r = REG.of_zone[zone]
-    return r and REG.names[r] or nil
+    if r == nil then return nil, nil end
+    return REG.names[r], REG.titles[r] or REG.names[r]
 end
 
 -- a zone by what a player types: its id, its name, or the start or a part of its name
@@ -203,6 +257,33 @@ local function floor_of(key, e, refresh)
     local z = DATA.zones[TRACK.zone or -1]
     if f ~= nil and (z == nil or z.by_floor[f] ~= nil) then TRACK.floors[key] = f end
     return TRACK.floors[key]
+end
+
+-- The way the camera looks over the map, as a heading (0 the map's right, clockwise, as yours is), from the view the game
+-- draws with: read from the device, nothing written. The last one known where it looks straight down, or can't be read.
+local ffi = require('ffi')
+local CAM = { heading = nil }
+function C.camera_heading()
+    if CAM.off then return CAM.heading end
+    local ok = pcall(function ()
+        local dev = vana.ashita.object('device')
+        if dev == nil then return end
+        if CAM.view == nil then
+            pcall(ffi.cdef, [[
+                typedef struct { float m[16]; } vmaps_matrix;
+                typedef long (__stdcall *vmaps_gettransform)(void*, int, vmaps_matrix*);
+            ]])
+            CAM.view, CAM.proj = ffi.new('vmaps_matrix'), ffi.new('vmaps_matrix')
+        end
+        local get = ffi.cast('vmaps_gettransform', ffi.cast('void***', dev)[0][38])
+        if get(dev, 2, CAM.view) ~= 0 or get(dev, 3, CAM.proj) ~= 0 then return end
+        -- (which way along its own axis the view looks is the projection's to say)
+        local way = CAM.proj.m[11] < 0 and -1 or 1
+        local x, y = CAM.view.m[2] * way, CAM.view.m[10] * way
+        if x == x and y == y and x * x + y * y > 0.0025 and x * x + y * y < 1.1 then CAM.heading = math.atan2(-y, x) end
+    end)
+    if not ok then CAM.off = true end
+    return CAM.heading
 end
 
 local function track(t)
@@ -371,6 +452,7 @@ function C.open_mini(on)
     else
         ns.open, ns.sel = false, nil
         config:save()
+        ZOOM.save(true)
     end
 end
 
@@ -405,6 +487,11 @@ function C.maximize()
     if not st.open then C.open(true) end
     if ns.zone == nil then return end
     C.show(ns.zone, ns.floor, { at = { V.tx, V.ty }, zoom = math.max(1, V.tz / math.max(0.0001, V.fit)), follow = ns.follow and cfg.follow })
+end
+-- the settings, at the minimap's page
+function C.mini_settings()
+    if not st.open then C.open(true) end
+    if st.open then st.set_tab, st.settings_open = 'mini', true end
 end
 -- a pin's card, in the window (a small minimap hasn't the room)
 function C.open_pin(pin)
@@ -637,15 +724,24 @@ if vana.addons and vana.addons.send then
 end
 
 -------------------------------------------------------------------------------
--- Ways into the neighbouring zones
+-- Ways into the neighbouring zones, and the teleport crystals
 -------------------------------------------------------------------------------
 
--- exits.lua has each zone's ways out (where the server sets you down coming from the neighbour, which is just inside
--- the doorway). Which map of a zone with several one is on is the game's to say: exits.lua carries what it said when
+-- exits.lua has each zone's ways out (the middle of the box you walk into, from the zone's own file). Which map of a zone with several one is on is the game's to say: exits.lua carries what it said when
 -- the zones were visited, and one it hasn't got is asked of the game the first time you are in that zone, and kept.
 local EXITS = require('exits')
-local WAYS = { cache = {}, rev = 0, tried = {}, done = nil }
+-- crystals.lua has each zone's Home Points and Telepoints, their floors known or learnt the same way.
+local CRYSTALS = require('crystals')
+local WAYS = { cache = {}, crystals = {}, rev = 0, tried = {}, done = nil }
 local function way_key(zone, e) return string.format('%d:%.1f:%.1f', zone, e[1], e[2]) end
+
+-- the floor of a spot of zone `z`: the file's, what the game has said, or the only one there is; nil while it isn't known
+local function spot_floor(z, key, floor)
+    if floor == nil or z.by_floor[floor] == nil then floor = learned.data.exits[key] end
+    if #z.floors == 1 then floor = z.floors[1].floor end
+    if floor ~= nil and z.by_floor[floor] == nil then floor = nil end
+    return floor
+end
 
 -- a zone's ways out: { x, y, h, to, floor, zone, key, id }, floor nil while it isn't known
 function C.ways(zone)
@@ -657,11 +753,7 @@ function C.ways(zone)
         for i, e in ipairs(EXITS[zone] or {}) do
             if DATA.zones[e[4]] then
                 local key = way_key(zone, e)
-                local floor = e[5]
-                if floor == nil or z.by_floor[floor] == nil then floor = learned.data.exits[key] end
-                if #z.floors == 1 then floor = z.floors[1].floor end
-                if floor ~= nil and z.by_floor[floor] == nil then floor = nil end
-                list[#list + 1] = { x = e[1], y = e[2], h = e[3], to = e[4], floor = floor, zone = zone, key = key, id = zone .. '/' .. i }
+                list[#list + 1] = { x = e[1], y = e[2], h = e[3], to = e[4], floor = spot_floor(z, key, e[5]), zone = zone, key = key, id = zone .. '/' .. i }
             end
         end
     end
@@ -669,22 +761,54 @@ function C.ways(zone)
     return list
 end
 
--- In the zone you are in: the floor of one way out that isn't known yet, asked of the game (one a frame; the answer
+-- the one floor of the zone whose map a spot is on at all (inside its grid), nil when it's on several
+local function only_floor(z, x, y)
+    local found = nil
+    for _, f in ipairs(z.floors) do
+        local mx, my = DATA.to_map(f, x, y)
+        if mx >= 16 and mx <= 496 and my >= 16 and my <= 496 then
+            if found ~= nil then return nil end
+            found = f.floor
+        end
+    end
+    return found
+end
+
+-- a zone's teleport crystals: { x, y, h, name, floor, key, id }, floor nil while it isn't known
+function C.crystals(zone)
+    local hit = WAYS.crystals[zone]
+    if hit and hit.rev == WAYS.rev then return hit.list end
+    local z = DATA.zones[zone]
+    local list = {}
+    if z then
+        for i, c in ipairs(CRYSTALS[zone] or {}) do
+            local key = way_key(zone, c)
+            list[#list + 1] = { x = c[1], y = c[2], h = c[3], name = c[4] > 0 and 'Home Point #' .. c[4] or 'Telepoint',
+                floor = spot_floor(z, key, c[5]) or only_floor(z, c[1], c[2]), zone = zone, key = key, id = zone .. '/' .. i }
+        end
+    end
+    WAYS.crystals[zone] = { rev = WAYS.rev, list = list }
+    return list
+end
+
+-- In the zone you are in: the floor of one way out or crystal that isn't known yet, asked of the game (one a frame; the answer
 -- is the collision's under that spot). Returns how many it has learnt this time round.
 local function learn_ways(zone)
     local z = DATA.zones[zone]
     if z == nil or #z.floors < 2 or WAYS.done == zone then return 0 end
-    for _, w in ipairs(C.ways(zone)) do
-        if w.floor == nil and not WAYS.tried[w.key] then
-            WAYS.tried[w.key] = true
-            local f = DATA.floor_at(w.x, w.y, w.h)
-            if f ~= nil and z.by_floor[f] ~= nil then
-                learned.data.exits[w.key] = f
-                WAYS.rev = WAYS.rev + 1
-                WAYS.save = true
-                return 1
+    for _, list in ipairs({ C.ways(zone), C.crystals(zone) }) do
+        for _, w in ipairs(list) do
+            if w.floor == nil and not WAYS.tried[w.key] then
+                WAYS.tried[w.key] = true
+                local f = DATA.floor_at(w.x, w.y, w.h)
+                if f ~= nil and z.by_floor[f] ~= nil then
+                    learned.data.exits[w.key] = f
+                    WAYS.rev = WAYS.rev + 1
+                    WAYS.save = true
+                    return 1
+                end
+                return 0
             end
-            return 0
         end
     end
     WAYS.done = zone
@@ -692,20 +816,6 @@ local function learn_ways(zone)
     return 0
 end
 C.learn_ways = learn_ways
-
--- every way out of the zone you are in with its floor, as the game gives it now: { key = floor } (for the table the
--- addon ships: tools/vanamaps_exit_floors.json)
-function C.ways_floors_here()
-    local out = {}
-    local ok, id, zone = pcall(vana.game.self)
-    if not ok or id == nil or vana.game.zoning() then return out, nil end
-    local z = DATA.zones[zone]
-    for _, e in ipairs(EXITS[zone] or {}) do
-        local f = DATA.floor_at(e[1], e[2], e[3])
-        if f ~= nil and z and z.by_floor[f] ~= nil then out[way_key(zone, e)] = f end
-    end
-    return out, zone
-end
 
 -- Opens the neighbour a way leads to: its whole map, on the floor you would come out on, a ring spreading from each
 -- place you could come out
@@ -1003,8 +1113,10 @@ local function draw_header(dl, x, y, w, win_h, t)
     local tw = U.measure(title, F.dispb, T.h1)
     sx, room = sx + tw + S(14), room - tw - S(14)
     if zone then
-        local region = C.region_name(zone) or 'Uncharted'
+        local short, region = C.region_name(zone)
+        region = region or 'Uncharted'
         local rw = U.measure(region, F.text, T.small)
+        if rw > room and short then region, rw = short, U.measure(short, F.text, T.small) end
         if rw <= room then
             U.text_mid(dl, sx, mid + S(1), region, P.dim, F.text, T.small)
             sx, room = sx + rw + S(14), room - rw - S(14)
@@ -1204,6 +1316,15 @@ local function settings_page(dl, x, y, w)
     tog('##vm_target', 'My target', 'target')
     tog('##vm_rulers', 'Grid letters and numbers along the edges', 'rulers')
     tog('##vm_exits', 'Ways into neighbouring zones (click one to open its map)', 'exits')
+    tog('##vm_crystals', 'Teleport crystals: Home Points and Telepoints', 'crystals')
+    ry = G.section(dl, rx, ry + S(8), col, 'YOUR ARROW', G.CP.locate)
+    local recoloured
+    ry, recoloured = C.MM.color_row(dl, rx, ry, cw, KIT, 'arrow_color')
+    changed = changed or recoloured
+    label(rx, ry, 'Size')
+    local av, amoved = G.slider(dl, '##vm_arrow_size', rx + S(LBL), ry + S(ROW) / 2, cw, cfg.arrow_size or 100, 50, 250, '%.0f%%', 5)
+    if amoved then cfg.arrow_size = av changed = true end
+    ry = ry + S(ROW)
     ry = G.section(dl, rx, ry + S(8), col, 'SHARED PINS', G.CP.plane)
     tog('##vm_cards', 'A card when someone shares a pin', 'cards')
 
@@ -1213,6 +1334,8 @@ local function settings_page(dl, x, y, w)
     changed = changed or picked
     ry = small(rx, ry + S(2), 'Only while the chat line is closed. /vmap opens it too.', col)
     ry = small(rx, ry, 'A controller button you pick is the map\'s alone: the game no longer gets it.', col) + S(2)
+    tog('##vm_menu_map', 'Override Map Menu Button', 'menu_map')
+    ry = small(rx + S(38), ry, 'Map in the game\'s main menu opens this window. Pick it again with this open for the game\'s own map and its Wide Scan.', col - S(38)) + S(2)
     local pad_on = PAD.enabled()
     local pv2 = G.switch(dl, '##vm_pad', rx, ry + S(ROW) / 2, 'Controller in addon windows', pad_on)
     if pv2 ~= pad_on then PAD.set_enabled(pv2) end
@@ -1223,7 +1346,7 @@ local function settings_page(dl, x, y, w)
     local tips = {
         { 'Drag', 'moves the map' }, { 'Wheel', 'zooms about the pointer' }, { 'Double-click', 'centres there and zooms in' },
         { 'Right-click', 'a menu: pin here, share this spot, centre' }, { 'Click a pin', 'its card: title, note, icon, colour, share' },
-        { 'Click a signpost', 'opens the neighbouring zone\'s map; the crosshair finds you again' },
+        { 'Click a zone line', 'opens the neighbouring zone\'s map; the crosshair finds you again' },
         { 'Left stick', 'the pointer; the right stick moves the map' }, { 'Triggers', 'zoom; the bumpers change floors' },
         { 'Confirm', 'drops a pin, or opens the one under the pointer' }, { 'Options', 'the lists: zones, pins, shared pins' },
         { '/vmap share p', 'the selected pin (or where you stand) to party chat' },
@@ -1267,7 +1390,7 @@ local function settings_body(dl, x, y, w, h)
     -- (this tab's settings alone)
     if G.button(dl, '##vm_defaults', x + w - S(14) - S(122), fy + S(6), S(122), S(24), 'Reset this tab', P.dim, 'ghost', G.CP.rotate) then
         for k, val in pairs(DEFAULTS) do
-            if k ~= 'last' and k ~= 'collapsed' and k ~= 'sidebar' and k ~= 'side_tab' and k ~= 'layout_checked' and k ~= 'bare_tip' and k ~= 'size'
+            if k ~= 'last' and k ~= 'collapsed' and k ~= 'sidebar' and k ~= 'side_tab' and k ~= 'layout_checked' and k ~= 'bare_tip' and k ~= 'size' and k ~= 'mini_rev'
                 and (k:sub(1, 5) == 'bare_') == mini then cfg[k] = val end
         end
         if not mini then
@@ -1510,6 +1633,48 @@ local function draw_cards(t, dt)
     U.pop_theme()
 end
 
+-- The game's main menu: its Map opens the window instead (a setting). VanaCore keeps the choice from the game, so it's
+-- asked for only while the window can open and isn't: with it up (or the maps unread) Map is the game's own, which is the
+-- way to its Wide Scan. The menu is then backed out of, as the player would, so they can walk with the map up.
+local MENU = { id = nil, close = nil }
+local function menu_map()
+    local want = cfg.menu_map and not st.open and DATA.ready and not MENU.failed
+    if want and MENU.id == nil then
+        local ok, id = pcall(function ()
+            return vana.gameui.catch('main_menu', 'select', 'map', function (e)
+                C.open(true)
+                st.settings_open = false
+                MENU.close = { menu = e.menu, till = clock() + 0.6 }
+            end)
+        end)
+        if ok and id then MENU.id = id
+        else
+            MENU.failed = true
+            fail('map button', id or 'not caught')
+        end
+    elseif not want and MENU.id ~= nil then
+        pcall(vana.gameui.off, MENU.id)
+        MENU.id = nil
+    end
+    if MENU.close then
+        -- (a menu still marking the choice takes no keys: asked again until it does)
+        local ok, done = pcall(vana.gameui.press, MENU.close.menu, nil, 'cancel')
+        if not ok or done or clock() > MENU.close.till then MENU.close = nil end
+    end
+end
+
+-- A character is in the world (since the addon was loaded, or since the title screen): the maps are read, and the
+-- minimap comes up if it's to.
+local START = { due = true, tries = 0, at = 0 }
+local function game_start()
+    if not START.due or clock() < START.at or not in_world() then return end
+    if not DATA.ready then pcall(DATA.load) end
+    START.tries, START.at = START.tries + 1, clock() + 1
+    if not DATA.ready and START.tries < 5 then return end -- (the client may still be reading its tables: a few more looks)
+    START.due = false
+    if cfg.bare_start and DATA.ready then C.open_mini(true) end
+end
+
 vana.events.on('present', function ()
     local t = imgui.GetTime()
     local dt = math.max(0.001, math.min(0.1, imgui.GetIO().DeltaTime or 0.016))
@@ -1518,8 +1683,11 @@ vana.events.on('present', function ()
     if KEYS.fire then
         local slot = KEYS.fire
         KEYS.fire = nil
-        if slot == 'min' then C.minimize() elseif slot == 'max' then C.maximize() else C.toggle(slot == 'bare') end
+        if slot == 'min' then C.minimize() elseif slot == 'max' then C.maximize() elseif slot == 'mini_settings' then C.mini_settings() else C.toggle(slot == 'bare') end
     end
+    game_start()
+    menu_map()
+    ZOOM.save()
     local mini = C.mini_shown()
     for s, on in pairs({ [st] = st.open, [ns] = mini }) do
         s.anim = U.lerp(s.anim, on and 1 or 0, math.min(1, dt * (on and 9 or 14)))
@@ -1613,6 +1781,8 @@ vana.events.on('logout', function ()
     if st.open then vana.log('logout: the map closes') end
     st.open, ns.open = false, false
     st.sel, ns.sel = nil, nil
+    START.due, START.tries = true, 0
+    ZOOM.save(true)
 end)
 
 -------------------------------------------------------------------------------
@@ -1750,13 +1920,13 @@ vana.events.on('load', function ()
     N.CV = require('canvas')(N)
     C.SB = require('sidebar')(C)
     KEYS.bind()
-    if in_world() then pcall(DATA.load) end
 end)
 
 vana.events.on('unload', function ()
     if KEYS.capture then pcall(vana.binds.capture_end) end
     KEYS.capture = false
     KEYS.unbind()
+    pcall(ZOOM.save, true)
     pcall(PAD.teardown, 'vanamaps')
     pcall(TEX.release_all)
     pcall(U.release_textures)
