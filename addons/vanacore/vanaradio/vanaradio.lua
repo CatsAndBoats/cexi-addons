@@ -376,10 +376,11 @@ function C.open(on)
     st.open = on
     if on then
         st.focus_frames, st.settings_open = 2, false
-        cfg.mini.on = false
         C.scan()
     else
         if V then V.close_dd() end
+        -- (closed is what ends the mini player, not opened from it: a game left with the window open starts minimized again)
+        cfg.mini.on = false
         config:save()
     end
 end
@@ -630,6 +631,7 @@ local function draw_main(t, dt)
     if imgui.Begin('##vanaradio', nil, U.WINDOW_FLAGS) then
         -- drawn under pcall so an error can't skip End and the theme's pop
         local drew, err = pcall(function ()
+            G.begun()
             local dl = imgui.GetWindowDrawList()
             local x, y = imgui.GetWindowPos()
             local kx, ky = math.max(0, math.min(x, sw - w)), math.max(0, math.min(y, sh - h))

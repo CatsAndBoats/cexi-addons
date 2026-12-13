@@ -106,6 +106,7 @@ return function (C)
         -- (4: ImGui doesn't move it; 4096: it doesn't take the focus as it appears)
         if imgui.Begin('##vanaradio_mini', nil, U.WINDOW_FLAGS + U.NO_SAVE + U.NO_FOCUS + 4) then
             local ok, err = pcall(function ()
+                G.begun()
                 local dl = imgui.GetWindowDrawList()
                 imgui.SetCursorScreenPos({ x - pad, y - pad })
                 imgui.InvisibleButton('##vr_mini', { w + pad * 2, h + pad * 2 })

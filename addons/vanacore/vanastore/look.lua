@@ -297,8 +297,50 @@ function L.icon(dl, cx, cy, cp, color, size, alpha)
     dl:AddText(F.icons, px, { cx - c[1], cy - c[2] }, u32(color, alpha), utf8(cp))
 end
 
+-- VanaCore draws a window bigger or smaller from its top-left corner while the interface's pixels aren't the game's (its
+-- window sized up or down since the game started), and the pointer over it is in the window's own pixels. L.begun, just
+-- after a window's Begin, notes that corner; L.drawn is where a point of that window is on ImGui's screen, for another
+-- window placed by it; L.display is ImGui's screen and the scale.
+local CORNER = { x = 0, y = 0 }
+function L.begun() CORNER.x, CORNER.y = imgui.GetWindowPos() end
+function L.display()
+    local sw, sh = vana.ui.screen()
+    local io = imgui.GetIO()
+    local w, h = io.DisplaySize.x, io.DisplaySize.y
+    if not (w > 0 and h > 0 and sw > 0 and sh > 0) then return sw, sh, 1 end
+    return w, h, math.sqrt((w / sw) * (h / sh))
+end
+function L.drawn(x, y)
+    local _, _, k = L.display()
+    return CORNER.x + (x - CORNER.x) * k, CORNER.y + (y - CORNER.y) * k
+end
+
+-- The hint's box, w by h, by the pointer: draw(dl, x, y) in a tooltip of ImGui's with nothing of its own, which VanaCore
+-- draws at the scale of the window the pointer is in (on the foreground list it was left where that window isn't scaled).
+local function tip_box(cx, cy, w, h, draw)
+    local gw, gh, k = L.display()
+    local mx, my = imgui.GetMousePos()
+    local x, y = mx + S(14), my + S(20)
+    -- (the screen's right and bottom, in that window's own pixels)
+    if x + w > cx + (gw - cx) / k - S(6) then x = mx - w - S(8) end
+    if y + h > cy + (gh - cy) / k - S(6) then y = my - h - S(10) end
+    imgui.PushStyleVar(2, { 0, 0 }) -- WindowPadding
+    imgui.PushStyleVar(4, 0)        -- WindowBorderSize
+    imgui.SetNextWindowPos({ x, y }, U.ALWAYS)
+    imgui.SetNextWindowBgAlpha(0)
+    if imgui.BeginTooltip() then
+        local dl = imgui.GetWindowDrawList()
+        dl:PushClipRect({ x - S(4), y - S(4) }, { x + w + S(4), y + h + S(6) }, false)
+        pcall(draw, dl, x, y)
+        dl:PopClipRect()
+        imgui.Dummy({ w, h })
+        imgui.EndTooltip()
+    end
+    imgui.PopStyleVar(2)
+end
+
 local TIP = { text = nil, shown = nil, since = 0, alpha = 0 }
-function L.tip(text) if not L.no_tips then TIP.text = text end end
+function L.tip(text) if not L.no_tips then TIP.text, TIP.x, TIP.y = text, CORNER.x, CORNER.y end end
 function L.draw_tip(dt)
     local text = TIP.text
     TIP.text = nil
@@ -306,19 +348,15 @@ function L.draw_tip(dt)
     if text == nil then TIP.alpha = 0 return end
     if U.clock() - TIP.since < 0.35 then return end
     TIP.alpha = math.min(1, TIP.alpha + dt * 8)
-    local dl = imgui.GetForegroundDrawList()
-    local mx, my = imgui.GetMousePos()
     local tw, th = U.measure(text, F.text, T.small)
     local w, h = tw + S(20), th + S(12)
-    local sw, sh = vana.ui.screen()
-    local x, y = mx + S(14), my + S(20)
-    if x + w > sw - S(6) then x = mx - w - S(8) end
-    if y + h > sh - S(6) then y = my - h - S(10) end
     local a = TIP.alpha
-    dl:AddRectFilled({ x, y + S(2) }, { x + w, y + h + S(2) }, u32('#000000', 0.35 * a), S(8))
-    dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(P.glass, 0.98 * a), S(8))
-    dl:AddRect({ x, y }, { x + w, y + h }, u32(mix(C.frame_light, P.line, 0.4), 0.95 * a), S(8), 240, 1)
-    U.text(dl, x + S(10), y + S(6), text, P.text, F.text, T.small, a)
+    tip_box(TIP.x or 0, TIP.y or 0, w, h, function (dl, x, y)
+        dl:AddRectFilled({ x, y + S(2) }, { x + w, y + h + S(2) }, u32('#000000', 0.35 * a), S(8))
+        dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(P.glass, 0.98 * a), S(8))
+        dl:AddRect({ x, y }, { x + w, y + h }, u32(mix(C.frame_light, P.line, 0.4), 0.95 * a), S(8), 240, 1)
+        U.text(dl, x + S(10), y + S(6), text, P.text, F.text, T.small, a)
+    end)
 end
 
 -- a round button with an icon, as the family's header buttons

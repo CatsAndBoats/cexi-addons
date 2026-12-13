@@ -313,6 +313,7 @@ local function draw_window(t, now, cs)
     if imgui.Begin('##vanacam', nil, U.WINDOW_FLAGS) then
         -- drawn under pcall so an error can't skip End and the theme's pop
         local drew, err = pcall(function ()
+            G.begun()
             local dl = imgui.GetWindowDrawList()
             local x, y = imgui.GetWindowPos()
             local kx, ky = math.max(0, math.min(x, sw - w)), math.max(0, math.min(y, sh - h))

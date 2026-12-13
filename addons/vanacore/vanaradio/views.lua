@@ -798,7 +798,8 @@ return function (C)
         if kind == 'song' and type(value) == 'number' and SONGS[value] then open[SONGS[value][2]] = true end
         if kind == 'song' then open.swap_pls = true end -- (the playlists: a few, and easy to miss closed)
         if kind == 'where' then open.places, open.silent, open.zones = true, true, true end
-        st.dd = { kind = kind, key = key, value = value, set = set, rect = { x = x, y = y, w = w, h = h }, query = { '' }, open = open,
+        local sx, sy = G.drawn(x, y) -- (its box, where it is drawn)
+        st.dd = { kind = kind, key = key, value = value, set = set, rect = { x = x, y = y, w = w, h = h, sx = sx, sy = sy }, query = { '' }, open = open,
             focus = 2, search = true, at = U.clock(), title = title, top = true, rev = 0 }
     end
     V.open_dd = open_dd
@@ -1401,9 +1402,12 @@ return function (C)
         local h = math.min(S(380), sh - S(40))
         if d.kind == 'playlist' then h = math.min(h, math.max(S(115), S(50) + #(d.rows or { 1, 2, 3 }) * S(34))) end
         if d.kind == 'list' then h = math.min(h, S(50) + #(d.options or {}) * S(25)) end
-        local x = math.max(S(8), math.min(sw - w - S(8), r.x))
-        local y = r.y + r.h + S(4)
-        if y + h > sh - S(8) then y = math.max(S(8), r.y - h - S(4)) end
+        -- (by where its box is drawn, and as big as it is drawn: G.drawn)
+        local gw, gh, k = G.display()
+        local x = math.max(S(8), math.min(gw - w * k - S(8), r.sx))
+        local y = r.sy + (r.h + S(4)) * k
+        if y + h * k > gh - S(8) then y = math.max(S(8), r.sy - (h + S(4)) * k) end
+        local hovered = false -- the pointer is on the list
         imgui.SetNextWindowPos({ x, y }, U.ALWAYS)
         imgui.SetNextWindowSize({ w, h }, U.ALWAYS)
         if d.focus > 0 then
@@ -1414,6 +1418,8 @@ return function (C)
         U.push_theme()
         if imgui.Begin('##vanaradio_dd', nil, U.WINDOW_FLAGS + U.NO_SAVE) then
             local ok, err = pcall(function ()
+                G.begun()
+                hovered = imgui.IsWindowHovered(1 + 2 + 128) -- (the window and the list in it, with the search box held too)
                 local dl = imgui.GetWindowDrawList()
                 local mg = S(30)
                 dl:PushClipRect({ x - mg, y - mg }, { x + w + mg, y + h + mg }, false)
@@ -1463,7 +1469,7 @@ return function (C)
         if (imgui.IsMouseClicked(0) or imgui.IsMouseClicked(1)) and U.clock() - d.at > 0.15 then
             local mx, my = imgui.GetMousePos()
             local function inside(bx, by, bw, bh) return mx >= bx and mx <= bx + bw and my >= by and my <= by + bh end
-            if not inside(x, y, w, h) and not inside(r.x, r.y, r.w, r.h) then V.close_dd() end
+            if not hovered and not inside(r.x, r.y, r.w, r.h) then V.close_dd() end
         end
     end
 

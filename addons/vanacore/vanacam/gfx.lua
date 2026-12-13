@@ -93,13 +93,55 @@ local function ease(key, target, rate)
 end
 G.ease = ease
 
+-- VanaCore draws a window bigger or smaller from its top-left corner while the interface's pixels aren't the game's (its
+-- window sized up or down since the game started), and the pointer over it is in the window's own pixels. G.begun, just
+-- after a window's Begin, notes that corner; G.drawn is where a point of that window is on ImGui's screen, for another
+-- window placed by it; G.display is ImGui's screen and the scale.
+local CORNER = { x = 0, y = 0 }
+function G.begun() CORNER.x, CORNER.y = imgui.GetWindowPos() end
+function G.display()
+    local sw, sh = vana.ui.screen()
+    local io = imgui.GetIO()
+    local w, h = io.DisplaySize.x, io.DisplaySize.y
+    if not (w > 0 and h > 0 and sw > 0 and sh > 0) then return sw, sh, 1 end
+    return w, h, math.sqrt((w / sw) * (h / sh))
+end
+function G.drawn(x, y)
+    local _, _, k = G.display()
+    return CORNER.x + (x - CORNER.x) * k, CORNER.y + (y - CORNER.y) * k
+end
+
+-- The hint's box, w by h, by the pointer: draw(dl, x, y) in a tooltip of ImGui's with nothing of its own, which VanaCore
+-- draws at the scale of the window the pointer is in (on the foreground list it was left where that window isn't scaled).
+local function tip_box(cx, cy, w, h, draw)
+    local gw, gh, k = G.display()
+    local mx, my = imgui.GetMousePos()
+    local x, y = mx + S(14), my + S(20)
+    -- (the screen's right and bottom, in that window's own pixels)
+    if x + w > cx + (gw - cx) / k - S(6) then x = mx - w - S(8) end
+    if y + h > cy + (gh - cy) / k - S(6) then y = my - h - S(10) end
+    imgui.PushStyleVar(2, { 0, 0 }) -- WindowPadding
+    imgui.PushStyleVar(4, 0)        -- WindowBorderSize
+    imgui.SetNextWindowPos({ x, y }, U.ALWAYS)
+    imgui.SetNextWindowBgAlpha(0)
+    if imgui.BeginTooltip() then
+        local dl = imgui.GetWindowDrawList()
+        dl:PushClipRect({ x - S(4), y - S(4) }, { x + w + S(4), y + h + S(6) }, false)
+        pcall(draw, dl, x, y)
+        dl:PopClipRect()
+        imgui.Dummy({ w, h })
+        imgui.EndTooltip()
+    end
+    imgui.PopStyleVar(2)
+end
+
 -------------------------------------------------------------------------------
 -- A hint by the pointer for the thing it is on: said while drawing, drawn by G.draw_tip at the frame's end over
 -- everything (ImGui's own tooltip comes without its background in this theme). Long ones wrap.
 -------------------------------------------------------------------------------
 
 local TIP = { text = nil, shown = nil, since = 0, alpha = 0, lines = nil, scale = nil, w = 0 }
-function G.tip(text) TIP.text = text end
+function G.tip(text) TIP.text, TIP.x, TIP.y = text, CORNER.x, CORNER.y end
 function G.draw_tip(dt)
     local text = TIP.text
     TIP.text = nil
@@ -117,21 +159,17 @@ function G.draw_tip(dt)
             end
         end
     end
-    local dl = imgui.GetForegroundDrawList()
-    local mx, my = imgui.GetMousePos()
     local lh = S(17)
     local w, h = TIP.w + S(20), #TIP.lines * lh + S(10)
-    local sw, sh = vana.ui.screen()
-    local x, y = mx + S(14), my + S(20)
-    if x + w > sw - S(6) then x = mx - w - S(8) end
-    if y + h > sh - S(6) then y = my - h - S(10) end
     local a = TIP.alpha
-    dl:AddRectFilled({ x, y + S(2) }, { x + w, y + h + S(2) }, u32('#000000', 0.35 * a), S(8))
-    dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(P.glass, 0.98 * a), S(8))
-    dl:AddRect({ x, y }, { x + w, y + h }, u32(mix(P.accent, P.line, 0.5), 0.95 * a), S(8), 15, 1)
-    for i, line in ipairs(TIP.lines) do
-        U.text(dl, x + S(10), y + S(5) + (i - 1) * lh, line, P.text, F.text, T.small, a)
-    end
+    tip_box(TIP.x or 0, TIP.y or 0, w, h, function (dl, x, y)
+        dl:AddRectFilled({ x, y + S(2) }, { x + w, y + h + S(2) }, u32('#000000', 0.35 * a), S(8))
+        dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(P.glass, 0.98 * a), S(8))
+        dl:AddRect({ x, y }, { x + w, y + h }, u32(mix(P.accent, P.line, 0.5), 0.95 * a), S(8), 15, 1)
+        for i, line in ipairs(TIP.lines) do
+            U.text(dl, x + S(10), y + S(5) + (i - 1) * lh, line, P.text, F.text, T.small, a)
+        end
+    end)
 end
 
 -- whether the pointer is in a rectangle
@@ -630,6 +668,7 @@ function G.select(dl, key, x, cy, w, options, value, enabled)
     end
     if open then
         PICK.rect, PICK.options, PICK.value, PICK.frame = { x = x, y = y, w = w, h = h }, options, value, frame
+        PICK.rect.sx, PICK.rect.sy = G.drawn(x, y)
     end
     local a = enabled and 1 or 0.4
     local name = '-'
@@ -681,9 +720,12 @@ function G.draw_picker(alpha)
     local tall = 0
     for _, o in ipairs(d.options) do tall = tall + S(o.header ~= nil and HEAD_H or ROW_H) end
     local h = math.min(S(380), sh - S(40), S(50) + math.max(tall, S(60)))
-    local x = math.max(S(8), math.min(sw - w - S(8), r.x))
-    local y = r.y + r.h + S(4)
-    if y + h > sh - S(8) then y = math.max(S(8), r.y - h - S(4)) end
+    -- (by where its box is drawn, and as big as it is drawn: G.drawn)
+    local gw, gh, k = G.display()
+    local x = math.max(S(8), math.min(gw - w * k - S(8), r.sx))
+    local y = r.sy + (r.h + S(4)) * k
+    if y + h * k > gh - S(8) then y = math.max(S(8), r.sy - (h + S(4)) * k) end
+    local hovered = false -- the pointer is on the list
     imgui.SetNextWindowPos({ x, y }, U.ALWAYS)
     imgui.SetNextWindowSize({ w, h }, U.ALWAYS)
     if d.focus > 0 then
@@ -695,6 +737,8 @@ function G.draw_picker(alpha)
     U.push_theme()
     if imgui.Begin('##vanacam_pick', nil, U.WINDOW_FLAGS + U.NO_SAVE) then
         ok, err = pcall(function ()
+            G.begun()
+            hovered = imgui.IsWindowHovered(1 + 2 + 128) -- (the window and the list in it, with the search box held too)
             local dl = imgui.GetWindowDrawList()
             local mg = S(30)
             dl:PushClipRect({ x - mg, y - mg }, { x + w + mg, y + h + mg }, false)
@@ -754,7 +798,7 @@ function G.draw_picker(alpha)
         error(err, 0)
     end
     -- (a hint of the window's own, under the list, isn't said over it)
-    if G.over(x, y, w, h) then TIP.text = nil end
+    if hovered then TIP.text = nil end
     if picked then
         PICK = nil
         return
@@ -763,7 +807,7 @@ function G.draw_picker(alpha)
     if imgui.IsKeyPressed(U.KEY_ESCAPE) then
         PICK = nil
     elseif (imgui.IsMouseClicked(0) or imgui.IsMouseClicked(1)) and U.clock() - d.at > 0.15
-        and not G.over(x, y, w, h) and not G.over(r.x, r.y, r.w, r.h) then
+        and not hovered and not G.over(r.x, r.y, r.w, r.h) then
         PICK = nil
     end
 end
