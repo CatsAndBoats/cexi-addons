@@ -39,6 +39,9 @@ anywhere, drop pins with notes, and share a pin in chat.
   (Pso'Xja's isn't shown: it stands where the game has no map.)
 - **The game's Map button.** With Settings > Override Map Menu Button on, Map in the game's main menu opens this window
   instead. Pick it again with the window open for the game's own map, where Wide Scan is.
+- **A Home Point's teleport list.** With Settings > Override Home Point Map on, the list shows the Home Point under its
+  cursor in a small window of the map alone, ringed and named, in place of the game's own. It has a place and a size of
+  its own, the list keeps the keys and the controller, and it goes when the list closes.
 - **Pins.** An icon (24), a colour (8), a title and a note, kept per character. They are listed and searchable, and
   each shows its grid square.
 - **Sharing.** A pin goes to say, party, linkshell, shout or a tell as a line anyone can read:

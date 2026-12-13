@@ -838,9 +838,10 @@ return function (C)
                     end
                 end
             end
-            -- the teleport crystals
+            -- the teleport crystals (the one a teleport list is on is drawn over everything, below)
+            local spot = st.spot and st.spot.zone == st.zone and st.spot.floor == st.floor and st.spot or nil
             for _, c in ipairs(crystals) do
-                if c.floor == st.floor then
+                if c.floor == st.floor and not (spot and spot.crystal == c.id) then
                     local sx, sy = to_screen(DATA.to_map(f, c.x, c.y))
                     if bare and MM.inside(rect, sx, sy, S(6)) or not bare and sx > x - S(20) and sx < x + w + S(20) and sy > y - S(20) and sy < y + h + S(20) then
                         local hkey = key('cry' .. c.id)
@@ -909,6 +910,22 @@ return function (C)
                 if not live then st.pings = nil end
             end
 
+            -- the Home Point a crystal's teleport list is on: larger, named, with rings going out from it for as long as it is
+            if spot then
+                local sx, sy = to_screen(spot.mx, spot.my)
+                local age = clock() - spot.at
+                local grow = U.ease(math.min(1, age / 0.25))
+                local r = S(30) * (0.7 + 0.3 * grow)
+                disc(sx, sy, S(26) * grow, u32(P.cyan, 0.22))
+                for i = 0, 1 do
+                    local a = (age * 0.55 + i / 2) % 1
+                    ring(sx, sy, S(16) + a * S(38), u32('#000000', 0.4 * (1 - a)), S(4.5))
+                    ring(sx, sy, S(16) + a * S(38), u32(P.cyan, 0.95 * (1 - a)), S(2.5))
+                end
+                if not picture('home_point', sx, sy, r) then dl:AddCircleFilled({ sx, sy }, r * 0.5, u32(P.cyan), 4) end
+                labels[#labels + 1] = { cx = sx, above = sy - r - S(4), below = sy + r + S(4), text = spot.name, color = P.cyan, alpha = grow }
+            end
+
             -- marks another addon put here (Bestiary's spawn points): a glow in its colour, the name over them
             if mk then
                 local col = mk.color
@@ -954,8 +971,10 @@ return function (C)
             end
 
             -- your party and alliance
+            -- (theirs are places in the zone you're in: none on another zone's map)
+            local same_zone = me.ok and me.zone == st.zone
             for _, m in ipairs(C.party) do
-                if m.floor == st.floor then
+                if same_zone and m.floor == st.floor then
                     local pmx, pmy = DATA.to_map(f, m.x, m.y)
                     local sx, sy = to_screen(pmx, pmy)
                     local col = GROUP_COLOR[m.group] or GROUP_COLOR[0]
@@ -970,7 +989,7 @@ return function (C)
             -- your target
             local tg = C.target
             local tsx, tsy
-            if tg and tg.floor == st.floor then tsx, tsy = to_screen(DATA.to_map(f, tg.x, tg.y)) end
+            if tg and same_zone and tg.floor == st.floor then tsx, tsy = to_screen(DATA.to_map(f, tg.x, tg.y)) end
             if tsx and (not bare or MM.inside(rect, tsx, tsy, S(2))) then
                 local sx, sy = tsx, tsy
                 -- (a party member targeted has their own dot and name: the ring goes round it)
