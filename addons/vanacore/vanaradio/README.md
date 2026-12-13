@@ -56,7 +56,10 @@ Only you hear it, and nothing is sent to the server.
 | `/radio on`, `/radio off` | Your choices, or the server's own music everywhere |
 | `/radio zone <name or number>` | A swap row for the zone you are in, that song by day and night; `/radio zone clear` takes the row out |
 | `/radio now` | What is playing, and why |
+| `/radio volume` | Says every volume of Config > Gameplay |
 | `/radio volume <0-100>` | The game's Music Volume |
+| `/radio volume <slider> <0-100>` | Any of them: `music`, `effects`, `action`, `ambient`, `interface`, or `all` (Music and Sound Effects, which everything is under). `+5` and `-5` move it from where it is |
+| `/radio volume mute` | Mutes the game, and the second time puts its volumes back as they were; `/radio volume music mute` for just the one |
 | `/radio mini` | The mini player in place of the window, and back |
 | `/radio scale <pct\|auto>` | The window's size, 60 to 250 |
 | `/radio settings` | The settings |
@@ -107,7 +110,10 @@ A choice made in between is written where the game's own `0x05F` handler writes 
 the song playing with that every frame and changes over by itself. Where that code isn't found (another FFXiMain.dll), a
 `0x05F` is handed to the game instead, which waits for the server's next packet: up to a minute in a quiet place.
 
-The volume is the game's option 10, read and set with the two calls its Config menu uses, and kept by the game.
+The volumes are the game's options 10 (Music) and 9 (Sound Effects), read and set with the two calls its Config menu uses,
+and kept by the game. Action, Ambient and Interface Sounds are VanaCore's own sliders (`[client] sound.*` in `vanacore.ini`),
+shares of Sound Effects: they need its extended game settings on (/vana, HUD > Main Menu: Config).
+`luajit tools/vanaradio_volume_test.lua` runs the commands without the game.
 
 A cutscene sets songs with no packet. Those are seen by reading the eight back: left alone during it, then taken as the
 server's word.

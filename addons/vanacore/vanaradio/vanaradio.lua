@@ -13,7 +13,9 @@ In game (/vanaradio works as well as /radio):
   /radio on | off               VanaRadio's choices, or the server's own music everywhere
   /radio zone <name or number>  a song for the zone you are in; /radio zone clear takes it back
   /radio now                    what is playing, and why
-  /radio volume <0-100>         the game's Music Volume; /radio volume alone says it
+  /radio volume [slider] <0-100>   the game's Music Volume, or another of its sliders: music, effects, action, ambient,
+                                interface, or all (volume.lua); +5 and -5 move it, /radio volume alone says them all
+  /radio volume mute            mutes the game, and again puts its volumes back (/radio volume music mute: just the one)
   /radio mini                   the mini player: the song's name on the screen in place of the window
   /radio scale <pct|auto>       the window's size, 60 to 250
   /radio settings               the settings
@@ -30,7 +32,7 @@ Settings: settings\addons\vanaradio\<Character>\settings.json.
 
 addon.name    = 'vanaradio'
 addon.author  = 'vekien'
-addon.version = '1.3.2'
+addon.version = '1.4.0'
 addon.desc    = 'VanaRadio: play any of the game\'s songs, swap its music, and give music to silent zones.'
 
 local imgui = vana.imgui
@@ -62,6 +64,7 @@ local DEFAULTS = {
     -- the player's playlists: { id, name, songs = { song, ... } } (engine.lua); pl_open: the ones opened in the list on the left
     playlists = {}, pl_next = 1, pl_open = {},
     unmute = 50, -- the Music Volume the speaker goes back to
+    vol_last = {}, vol_muted = {}, -- the other volumes', and what a mute put to 0 (volume.lua)
     -- the mini player: where it is (shares of the screen; x its left or right edge, by align) and how it looks
     mini = { on = false, x = 0.02, y = 0.06, icon = true, color = '#FFFFFF', font = 'inter_semi', size = 18, shadow = true, align = 'left', timer = true },
 }
@@ -114,43 +117,34 @@ local function read_music()
 end
 C.read_music = read_music
 
--- The game's Music Volume (Config > Gameplay: its option 10, 0 to 100), read and set with the game's own calls, as its Config
--- menu does: heard at once, and kept by the game with the character's other settings. nil while it can't be read.
-local VOLUME = { option = 10, get = nil, set = nil }
+-- The game's volumes (Config > Gameplay: its options 10 and 9, 0 to 100), read and set with the game's own calls, as its Config
+-- menu does: heard at once, and kept by the game with the character's other settings. nil while they can't be read.
+local OPTION = { get = nil, set = nil }
 local function find_volume()
     local ffi = require('ffi')
     local get = vana.memory.find('FFXiMain.dll', 0, '8B 0D ?? ?? ?? ?? 85 C9 74 0B 8B 44 24 04 50 E8 ?? ?? ?? ?? C3 83 C8 FF C3')
     local set = vana.memory.find('FFXiMain.dll', 0, '8B 0D ?? ?? ?? ?? 85 C9 74 10 8B 44 24 08 8B 54 24 04 50 52 E8 ?? ?? ?? ?? C3 83 C8 FF C3')
     if (get or 0) == 0 or (set or 0) == 0 then return end
-    VOLUME.get = ffi.cast('int32_t (__cdecl *)(int32_t)', get)
-    VOLUME.set = ffi.cast('int32_t (__cdecl *)(int32_t, int32_t)', set)
+    OPTION.get = ffi.cast('int32_t (__cdecl *)(int32_t)', get)
+    OPTION.set = ffi.cast('int32_t (__cdecl *)(int32_t, int32_t)', set)
 end
-function C.volume()
-    if VOLUME.get == nil then return nil end
-    local v = tonumber(VOLUME.get(VOLUME.option))
-    return v ~= nil and v >= 0 and v <= 100 and v or nil
-end
-function C.set_volume(v)
-    local now = C.volume()
-    if now == nil then return false end
-    v = math.max(0, math.min(100, math.floor(v + 0.5)))
-    if v ~= now then
-        VOLUME.set(VOLUME.option, v)
-        C.rev = C.rev + 1
-    end
-    if v > 0 then cfg.unmute = v end
-    return true
-end
-function C.toggle_mute()
-    local now = C.volume()
-    if now == nil then return end
-    if now > 0 then
-        cfg.unmute = now
-        C.set_volume(0)
-    else
-        C.set_volume((cfg.unmute or 0) > 0 and cfg.unmute or 50)
-    end
-end
+local VOL = require('volume')({
+    cfg = function () return cfg end,
+    option = function (id, v)
+        if OPTION.get == nil then return nil end
+        if v ~= nil then OPTION.set(id, v) end
+        return tonumber(OPTION.get(id))
+    end,
+    -- (VanaCore's own sliders: it takes a change up within half a second)
+    ini = function (key, v)
+        if v ~= nil then vana.config.set('client', key, tostring(v)) end
+        return vana.config.get('client', key)
+    end,
+    changed = function () C.rev = C.rev + 1 end,
+})
+function C.volume() return VOL.get('music') end
+function C.set_volume(v) return VOL.set('music', v) end
+function C.toggle_mute() return VOL.toggle({ 'music' }) end
 
 local function u16(n) return string.char(n % 256, math.floor(n / 256) % 256) end
 local function word(data, at) return data:byte(at + 1) + data:byte(at + 2) * 256 end -- at: from 0
@@ -345,13 +339,20 @@ function C.progress()
     local p = C.PL.paused
     if p then return p.share * p.length, p.length, true end
     local w = C.PL.where()
-    if w and w.song and w.playing and w.length > 0 then return math.min(w.at, w.length), w.length, C.PL.seek_ok end
+    local here = w ~= nil and w.song ~= nil and w.playing and w.length > 0
+    -- (just sent to another place: that place, until the game is there)
+    local at, length = C.PL.settle(w and w.song, here and math.min(w.at, w.length) or nil, here and w.length or nil)
+    if at then return at, length, C.PL.seek_ok end
     local r = cfg.radio
     if w == nil and r.on and cfg.enabled and r.song ~= 0 then return math.min(E.elapsed, E.length(r.song)), E.length(r.song), false end
     return nil
 end
 function C.seek(share)
+    local _, length = C.progress()
+    local w = C.PL.where()
+    local song = w and w.song
     if C.PL.seek(share) then
+        if song and length then C.PL.jumped(song, share * length, length) end
         E.jumped()
         return true
     end
@@ -454,7 +455,9 @@ function C.pause()
     return C.PL.pause()
 end
 function C.resume()
+    local p = C.PL.paused
     if C.PL.resume() then
+        C.PL.jumped(p.song, p.share * p.length, p.length)
         E.jumped()
         return true
     end
@@ -791,7 +794,9 @@ local HELP = {
     '/radio mute: no music, until /radio stop',
     '/radio on, off: your choices, or the server\'s own music',
     '/radio zone <name or number>: a song for this zone; /radio zone clear: taken back',
-    '/radio volume <0-100>: the game\'s Music Volume',
+    '/radio volume <0-100>: the game\'s Music Volume  |  /radio volume: says every volume',
+    '/radio volume <music, effects, action, ambient, interface or all> <0-100, +5 or -5>: any of the game\'s volumes',
+    '/radio volume mute: mutes the game, and again puts its volumes back (/radio volume music mute: just the one)',
     '/radio mini: the song\'s name on the screen in place of the window',
     '/radio now: what is playing  |  /radio scale <pct or auto>  |  /radio settings',
     '/radio playlist <name>: plays a playlist (/radio playlist alone lists them)',
@@ -850,15 +855,9 @@ vana.events.on('command', function (e)
     elseif what == 'mini' or what == 'minimize' then
         if cfg.mini.on and not st.open then C.open(true) else C.minimize() end
     elseif what == 'volume' or what == 'vol' then
-        local n = tonumber((rest:gsub('%%', '')))
-        if C.volume() == nil then say('the game\'s Music Volume can\'t be read here')
-        else
-            if n then
-                C.set_volume(n)
-                config:save()
-            end
-            say('the game\'s Music Volume is ' .. tostring(C.volume()))
-        end
+        local text, set = VOL.command(rest)
+        if set then C.save() end
+        say(text)
     elseif what == 'zone' then
         if E.zone == nil then say('the zone isn\'t known yet: try again after the next one') return true end
         if rest:lower() == 'clear' or rest:lower() == 'none' then

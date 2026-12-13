@@ -134,18 +134,11 @@ return function (C)
     end
 
     -- the place in the song: a bar to drag along, and its time and length after it
-    local SEEK = { drag = nil, share = nil, at = -1e9 }
+    local SEEK = { drag = nil }
     local function seek_bar(dl, x, cy, w)
         local at, length, movable = C.progress()
-        local now = U.clock()
-        -- (just let go of: the song takes a moment to start again there)
-        if SEEK.share ~= nil then
-            if now - SEEK.at > 2 or (at ~= nil and now - SEEK.at > 0.3 and math.abs(at / length - SEEK.share) < 0.02) then SEEK.share = nil end
-        end
-        if at == nil and SEEK.share ~= nil then at, length, movable = SEEK.share * SEEK.length, SEEK.length, false end
         local known = at ~= nil and length ~= nil and length > 0
         local share = known and at / length or 0
-        if SEEK.share ~= nil then share = SEEK.share end
         local times_w = U.measure('00:00 / 00:00', F.semi, T.tiny) + S(12)
         local bx, bw = x, w - times_w
         imgui.SetCursorScreenPos({ bx - S(6), cy - S(8) })
@@ -154,13 +147,13 @@ return function (C)
         if held then
             local mx = imgui.GetMousePos()
             SEEK.drag = math.max(0, math.min(1, (mx - bx) / bw))
-            SEEK.length = length
+            share = SEEK.drag
         end
         if imgui.IsItemDeactivated() and SEEK.drag ~= nil then
-            if C.seek(SEEK.drag) then SEEK.share, SEEK.at = SEEK.drag, now end
+            -- (drawn there from this frame on: C.progress says so until the song has started again)
+            if C.seek(SEEK.drag) then share = SEEK.drag end
             SEEK.drag = nil
         end
-        if held and SEEK.drag then share = SEEK.drag end
         share = math.max(0, math.min(1, share))
         local active = held or (hv > 0.02 and movable)
         local th = S(4) + (active and S(1) or 0)

@@ -230,6 +230,33 @@ return function (C)
         return true
     end
 
+    -- The song takes a moment to start again after a seek, and its place is the old one, none or the beginning meanwhile. Until
+    -- the game is heard to be where it was sent (or two seconds are up), the place is worked out from the seek.
+    -- at, length: what the game says now (nil: nothing); song: the one playing (nil: not known). Returns the two to show.
+    local jump = nil -- { song, at, length (seconds), from (when), agreed (since when the game says the same) }
+    function PL.jumped(song, at, length) jump = { song = song, at = at, length = length, from = C.U.clock() } end
+    function PL.settle(song, at, length)
+        local j = jump
+        if j == nil then return at, length end
+        local now = C.U.clock()
+        if now - j.from > 2 or (song ~= nil and song ~= j.song) then
+            jump = nil
+            return at, length
+        end
+        local there = math.min(j.length, j.at + now - j.from)
+        if at ~= nil and math.abs(at - there) < 1 then
+            j.agreed = j.agreed or now
+            -- (its count stands still for the first third of a second: taken once it has caught up, so the time never steps back)
+            if now - j.agreed > 0.3 and at > there - 0.1 then
+                jump = nil
+                return at, length
+            end
+        else
+            j.agreed = nil
+        end
+        return there, j.length
+    end
+
     -------------------------------------------------------------------------------
     -- Pause: the song stopped where it is, the game's songs left as they are; going on starts it there again
     -------------------------------------------------------------------------------
