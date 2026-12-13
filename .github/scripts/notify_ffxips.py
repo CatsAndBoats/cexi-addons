@@ -9,6 +9,9 @@ Each argument is a release's tag, <addon folder>-v<version>. The site is sent th
 The site must be set up for each listing, on its edit page there: the GitHub URL of this repository, and the tag prefix
 <addon folder>-v. Without the prefix it takes the repository's "latest" release, which isn't the addon's.
 
+GitHub's list of releases can be a minute old (it's cached for 60 seconds), so the site is told after SETTLE seconds, and
+told again if it still sees nothing new.
+
 The releases are out by the time this runs, so nothing here fails the run: whatever goes wrong is a warning on it.
 """
 
@@ -23,7 +26,9 @@ import urllib.error
 import urllib.request
 
 URL = "https://ffxiprivateservers.com/api/addons/github-trigger"
-TRIES = 3
+TRIES = 3  # of one call, while the site is down
+SETTLE = 75  # seconds before the site is told, and before it's told again
+ASKS = 3  # times a listing is asked to update while it's "unchanged"
 
 # addon folder -> its listing, ffxiprivateservers.com/addons/<slug>. One that isn't here has no listing.
 SLUGS = {
@@ -68,27 +73,42 @@ def send(slug: str, key: str, url: str = URL, wait: float = 10) -> tuple[int, di
     return status, answer if isinstance(answer, dict) else {"error": text or "no answer"}
 
 
-def notify(tag: str, key: str, url: str = URL, wait: float = 10) -> bool:
+def notify(tag: str, key: str, url: str = URL, wait: float = 10) -> str:
+    """"done", "unchanged" (the site saw nothing new) or "failed" (warned about)."""
     name = tag.rpartition("-v")[0]
     slug = SLUGS.get(name)
     if not slug:
         print(f"{name}: no listing on ffxiprivateservers.com (SLUGS in notify_ffxips.py), passed over")
-        return True
+        return "done"
     status, answer = send(slug, key, url, wait)
     if not 200 <= status < 300 or not answer.get("ok"):
         warn(f"{name}: listing {slug} not updated (HTTP {status}): {one_line(answer.get('error', answer))}")
-        return False
+        return "failed"
     state, note = one_line(answer.get("status")), one_line(answer.get("note") or "")
-    if state != "unchanged" and tag not in note:
+    if state == "unchanged":
+        print(f"{name}: listing {slug} unchanged. {note}")
+        return "done" if tag in note else "unchanged"
+    if tag not in note:
         warn(f"{name}: listing {slug} may have taken another release than {tag}, check its tag prefix is {name}-v: "
              f"{state}. {note}")
-        return False
-    if state == "unchanged":
-        # Right if the site's own check got there first; wrong if its tag prefix isn't this addon's
-        print(f"{name}: listing {slug} unchanged, the site says it has the latest release already. {note}")
-        return True
+        return "failed"
     print(f"{name}: listing {slug} {state}. {note}")
-    return True
+    return "done"
+
+
+def notify_all(tags: list[str], key: str, url: str = URL, wait: float = 10, settle: float = SETTLE) -> list[str]:
+    """Tells the site of each release, again for those it sees nothing new for. Returns the ones it never took."""
+    left = list(tags)
+    for _ in range(ASKS):
+        if not left:
+            break
+        time.sleep(settle)
+        left = [tag for tag in left if notify(tag, key, url, wait) == "unchanged"]
+    for tag in left:
+        name = tag.rpartition("-v")[0]
+        warn(f"{name}: the site saw no new release after {ASKS} asks. Check listing {SLUGS[name]} has {tag}, "
+             f"and that its tag prefix is {name}-v")
+    return left
 
 
 def main() -> int:
@@ -96,8 +116,7 @@ def main() -> int:
     if not key:
         warn("FFXIPS_API_KEY isn't set, so no listing was updated")
         return 0
-    for tag in sys.argv[1:]:
-        notify(tag, key)
+    notify_all(sys.argv[1:], key)
     return 0
 
 
