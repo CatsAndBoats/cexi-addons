@@ -1,6 +1,6 @@
 -- The scene tracks of a sequence: beside the camera's keys, keys of their own on the same timeline for the field of view,
 -- the sun the shadows are cast by, the weather (and snow made to fall in it), the hour, depth of field and your character's
--- animation. A key is recorded from what is set now (the Scene & Pose and Camera & Settings tabs) at the playhead, and played
+-- animation. A key is recorded from what is set now (the Scene & Pose and Camera tabs) at the playhead, and played
 -- back with the path, or as the playhead is dragged. A track switched off keeps its keys and plays nothing.
 --
 -- In sequences.json, beside a sequence's keys: tracks = { <id> = { on, keys = { { t, ... }... } } }, the keys as:

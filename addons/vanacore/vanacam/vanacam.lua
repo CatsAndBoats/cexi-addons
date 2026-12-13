@@ -74,7 +74,7 @@ local C = {
         -- the path: the playhead, playing, the timeline's drag
         head = 0, playing = false, pending_play = false, rate = 1, last = 0, scrub = false, drag = nil, driving = false,
         selected = 1, sel_track = nil, sel_tkey = 1, we_hid = false, quiet_on = false, binds_on = false, bound = {}, confirm_delete = 0,
-        key_time = { 0 }, name_buf = { '' }, spot_buf = { '' }, key_bufs = {},
+        key_time = { 0 }, name_buf = { '' }, spot_buf = { '' }, catch = nil, key_taken = nil,
         -- the pose
         anim_cat = 0, anim_entry = 0, anim_stem = '', anim_loop = true, anim_speed = 1, anim_loaded = true,
         weather_changing = 0, page_h = {}, typing = false,
@@ -297,7 +297,7 @@ local function draw_window(t, now, cs)
     local sw, sh = vana.ui.screen()
     local max_w = math.max(WIN.min_w, sw / U.scale() - 8) -- (as wide as the screen)
     cfg.w = clamp(tonumber(cfg.w) or DEFAULTS.w, WIN.min_w, max_w)
-    local page = cfg.page
+    local page = st.settings_open and 'settings' or cfg.page
     local subs, sub = V.SUBS[page], V.sub(page)
     local shown = sub ~= nil and page .. '.' .. sub or page
     local noted = st.note ~= nil and now - (st.note_at or 0) < WIN.note_for
@@ -328,11 +328,12 @@ local function draw_window(t, now, cs)
             U.panel(dl, x, y, w, h, P.bg, 1, S(14), P.line)
             local hy = V.header(dl, x, y, w, h, t, cs)
             local lx, lw = x + S(WIN.pad), w - S(WIN.pad) * 2
-            -- the tabs: the one picked shows from the next frame (the window is as tall as this one's page)
+            -- the tabs (none of them, in the settings: any leads out): the one picked shows from the next frame (the window is
+            -- as tall as this one's page)
             local picked, from = G.tabs(dl, '##vc_tabs', lx, y + hy, lw, S(WIN.tabs_h), V.TABS, page)
             if picked ~= page then
                 finish_drag()
-                cfg.page = picked
+                cfg.page, st.settings_open = picked, false
                 C.keep()
             end
             if subs ~= nil then
@@ -407,7 +408,7 @@ vana.events.on('present', function ()
         -- the window opens shown, not hidden; shut with the camera off, it takes what it changed with it (and at the
         -- start, what a game that ended with the camera on left in vanacore.ini)
         if st.open and not st.shown then
-            st.hidden = false
+            st.hidden, st.settings_open = false, false
             st.seen = now
         elseif not st.open and not on then
             if FX.changed() then FX.restore() end
@@ -437,6 +438,8 @@ vana.events.on('present', function ()
         TL.update(now, dt, cs)
     end)
     if not ok then fail('present', err) end
+    -- a key being asked for whose page wasn't drawn (the window or the settings shut): the keys are the game's again
+    if st.catch ~= nil and imgui.GetFrameCount() - (st.catch_frame or -100) > 2 then V.end_catch() end
 
     local t = imgui.GetTime()
     local show = visible() and not TL.hiding()
@@ -753,6 +756,7 @@ vana.events.on('load', function ()
 end)
 
 vana.events.on('unload', function ()
+    if V ~= nil then pcall(V.end_catch) end
     pcall(SQ.stop)
     pcall(FX.restore)
     pcall(anim_off)
