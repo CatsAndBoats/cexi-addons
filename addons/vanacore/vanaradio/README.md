@@ -34,6 +34,7 @@ The game's music as you like it, in a window opened with `/radio`.
   the song where it is, leaving the game's music as it is; play goes on from there. **Stop** is back to the place's music.
 - **Mini player.** Minimize, and only the song's name is left on the screen, with a small radio before it. A click opens the
   window again; Shift and a drag move it. Its icon, timer, shadow, alignment, font, size and colour are in the settings.
+  It's remembered: the game starts with it again until you close the window.
 - **Mouse, keys and controller**, the family's themes, sizes and opacity, kept per character.
 - **Volume.** The slider at the top is the game's own Music Volume (Config > Gameplay), and the speaker mutes it. At 0 the
   window says so, as nothing would be heard. On a controller, the triggers.
