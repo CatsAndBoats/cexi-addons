@@ -701,7 +701,7 @@
       "launcher": {
         "n": "vanaradio",
         "a": "vekien",
-        "v": "1.4.0",
+        "v": "1.4.1",
         "d": "VanaRadio: play any of the game's songs, swap its music, and give music to silent zones.",
         "l": "",
         "sd": "-",
@@ -728,7 +728,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-13T21:16:03Z",
+      "updated": "2026-12-13T22:33:03Z",
       "manifest": "manifests/a_vanaradio.json"
     },
     "a_vanastore": {
