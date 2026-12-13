@@ -13,9 +13,9 @@ the clients keep them, so a folder copies straight into place.
 | Party Finder 2.2 | VanaCore | [`addons/vanacore/partyfinder-vanacore`](addons/vanacore/partyfinder-vanacore) | [releases](https://github.com/CatsAndBoats/cexi-addons/releases?q=partyfinder-vanacore&expanded=true) | The same finder rewritten for VanaCore's native API: glass cards, slots, themes, sound packs |
 | Auction House 1.0 | VanaCore | [`addons/vanacore/auctionhouse-vanacore`](addons/vanacore/auctionhouse-vanacore) | [releases](https://github.com/CatsAndBoats/cexi-addons/releases?q=auctionhouse-vanacore&expanded=true) | The auction house as its own window: stock, sale history and graphs, watch list, selling, sold notices |
 | Clawmark 1.0 | VanaCore | [`addons/vanacore/clawmark-vanacore`](addons/vanacore/clawmark-vanacore) | [releases](https://github.com/CatsAndBoats/cexi-addons/releases?q=clawmark-vanacore&expanded=true) | Raid-style marks over targets, shared with your party and alliance; folds into an assist bar |
-| VanaMaps 1.1 | VanaCore | [`addons/vanacore/vanamaps`](addons/vanacore/vanamaps) | [releases](https://github.com/CatsAndBoats/cexi-addons/releases?q=vanamaps&expanded=true) | Every zone's map as a window: pan and zoom, you and your party on it, signposts into neighbouring zones, pins with notes shared in chat, a bare map that fades as you walk; on CatsEyeXI, every zone's monsters with their spawn points and drops, who drops an item, and a card for the monster you target |
-| VanaRadio 1.3 | VanaCore | [`addons/vanacore/vanaradio`](addons/vanacore/vanaradio) | [releases](https://github.com/CatsAndBoats/cexi-addons/releases?q=vanaradio&expanded=true) | The game's music as you like it: any song, swaps for towns, fields, dungeons, battle and the rest, and music for the zones that have none |
-| VanaCam 1.1 | VanaCore | [`addons/vanacore/vanacam`](addons/vanacore/vanacam) | [releases](https://github.com/CatsAndBoats/cexi-addons/releases?q=vanacam&expanded=true) | The free camera as a photo studio (`/photo`, `/freecam`): lens, orbit, framing guides, weather, time and cloud speed, looks and depth of field, poses, a clean-shot shutter, and a sequencer for camera paths with the lens, sun, weather, time, focus and animation changing along them |
+| VanaMaps 1.2 | VanaCore | [`addons/vanacore/vanamaps`](addons/vanacore/vanamaps) | [releases](https://github.com/CatsAndBoats/cexi-addons/releases?q=%22releases%2Fdownload%2Fvanamaps%22&expanded=true) | Every zone's map as a window: pan and zoom, you and your party on it, zone lines into neighbouring zones, teleport crystals, pins with notes shared in chat, and a minimap you can shape, turn and fade; on CatsEyeXI, every zone's monsters with their spawn points and drops, who drops an item, and a card for the monster you target |
+| VanaRadio 1.3 | VanaCore | [`addons/vanacore/vanaradio`](addons/vanacore/vanaradio) | [releases](https://github.com/CatsAndBoats/cexi-addons/releases?q=%22releases%2Fdownload%2Fvanaradio%22&expanded=true) | The game's music as you like it: any song, swaps for towns, fields, dungeons, battle and the rest, and music for the zones that have none |
+| VanaCam 1.1 | VanaCore | [`addons/vanacore/vanacam`](addons/vanacore/vanacam) | [releases](https://github.com/CatsAndBoats/cexi-addons/releases?q=%22releases%2Fdownload%2Fvanacam%22&expanded=true) | The free camera as a photo studio (`/photo`, `/freecam`): lens, orbit, framing guides, weather, time and cloud speed, looks and depth of field, poses, a clean-shot shutter, and a sequencer for camera paths with the lens, sun, weather, time, focus and animation changing along them |
 
 Each folder has its own README with what it does, its commands and how it talks to the server.
 
@@ -121,8 +121,9 @@ Addons are checked against the [addon policy](https://catseyexi.com/addon-policy
   even where two addons carry the same files.
 - **Shared source lives in `tools/`.** [`tools/make_ui.py`](tools/make_ui.py) builds the drawing kit and themes of the
   Auction House and Clawmark (`<addon>/ui.lua`) from Party Finder's helpers (VanaMaps too), so they all look the same: change Party
-  Finder, then run `python tools/make_ui.py` from anywhere. VanaMaps' `regions.lua` and `exits.lua` are written from the
-  server's source by `tools/make_vanamaps_regions.py` and `tools/make_vanamaps_exits.py`.
+  Finder, then run `python tools/make_ui.py` from anywhere. VanaMaps' `regions.lua`, `exits.lua` and `crystals.lua` are
+  written from the server's source by `tools/make_vanamaps_regions.py`, `tools/make_vanamaps_exits.py` and
+  `tools/make_vanamaps_crystals.py`.
 
 ## History
 
