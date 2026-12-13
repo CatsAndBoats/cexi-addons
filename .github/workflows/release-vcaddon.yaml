@@ -6,6 +6,7 @@ run-name: "Release ${{ inputs.addon }}${{ inputs.force && ' (replace)' || '' }}$
 # its .vcaddon as the one asset: what players double-click, install with /vana > Addons > Install from file, or open from
 # a web page as vanacore://install/<the asset's address>. Run by hand only (Actions > Release .vcaddon): it releases
 # each addon whose addon.version is new and passes over one released already. See .github/scripts/release_vcaddon.py.
+# Then ffxiprivateservers.com is told, so the addon's listing there is updated at once (notify_ffxips.py).
 #
 # Nothing outlives the run but the releases: packages are built in the runner's temp folder, uploaded and deleted, no
 # workflow artifact is ever uploaded, and the last step deletes every workflow artifact in the repo, from any workflow.
@@ -85,6 +86,7 @@ jobs:
         run: python3 tools/vcaddon/test_pack.py
 
       - name: Release
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
           ONLY: ${{ inputs.addon != 'every new addon' && inputs.addon || '' }}
@@ -95,6 +97,15 @@ jobs:
           if [ "$FORCE" = "true" ]; then flags+=(--force); fi
           if [ "$DRY_RUN" = "true" ]; then flags+=(--dry-run); fi
           python3 .github/scripts/release_vcaddon.py --only "$ONLY" --work "$RUNNER_TEMP/vcaddon" "${flags[@]}"
+
+      # A step here, not a workflow on "release: published": GitHub starts no workflow for a release made with the
+      # workflow's own token, which these are. It runs for what did go up even if another addon's release failed.
+      - name: Update ffxiprivateservers.com
+        if: ${{ !cancelled() && steps.release.outputs.released != '' }}
+        env:
+          FFXIPS_API_KEY: ${{ secrets.FFXIPS_API_KEY }}
+          RELEASED: ${{ steps.release.outputs.released }}
+        run: python3 .github/scripts/notify_ffxips.py $RELEASED
 
       # Every workflow artifact in the repo goes, from this run and from any other workflow's runs, all pages of
       # them. A dry run only lists them. One that's gone already (deleted by hand or expired) is
