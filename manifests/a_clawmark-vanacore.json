@@ -6,8 +6,8 @@
  "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/vanacore/clawmark-vanacore/",
  "files": {
   "clawmark-vanacore.lua": {
-   "h": "5468e6",
-   "s": 107066
+   "h": "ecef45",
+   "s": 107068
   },
   "fonts/Inter-Bold.ttf": {
    "h": "9461e7",
