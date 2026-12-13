@@ -6,8 +6,8 @@
  "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/vanacore/vanamaps/",
  "files": {
   "bestiary/card.lua": {
-   "h": "3cc337",
-   "s": 70979
+   "h": "747ad6",
+   "s": 70933
   },
   "bestiary/data.lua": {
    "h": "a816d2",
@@ -22,16 +22,20 @@
    "s": 3752
   },
   "bestiary/tab.lua": {
-   "h": "5c589d",
-   "s": 32190
+   "h": "026c56",
+   "s": 32006
   },
   "canvas.lua": {
-   "h": "681f48",
-   "s": 53888
+   "h": "b13bc7",
+   "s": 67710
+  },
+  "crystals.lua": {
+   "h": "60bfe3",
+   "s": 4499
   },
   "exits.lua": {
-   "h": "dbaba2",
-   "s": 25643
+   "h": "fe8148",
+   "s": 25675
   },
   "fonts/Inter-Bold.ttf": {
    "h": "9461e7",
@@ -62,16 +66,28 @@
    "s": 390340
   },
   "gfx.lua": {
-   "h": "749823",
-   "s": 14339
+   "h": "c550c3",
+   "s": 35396
+  },
+  "icons/home_point.png": {
+   "h": "a859c6",
+   "s": 5306
+  },
+  "icons/zone_line.png": {
+   "h": "4c6fa9",
+   "s": 2932
   },
   "mapdata.lua": {
-   "h": "f56529",
-   "s": 11898
+   "h": "96a511",
+   "s": 12352
   },
   "maptex.lua": {
-   "h": "36ebbb",
-   "s": 19289
+   "h": "dff289",
+   "s": 18109
+  },
+  "minimap.lua": {
+   "h": "3c12e0",
+   "s": 37326
   },
   "pad.lua": {
    "h": "f0870a",
@@ -82,20 +98,20 @@
    "s": 6898
   },
   "regions.lua": {
-   "h": "f7e77e",
-   "s": 4801
+   "h": "35d671",
+   "s": 4990
   },
   "sidebar.lua": {
-   "h": "f6a7a1",
-   "s": 20035
+   "h": "6ec3fc",
+   "s": 18901
   },
   "ui.lua": {
    "h": "05f3d7",
    "s": 43211
   },
   "vanamaps.lua": {
-   "h": "a2c287",
-   "s": 80283
+   "h": "c1613c",
+   "s": 93073
   }
  }
 }

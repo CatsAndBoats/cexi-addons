@@ -104,11 +104,15 @@ return function (C)
         if where ~= '' then
             local zx = x + S(41) + tw + S(16)
             G.icon(dl, zx, mid + S(1), CP.pin, P.dim, T.tiny)
-            U.text_mid(dl, zx + S(9), mid + S(1), U.fit(where, F.text, T.small, w - tw - S(180)), P.dim, F.text, T.small)
+            U.text_mid(dl, zx + S(9), mid + S(1), U.fit(where, F.text, T.small, w - tw - S(211)), P.dim, F.text, T.small)
         end
         local size, gap = math.floor(S(26) + 0.5), math.floor(S(5) + 0.5) -- (whole pixels, so they're spaced alike)
         local ix, iy = math.floor(x + w - S(12) + 0.5) - size, mid - size / 2
         if G.icon_button(dl, '##vr_close', ix, iy, size, CP.xmark, P.dim, 'Close (Esc)') then C.open(false) end
+        ix = ix - size - gap
+        if G.icon_button(dl, '##vr_settings', ix, iy, size, CP.gear, st.settings_open and P.accent or P.dim, 'Settings', st.settings_open) then
+            st.settings_open = not st.settings_open
+        end
         ix = ix - size - gap
         if G.icon_button(dl, '##vr_min', ix, iy, size, CP.minimize, P.dim, 'Minimize to the song\'s name') then C.minimize() end
         ix = ix - size - gap
@@ -1474,15 +1478,18 @@ return function (C)
     -- The pages
     ---------------------------------------------------------------------------
 
-    local DRAW = { songs = songs_page, swaps = swaps_page, custom = custom_page, settings = settings_page }
+    local DRAW = { songs = songs_page, swaps = swaps_page, custom = custom_page }
 
     function V.body(dl, x, y, w, h, t, dt)
-        local page = G.tabs(dl, '##vr_page', x, y, w, S(26), C.PAGES, cfg.page)
-        if page ~= cfg.page then
-            cfg.page = page
+        -- (none of the tabs in the settings: any of them leads out)
+        local now = nil
+        if not st.settings_open then now = cfg.page end
+        local page = G.tabs(dl, '##vr_page', x, y, w, S(26), C.PAGES, now)
+        if page ~= now then
+            cfg.page, st.settings_open = page, false
             C.save()
         end
-        local draw = DRAW[cfg.page] or songs_page
+        local draw = st.settings_open and settings_page or DRAW[cfg.page] or songs_page
         draw(dl, x, y + S(34), w, h - S(34))
     end
 

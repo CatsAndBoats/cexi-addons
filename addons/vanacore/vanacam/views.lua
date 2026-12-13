@@ -1,5 +1,5 @@
--- VanaCam's window: the header, its three tabs (Sequencer, Scene & Pose, Camera & Settings) and, under the last
--- two, their own (V.SUBS): a page for each. Each page draws from the top down and returns where it ended; the window is as tall as the
+-- VanaCam's window: the header, its three tabs (Sequencer, Scene & Pose, Camera) and, under the last two, their own
+-- (V.SUBS): a page for each, and one for the settings, behind the header's gear. Each page draws from the top down and returns where it ended; the window is as tall as the
 -- page was the frame before (vanacam.lua).
 return function (C)
     local imgui = vana.imgui
@@ -18,18 +18,17 @@ return function (C)
 
     V.TABS = {
         { 'sequencer', 'Sequencer', CP.route }, { 'scene', 'Scene & Pose', CP.cloud_sun },
-        { 'camera', 'Camera & Settings', CP.video },
+        { 'camera', 'Camera', CP.video },
     }
     -- a tab's own tabs, the first one shown till another is picked (cfg.sub: tab -> the one picked); a third name is the
     -- short one, for a window too narrow for the full ones
     V.SUBS = {
         scene = { { 'weather', 'Weather and time', 'Weather' }, { 'sun', 'Sun and shadows', 'Sun' }, { 'character', 'Character' },
             { 'world', 'World' }, { 'colour', 'Looks and colour', 'Looks' }, { 'focus', 'Depth of field', 'Focus' }, { 'effects', 'Effects' } },
-        camera = { { 'flight', 'Flight' }, { 'orbit', 'Orbit' }, { 'guides', 'Guides' }, { 'spots', 'Spots' }, { 'shutter', 'Shutter' },
-            { 'window', 'Window' }, { 'keys', 'Keys' } },
+        camera = { { 'flight', 'Flight' }, { 'orbit', 'Orbit' }, { 'guides', 'Guides' }, { 'spots', 'Spots' }, { 'shutter', 'Shutter' } },
     }
     -- the pages of VanaCam 1.0 (and the Look tab, its own tabs among Scene & Pose's now) and where they went
-    V.MOVED = { look = { 'scene', 'colour' }, path = { 'sequencer' }, pose = { 'scene', 'character' }, setup = { 'camera', 'window' } }
+    V.MOVED = { look = { 'scene', 'colour' }, path = { 'sequencer' }, pose = { 'scene', 'character' }, setup = { 'camera' } }
 
     -- the tab's own tab that is shown; nil for a tab without any
     function V.sub(id)
@@ -84,7 +83,7 @@ return function (C)
     end
 
     ---------------------------------------------------------------------------
-    -- The header: the name, what the camera is doing, and the shutter, the camera's power, hide and close
+    -- The header: the name, what the camera is doing, and the shutter, the camera's power, hide, the settings and close
     ---------------------------------------------------------------------------
 
     V.HEADER = 44
@@ -108,6 +107,10 @@ return function (C)
         local size, gap = math.floor(S(26) + 0.5), math.floor(S(5) + 0.5) -- (whole pixels, so they're spaced alike)
         local ix, iy = math.floor(x + w - S(12) + 0.5) - size, mid - size / 2
         if G.icon_button(dl, '##vc_close', ix, iy, size, CP.xmark, P.dim, cs.on and 'Exit the camera and close' or 'Close') then C.exit() end
+        ix = ix - size - gap
+        if G.icon_button(dl, '##vc_settings', ix, iy, size, CP.gear, st.settings_open and P.accent or P.dim, 'Settings', st.settings_open) then
+            st.settings_open = not st.settings_open
+        end
         if cs.on then
             ix = ix - size - gap
             if G.icon_button(dl, '##vc_hide', ix, iy, size, CP.minimize, P.dim, 'Hide this window: the camera stays on. Esc brings it back.') then C.hide() end
@@ -124,7 +127,7 @@ return function (C)
 
     ---------------------------------------------------------------------------
     -- Camera: where it is, how it flies and the lens; Orbit; the guides; the zone's spots (and, at the end of this file, the
-    -- shutter, the window and the keys)
+    -- shutter)
     ---------------------------------------------------------------------------
 
     local LAG_DEFAULT, SPEED_DEFAULT = 0.35, 10
@@ -1499,24 +1502,27 @@ return function (C)
     end
 
     ---------------------------------------------------------------------------
-    -- Camera's last pages: the window, the shutter, the keys
+    -- Camera's last page, the shutter; and the settings: the window and the keys
     ---------------------------------------------------------------------------
 
     local TIMERS = { { 0, 'Off' }, { 3, '3 s' }, { 5, '5 s' }, { 10, '10 s' } }
-    local KEYS = {
-        { { 'W', 'A', 'S', 'D' }, 'Fly forward, left, back and right' },
-        { { 'E', 'Space' }, 'Up' },
-        { { 'Q', 'C' }, 'Down' },
-        { { 'Shift' }, 'Four times as fast' },
-        { { 'Drag' }, 'Look, with either mouse button; the wheel sets the speed' },
-        { { 'V' }, 'First person: hides your character' },
-        { { 'Esc' }, 'This window again, once it is hidden' },
-        { { 'F11' }, 'Hides the interface, this window too' },
+    -- the camera's own keys, in two columns: what each does, and more of it for the pointer
+    local GUIDE = {
+        { 'FLYING', { { 'W', 'A', 'S', 'D' }, 'Move', 'Fly forward, left, back and right.' }, { { 'E', 'Space' }, 'Up' }, { { 'Q', 'C' }, 'Down' },
+            { { 'Shift' }, 'Go faster', 'Four times as fast, while it is held.' }, { { 'Wheel' }, 'Set the speed' } },
+        { 'VIEW', { { 'Drag' }, 'Look around', 'With either mouse button, or the arrow keys.' }, { { 'V' }, 'First person', 'Hides your character.' },
+            { { 'Esc' }, 'Show this window', 'This window again, once it is hidden.' }, { { 'F11' }, 'Hide the interface', 'The game\'s and this window too.' } },
     }
+    -- (while Space plays the path, the Sequencer's switch)
+    local UP_ALONE = { { 'E' }, 'Up' }
+    local SPACE_PLAYS = { { 'Space' }, 'Play the path', 'Or stops it. The keyboard button on the Sequencer turns this off.' }
+    -- the keys a shortcut can't have: they fly the camera
+    local FLYING = { w = true, a = true, s = true, d = true, e = true, q = true, c = true, v = true, space = true, f11 = true,
+        left = true, right = true, up = true, down = true }
     local BINDS = {
-        { 'key_add', 'Record key', 'Records a key of the path where the camera is.' },
-        { 'key_play', 'Play key', 'Plays the path, or stops it.' },
-        { 'key_shot', 'Shutter key', 'Takes a photo.' },
+        { 'key_add', 'Record', CP.plus, 'Records a key of the path where the camera is.' },
+        { 'key_play', 'Play', CP.play, 'Plays the path, or stops it.' },
+        { 'key_shot', 'Shutter', CP.camera, 'Takes a photo.' },
     }
 
     local function page_window(dl, x, y, w)
@@ -1590,48 +1596,138 @@ return function (C)
         return y
     end
 
-    local function page_keys(dl, x, y, w)
-        local cx, cy = x + S(LBL), nil
-        -- the binds that exist while the camera is on: a key's name as /bind takes it, or off
+    local KEY_NAMES = { mbutton = 'Middle button', xbutton1 = 'Mouse 4', xbutton2 = 'Mouse 5' }
+    local function key_label(key)
+        local mods, name = SQ.split_key(key)
+        return (mods.ctrl and 'Ctrl + ' or '') .. (mods.alt and 'Alt + ' or '') .. (mods.shift and 'Shift + ' or '') .. (KEY_NAMES[name] or name:upper())
+    end
+
+    local function set_key(id, key)
+        -- (a key another of the three has moves to this one)
         for _, b in ipairs(BINDS) do
-            cy = y + S(ROW) / 2
-            G.label(dl, x, cy, CP.keyboard, b[2], SQ.key_setting(b[1]) ~= nil, true,
-                b[3] .. ' A key\'s name as /bind takes it (r, f9, numpad1...), or off. Only while the camera is on.', S(LBL))
-            local buf = st.key_bufs[b[1]]
-            if buf == nil then
-                buf = { tostring(cfg[b[1]] or 'off') }
-                st.key_bufs[b[1]] = buf
-            end
-            imgui.SetCursorScreenPos({ cx, cy - S(11) })
-            local _, active, _, left = G.field('##vc_bind_' .. b[1], 'off', buf, S(90), T.small, 16)
-            if left then
-                local text = (buf[1] or ''):lower():gsub('%s', '')
-                cfg[b[1]] = text ~= '' and text or 'off'
-                buf[1] = cfg[b[1]]
-                C.keep()
-                if st.binds_on then SQ.set_binds(true) end
-            elseif not active and buf[1] ~= tostring(cfg[b[1]] or 'off') then
-                buf[1] = tostring(cfg[b[1]] or 'off')
-            end
-            y = y + S(ROW)
+            if key ~= 'off' and b[1] ~= id and SQ.key_setting(b[1]) == key then cfg[b[1]] = 'off' end
         end
-        y = y + S(4)
-        for _, item in ipairs(KEYS) do
-            cy = y + S(11)
-            local kx = x + S(2)
-            for _, cap in ipairs(item[1]) do kx = kx + G.keycap(dl, kx, cy, cap) + S(3) end
-            U.text_mid(dl, math.max(kx + S(6), x + S(LBL) + S(24)), cy, item[2], P.dim, F.text, T.tiny)
-            y = y + S(22)
+        cfg[id] = key
+        st.key_taken = nil
+        C.keep()
+        if st.binds_on then SQ.set_binds(true) end
+    end
+
+    -- "Press a key": VanaCore's capture keeps every key from the game until it's ended, so it's ended whichever way its
+    -- page goes (vanacam.lua, when a frame hasn't drawn it)
+    function V.end_catch()
+        if st.catch ~= nil then pcall(vana.binds.capture_end) end
+        st.catch = nil
+    end
+
+    local function catch_key()
+        st.catch_frame = imgui.GetFrameCount()
+        st.seen = U.clock()
+        local cap = vana.binds.capture()
+        if cap == nil or cap.cancelled or not (cap.active or cap.done) then
+            V.end_catch()
+        elseif cap.done and cap.key then
+            local id, name = st.catch, tostring(cap.key):lower()
+            V.end_catch()
+            if FLYING[name] and not cap.ctrl and not cap.alt then
+                C.say(key_label(name) .. ' is one of the camera\'s own keys: pick another.')
+            else
+                set_key(id, (cap.ctrl and '^' or '') .. (cap.alt and '!' or '') .. (cap.shift and '+' or '') .. name)
+            end
         end
+    end
+
+    -- a shortcut: its name, and its key as a button that takes the next key pressed
+    local function shortcut(dl, b, x, y, w)
+        local id = b[1]
+        local key, catching = SQ.key_setting(id), st.catch == id
+        local taken = key ~= nil and st.key_taken[id] or nil
+        G.label(dl, x, y + S(10), b[3], b[2], key ~= nil, true, b[4], w - S(22))
+        if key ~= nil and not catching and G.tool(dl, '##vc_nokey_' .. id, x + w - S(G.TOOL_W) + S(5), y + S(10), CP.xmark, false, true, 'No key') then
+            V.end_catch()
+            set_key(id, 'off')
+        end
+        local by, h, r = y + S(22), S(26), S(8)
+        imgui.SetCursorScreenPos({ x, by })
+        local pressed, over, hv = U.hit('##vc_key_' .. id, w, h, r)
+        local color = (catching and P.gold) or (taken and P.warn) or (key ~= nil and P.accent) or P.faint
+        dl:AddRectFilled({ x, by }, { x + w, by + h }, u32(color, (catching and 0.14 or 0.08) + 0.12 * hv), r)
+        dl:AddRect({ x, by }, { x + w, by + h }, u32(color, (catching and 0.95 or 0.45) + (catching and 0 or 0.5 * hv)), r, 15, 1)
+        local text = (catching and 'Press a key...') or (key ~= nil and key_label(key)) or 'Set a key'
+        local font = (catching or key == nil) and F.text or F.semi
+        U.text_center(dl, x, by + h / 2, w, U.fit(text, font, T.small, w - S(10)), (catching and P.gold) or (key ~= nil and P.text) or mix(P.dim, P.text, hv), font, T.small)
+        if over and not catching then
+            G.tip(taken and (key_label(key) .. ' already runs ' .. taken .. ', so it is left to that. Click to pick another.')
+                or (b[4] .. ' Click, then press the key you want. It works only while the camera is on.'))
+        end
+        if pressed then
+            V.end_catch()
+            if not catching then
+                pcall(vana.binds.capture_begin)
+                st.catch, st.catch_frame = id, imgui.GetFrameCount()
+            end
+        end
+    end
+
+    local function page_keys(dl, x, y, w)
+        if st.catch ~= nil then catch_key() end
+        -- (which of them a bind of the player's own has, looked up once a second)
+        local now = U.clock()
+        if st.key_taken == nil or now - (st.key_taken.at or 0) > 1 or now < st.key_taken.at then
+            st.key_taken = { at = now }
+            for _, b in ipairs(BINDS) do
+                local key = SQ.key_setting(b[1])
+                local ok, command = pcall(SQ.bound_already, key)
+                if key ~= nil and ok then st.key_taken[b[1]] = command end
+            end
+        end
+        local gap = S(8)
+        local tw = math.min((w - gap * 2) / 3, S(170))
+        for i, b in ipairs(BINDS) do shortcut(dl, b, x + (i - 1) * (tw + gap), y, tw) end
+        y = y + S(60)
+
+        local cw, rows = math.min(w / 2, S(CELL_W)), 0
+        for c, column in ipairs(GUIDE) do
+            if cfg.space_play == true then
+                column = { unpack(column) }
+                if c == 1 then column[3] = UP_ALONE else column[#column + 1] = SPACE_PLAYS end
+            end
+            local cx = x + (c - 1) * cw
+            U.text_mid(dl, cx + S(2), y + S(8), column[1], P.faint, F.semi, T.tiny)
+            -- (the words of a column start together, past its widest keys)
+            local caps = 0
+            for i = 2, #column do
+                local kw = 0
+                for _, cap in ipairs(column[i][1]) do kw = kw + U.measure(cap, F.semi, T.tiny) + S(13) end
+                caps = math.max(caps, kw)
+            end
+            for i = 2, #column do
+                local item = column[i]
+                local cy, kx = y + S(8) + (i - 1) * S(23), cx + S(2)
+                for _, cap in ipairs(item[1]) do kx = kx + G.keycap(dl, kx, cy, cap) + S(3) end
+                local sx = cx + S(2) + caps + S(6)
+                U.text_mid(dl, sx, cy, U.fit(item[2], F.text, T.small, cx + cw - sx - S(4)), mix(P.dim, P.text, 0.35), F.text, T.small)
+                if item[3] and G.over(cx, cy - S(11), cw, S(22)) then G.tip(item[3]) end
+            end
+            rows = math.max(rows, #column - 1)
+        end
+        return y + S(20) + rows * S(23)
+    end
+
+    local function page_settings(dl, x, y, w)
+        local open
+        y, open = part(dl, 'window', x, y, w, 'WINDOW')
+        if open then y = page_window(dl, x, y, w) end
+        y, open = part(dl, 'keys', x, y, w, 'KEYS')
+        if open then y = page_keys(dl, x, y, w) end
         return y
     end
 
     local PAGES = {
-        sequencer = page_sequencer,
+        sequencer = page_sequencer, settings = page_settings,
         scene = { weather = page_weather, sun = page_sun, character = page_character, world = page_world,
             colour = page_colour, focus = page_focus, effects = page_effects },
-        camera = { flight = page_flight, orbit = page_orbit, guides = page_guides, spots = page_spots, shutter = page_shutter,
-            window = page_window, keys = page_keys },
+        camera = { flight = page_flight, orbit = page_orbit, guides = page_guides, spots = page_spots, shutter = page_shutter },
     }
 
     -- the rows of a tab (and of its own tab, V.sub), from y down; returns where they end

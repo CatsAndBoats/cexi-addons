@@ -13,6 +13,7 @@ return function (C)
     local imgui = vana.imgui
     local cfg, st = C.cfg, C.st
     local glyph, tip, PAD_X = K.glyph, K.tip, K.PAD_X
+    local MOB_H, ITEM_H = 40, 30 -- a monster's row and an item's, with the gap under them
 
     local BT = {}
     local L = {
@@ -78,12 +79,12 @@ return function (C)
 
     local function pill_toggle(dl, key, x, cy, label, on, color, g)
         local lw = U.measure(label, F.semi, T.tiny)
-        local w, h = lw + S(g and 30 or 18), S(22)
+        local w, h = lw + S(g and 28 or 16), S(20)
         imgui.SetCursorScreenPos({ x, cy - h / 2 })
         local pressed, _, hv = U.hit(key, w, h, h / 2)
         dl:AddRectFilled({ x, cy - h / 2 }, { x + w, cy + h / 2 }, u32(color, on and 0.24 or (0.04 + 0.08 * hv)), h / 2)
         dl:AddRect({ x, cy - h / 2 }, { x + w, cy + h / 2 }, u32(color, on and 0.9 or (0.25 + 0.35 * hv)), h / 2, 15, 1)
-        local tx = x + S(9)
+        local tx = x + S(8)
         if g then
             glyph(dl, tx + S(6), cy, g, on and color or mix(color, P.dim, 0.4), T.tiny)
             tx = tx + S(14)
@@ -186,7 +187,8 @@ return function (C)
     function BT.show(opts)
         opts = opts or {}
         if not st.open then C.open(true) end
-        cfg.sidebar, cfg.side_tab = true, 'monsters'
+        C.show_side(true)
+        cfg.side_tab = 'monsters'
         st.settings_open = false
         if opts.item then
             pick_item(opts.item)
@@ -222,18 +224,17 @@ return function (C)
     end
 
     local function mob_row(m, i)
-        return { h = S(46), draw = function (dl, x, y, w, h)
+        return { h = S(MOB_H), draw = function (dl, x, y, w, h)
             local on = L.sel == key_of(m)
             imgui.SetCursorScreenPos({ x, y })
-            local pressed, hovered, hv = U.hit('##vm_bm' .. i, w, h - S(4), S(8))
+            local pressed, hovered, hv = U.hit('##vm_bm' .. i, w, h - S(3), S(8))
             if on then
-                dl:AddRectFilled({ x, y }, { x + w, y + h - S(4) }, u32(P.accent, 0.20), S(8))
-                dl:AddRectFilled({ x, y + S(8) }, { x + S(3), y + h - S(12) }, u32(P.accent), S(2))
+                C.G.marked(dl, x, y, w, h - S(3), 0.2)
             elseif hv > 0.01 then
-                dl:AddRectFilled({ x, y }, { x + w, y + h - S(4) }, u32(P.text, 0.06 * hv), S(8))
+                dl:AddRectFilled({ x, y }, { x + w, y + h - S(3) }, u32(P.text, 0.06 * hv), S(8))
             end
             local col = level_color(m.maxLevel)
-            local cx, cy, r = x + S(21), y + (h - S(4)) / 2, S(13)
+            local cx, cy, r = x + S(18), y + (h - S(3)) / 2, S(12)
             dl:AddCircleFilled({ cx, cy }, r, u32(mix(col, P.ink, 0.8)), 24)
             dl:AddCircle({ cx, cy }, r, u32(col, 0.8), 24, S(1.2))
             glyph(dl, cx, cy, m.nm and G.crown or sigil_of(m.family), m.nm and P.gold or col, T.small)
@@ -248,12 +249,12 @@ return function (C)
             if m.link then glyph(dl, rx - S(6), cy, G.link, P.warn, T.tiny) rx = rx - S(17) end
             if m.aggro then glyph(dl, rx - S(6), cy, G.eye, P.danger, T.tiny) rx = rx - S(17) end
             if m.dynamic then glyph(dl, rx - S(6), cy, G.flag, '#7FB8FF', T.tiny) rx = rx - S(17) end
-            local nx = x + S(42)
+            local nx = x + S(36)
             local name = D.pretty(m.name) or '?'
-            U.text(dl, nx, cy - S(14), U.fit(name, F.semi, T.small, rx - nx - S(4)), on and '#FFFFFF' or P.text, F.semi, T.small)
+            U.text(dl, nx, cy - S(15), U.fit(name, F.semi, T.small, rx - nx - S(4)), on and '#FFFFFF' or P.text, F.semi, T.small)
             local n = #(m.spawns or {})
             local sub = (level_words(m.minLevel, m.maxLevel) or 'Lv ?') .. (n > 0 and ('  ·  ' .. n .. (n == 1 and ' spawn' or ' spawns')) or '')
-            U.text(dl, nx, cy + S(2), U.fit(sub, F.text, T.tiny, rx - nx - S(4)), mix(col, P.dim, 0.35), F.text, T.tiny)
+            U.text(dl, nx, cy + S(1), U.fit(sub, F.text, T.tiny, rx - nx - S(4)), mix(col, P.dim, 0.35), F.text, T.tiny)
             if hovered then
                 local words = {}
                 if m.aggro then words[#words + 1] = 'aggressive' end
@@ -270,24 +271,24 @@ return function (C)
         local bottom = y + h
         local data, state, why = D.zone(L.zone)
         field('##vm_bq', 'Filter monsters, or find an item', L.q, x, y, w)
-        y = y + S(42)
+        y = y + S(30)
         local px = x
         local function flag(key, label, color, g)
             local p, pw = pill_toggle(dl, '##vm_bf' .. key, px, y + S(11), label, L.only[key], color, g)
             if p then L.only[key] = not L.only[key] end
-            px = px + pw + S(5)
+            px = px + pw + S(4)
         end
         flag('aggro', 'Aggro', P.danger, G.eye)
         flag('nm', 'NM', P.gold, G.crown)
         flag('drops', 'Drops', P.accent, G.sack)
-        local sp = pill_toggle(dl, '##vm_bsort', x + w - S(50), y + S(11), L.sort == 'level' and 'Lv' or 'A–Z', true, P.dim)
+        local sp = pill_toggle(dl, '##vm_bsort', x + w - S(39), y + S(11), L.sort == 'level' and 'Lv' or 'A–Z', true, P.dim)
         if sp then L.sort = L.sort == 'level' and 'name' or 'level' end
-        y = y + S(30)
+        y = y + S(28)
         local lh = bottom - y
         if state == 'loading' then
             for i = 1, 7 do
-                shimmer(dl, x + S(8), y + (i - 1) * S(46) + S(8), S(26), S(26), t)
-                shimmer(dl, x + S(42), y + (i - 1) * S(46) + S(10), w * 0.5, S(12), t)
+                shimmer(dl, x + S(8), y + (i - 1) * S(MOB_H) + S(6), S(24), S(24), t)
+                shimmer(dl, x + S(36), y + (i - 1) * S(MOB_H) + S(8), w * 0.5, S(12), t)
             end
             return
         end
@@ -307,7 +308,7 @@ return function (C)
                     L.only, L.q[1] = { aggro = false, nm = false, drops = false }, ''
                     mobs = visible(data)
                     pick(m)
-                    for j, v in ipairs(mobs) do if key_of(v) == L.sel then L.seek = (j - 1) * S(46) end end
+                    for j, v in ipairs(mobs) do if key_of(v) == L.sel then L.seek = (j - 1) * S(MOB_H) end end
                     break
                 end
             end
@@ -345,23 +346,22 @@ return function (C)
     end
 
     function BT.item_row(it, i)
-        return { h = S(36), draw = function (rdl, rx, ry, rw, rh)
+        return { h = S(ITEM_H), draw = function (rdl, rx, ry, rw, rh)
             imgui.SetCursorScreenPos({ rx, ry })
-            local p, hov, hv = U.hit('##vm_bi' .. i, rw, rh - S(3), S(8))
+            local p, hov, hv = U.hit('##vm_bi' .. i, rw, rh - S(2), S(8))
             local on = L.view == 'item' and L.item == it.id
             if on then
-                rdl:AddRectFilled({ rx, ry }, { rx + rw, ry + rh - S(3) }, u32(P.accent, 0.2), S(8))
-                rdl:AddRectFilled({ rx, ry + S(7) }, { rx + S(3), ry + rh - S(10) }, u32(P.accent), S(2))
+                C.G.marked(rdl, rx, ry, rw, rh - S(2), 0.2)
             elseif hv > 0.01 then
-                rdl:AddRectFilled({ rx, ry }, { rx + rw, ry + rh - S(3) }, u32(P.text, 0.06 * hv), S(8))
+                rdl:AddRectFilled({ rx, ry }, { rx + rw, ry + rh - S(2) }, u32(P.text, 0.06 * hv), S(8))
             end
-            local isz = S(24)
-            local ix, iy = rx + S(9), ry + (rh - S(3) - isz) / 2
+            local isz = S(20)
+            local ix, iy = rx + S(9), ry + (rh - S(2) - isz) / 2
             rdl:AddRectFilled({ ix - 1, iy - 1 }, { ix + isz + 1, iy + isz + 1 }, u32(P.well), S(6))
             local tex = I.icon(it.id)
             if tex then rdl:AddImage(tex, { ix, iy }, { ix + isz, iy + isz }, { 0, 0 }, { 1, 1 }, u32('#FFFFFF'))
             else glyph(rdl, ix + isz / 2, iy + isz / 2, G.box, P.faint, T.small) end
-            U.text_mid(rdl, ix + isz + S(9), ry + (rh - S(3)) / 2, U.fit(it.name, F.text, T.small, rw - isz - S(26)), on and '#FFFFFF' or P.text, F.text, T.small)
+            U.text_mid(rdl, ix + isz + S(9), ry + (rh - S(2)) / 2, U.fit(it.name, F.text, T.small, rw - isz - S(26)), on and '#FFFFFF' or P.text, F.text, T.small)
             if hov then
                 local d = I.description(it.id)
                 tip(it.name .. (d and ('\n\n' .. d) or '') .. '\n\nClick: every monster that drops it')
@@ -395,20 +395,20 @@ return function (C)
         if first and first.mobid then mob, state = D.get(first.mobid, m.dynamic and m.name or nil, m.dynamic ~= nil) end
         panel('##vm_bpage', x, y, w, h, function (pdl, px, py, pw)
             local col, d = level_color(m.maxLevel)
-            local hh = S(80)
-            U.aurora(pdl, px, py, pw, hh, t, S(12))
-            local cx, cy, r = px + S(38), py + hh / 2, S(22)
-            for k = 3, 1, -1 do pdl:AddCircleFilled({ cx, cy }, r + S(3) * k, u32(col, 0.035), 32) end
+            local hh = S(60)
+            C.G.glow(pdl, px, py, pw, hh, t, S(8))
+            local cx, cy, r = px + S(30), py + hh / 2, S(17)
+            for k = 3, 1, -1 do pdl:AddCircleFilled({ cx, cy }, r + S(2.5) * k, u32(col, 0.035), 32) end
             pdl:AddCircleFilled({ cx, cy }, r, u32(mix(col, P.ink, 0.78)), 32)
             pdl:AddCircle({ cx, cy }, r, u32(col, 0.85), 32, S(1.5))
             glyph(pdl, cx, cy, m.nm and G.crown or sigil_of(m.family), m.nm and P.gold or col, T.h2)
-            local nx = px + S(72)
+            local nx = px + S(58)
             local lv = level_words(m.minLevel, m.maxLevel)
             local pill_w = 0
             if lv then
                 local tw, th = U.measure(lv, F.dispb, T.body)
                 local pw2, ph = tw + S(16), th + S(8)
-                local lx, ly = px + pw - S(12) - pw2, py + S(14)
+                local lx, ly = px + pw - S(10) - pw2, py + S(9)
                 pdl:AddRectFilled({ lx, ly }, { lx + pw2, ly + ph }, u32(col, 0.16), ph / 2)
                 pdl:AddRect({ lx, ly }, { lx + pw2, ly + ph }, u32(col, 0.75), ph / 2, 15, 1)
                 U.text(pdl, lx + S(8), ly + (ph - th) / 2, lv, col, F.dispb, T.body)
@@ -421,9 +421,9 @@ return function (C)
                 end
             end
             local name_w = pw - (nx - px) - pill_w - S(22)
-            U.text(pdl, nx, py + S(14), U.fit(D.pretty(m.name) or '?', F.dispb, T.h2, name_w), P.text, F.dispb, T.h2)
+            U.text(pdl, nx, py + S(10), U.fit(D.pretty(m.name) or '?', F.dispb, T.h2, name_w), P.text, F.dispb, T.h2)
             local fam = D.family_name(m.family)
-            U.text(pdl, nx, py + S(42), U.fit((fam and (fam .. '  ·  ') or '') .. C.zone_name(L.zone), F.text, T.small, name_w),
+            U.text(pdl, nx, py + S(32), U.fit((fam and (fam .. '  ·  ') or '') .. C.zone_name(L.zone), F.text, T.small, name_w),
                 m.nm and mix(P.gold, P.dim, 0.3) or P.dim, F.text, T.small)
             local yy = py + hh + S(8)
             if mob then
@@ -485,19 +485,19 @@ return function (C)
         local rows, state, why = D.item_drops(id)
         local name = D.item_name(id)
         panel('##vm_bipage', x, y, w, h, function (pdl, px, py, pw)
-            local hh = S(80)
-            U.aurora(pdl, px, py, pw, hh, t, S(12))
-            local isz = S(40)
-            local ix, iy = px + S(18), py + (hh - isz) / 2
+            local hh = S(60)
+            C.G.glow(pdl, px, py, pw, hh, t, S(8))
+            local isz = S(34)
+            local ix, iy = px + S(14), py + (hh - isz) / 2
             pdl:AddRectFilled({ ix - 2, iy - 2 }, { ix + isz + 2, iy + isz + 2 }, u32(P.well), S(8))
             local tex = I.icon(id)
             if tex then pdl:AddImage(tex, { ix, iy }, { ix + isz, iy + isz }, { 0, 0 }, { 1, 1 }, u32('#FFFFFF'))
             else glyph(pdl, ix + isz / 2, iy + isz / 2, G.box, P.faint, T.h1) end
-            local nx = ix + isz + S(14)
-            U.text(pdl, nx, py + S(16), U.fit(name, F.dispb, T.h2, pw - (nx - px) - S(30)), P.text, F.dispb, T.h2)
+            local nx = ix + isz + S(12)
+            U.text(pdl, nx, py + S(10), U.fit(name, F.dispb, T.h2, pw - (nx - px) - S(30)), P.text, F.dispb, T.h2)
             local desc = I.description(id)
             if desc then
-                U.text(pdl, nx, py + S(44), U.fit((desc:gsub('\n.*', '')), F.text, T.small, pw - (nx - px) - S(14)), P.dim, F.text, T.small)
+                U.text(pdl, nx, py + S(32), U.fit((desc:gsub('\n.*', '')), F.text, T.small, pw - (nx - px) - S(14)), P.dim, F.text, T.small)
             end
             local yy = py + hh + S(10)
             yy = K.section(pdl, px, yy, pw, 'DROPPED BY', rows and #rows > 0 and #rows or nil)
@@ -564,7 +564,7 @@ return function (C)
     -- The pane: the third column of the window, right of the map, on the Monsters tab. Its pull, a tab on its outer
     -- (right) edge, folds it to just that and back (cfg.monsters_pane): the pull stays put either way. The window grows by its width rather than the map
     -- shrinking (vanamaps.lua's draw_main asks BT.pane_width).
-    local PULL, FULL = 16, 372
+    local PULL, FULL = 14, 356
     function BT.pane_shown() return cfg.sidebar and cfg.side_tab == 'monsters' and C.on_cexi() end
     function BT.pane_width(dt)
         local open = cfg.monsters_pane ~= false
@@ -591,22 +591,22 @@ return function (C)
         local px, pw2 = x, w - pw - S(6)
         local a = U.ease((L.pane - 0.35) / 0.65)
         dl:PushClipRect({ px, y }, { px + pw2, y + h }, true)
-        U.panel(dl, px, y, pw2, h, P.glass, 1, S(12), P.line)
+        U.panel(dl, px, y, pw2, h, P.glass, 1, S(10), P.line)
         if L.view == nil or (L.view == 'mob' and not L.sel) or (L.view == 'item' and not L.item) then
             empty(dl, px, y, pw2, h, G.paw, 'Pick a monster', 'Its spawn points on the map, how it behaves, and everything it drops. Or find an item, to see who drops it.')
             dl:PopClipRect()
             return
         end
-        local sh = S(34)
-        glyph(dl, px + S(20), y + sh / 2 + S(2), L.view == 'item' and G.sack or G.paw, P.accent2, T.tiny)
-        U.text_mid(dl, px + S(34), y + sh / 2 + S(2), L.view == 'item' and 'WHO DROPS IT' or 'MONSTER', mix(P.dim, P.bg, 1 - a), F.semi, T.tiny)
+        local sh = S(26)
+        glyph(dl, px + S(16), y + sh / 2 + S(1), L.view == 'item' and G.sack or G.paw, P.accent2, T.tiny)
+        U.text_mid(dl, px + S(28), y + sh / 2 + S(1), L.view == 'item' and 'WHO DROPS IT' or 'MONSTER', mix(P.dim, P.bg, 1 - a), F.semi, T.tiny)
         dl:PopClipRect()
         if a < 0.5 then return end
         local ok, err = pcall(function ()
-            local cy0, ch = y + sh + S(2), h - sh - S(8)
+            local cy0, ch = y + sh, h - sh - S(5)
             local drew
-            if L.view == 'item' then drew = item_page(dl, px + S(6), cy0, pw2 - S(12), ch, t)
-            else drew = mob_page(dl, px + S(6), cy0, pw2 - S(12), ch, t) end
+            if L.view == 'item' then drew = item_page(dl, px + S(4), cy0, pw2 - S(6), ch, t)
+            else drew = mob_page(dl, px + S(4), cy0, pw2 - S(6), ch, t) end
             if not drew then L.view = nil end
         end)
         if not ok then K.fail('pane', err) end

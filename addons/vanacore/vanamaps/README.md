@@ -5,11 +5,11 @@ anywhere, drop pins with notes, and share a pin in chat.
 
 - **Every zone, every floor.** The zone browser lists each zone that has a map, grouped by region, with a search box.
   Floors have their own buttons; back and forward step through what you looked at; "Where am I?" comes back to you.
-- **Nothing on the map's art.** Only what is on the map sits on the picture: you, your party, your target, pins and
-  signposts. The floors are in the window's header (a button each; a drop-down for a zone of more than six maps), and
-  the pointer's square and coordinates, find me, zoom and the picture's size are in a strip under the map. On the bare
-  map the floors hang over its top edge and the strip under its bottom edge, and both show only while the pointer is
-  there. (Zoomed in, the grid's letters and numbers run along the edges, where the map's own have gone out of view.)
+- **The map fills the window.** What is on the map sits on the picture: you, your party, your target, pins and
+  zone lines. A zone's floors float down the map's right side, a button each; find me and zoom float at its bottom
+  right, with the pointer's square and coordinates at its bottom left. On the minimap the floors hang over its top
+  edge and the controls under its bottom edge, and both show only while the pointer is there. (Zoomed in, the grid's
+  letters and numbers run along the edges, where the map's own have gone out of view.)
 - **You are on it.** Your arrow with the way you face, your party and alliance members in the zone, and your target.
   The map follows you until you move it, and changes floor and zone with you.
 - **Mouse, keys and controller.** Drag to pan (a thrown map glides), wheel to zoom about the pointer, double-click to
@@ -17,17 +17,28 @@ anywhere, drop pins with notes, and share a pin in chat.
   setting, and a controller button can open it too: press the button when the settings ask for a key; the game no
   longer gets that button). With a controller: left stick the pointer, right stick the map, triggers zoom, bumpers change floor,
   Confirm drops or opens a pin, Options goes to the lists, Cancel backs out.
-- **Ways into the next zone.** A signpost marks each way out of a zone, where its doorway is. Click one and the
+- **Ways into the next zone.** A crystal over three lights marks each way out of a zone, where its doorway is. Click one and the
   neighbour's map opens, with a ring where you would come out; back takes you back. The crosshair button on the map
   finds you again from anywhere, and when you are off the edge of the view a small arrow at the edge points to you.
 - **See-through while you move.** While your character moves, the map fades (to 40% unless you set otherwise) so the
   world shows through it, and your clicks and camera drags go through it to the game. It comes back as you stop. Your
   arrow, your party and your pins stay clear.
-- **The bare map.** `Shift+M` (or `/vmap bare`) shows the map alone: no window, no buttons, no lists, following you,
-  fading the same way as you move. `Shift+M` again closes it; `M` from it goes to the whole window, and `Shift+M` from
-  the window comes back. Its buttons (floors, zoom) show only while the pointer is on it. Shift + drag moves it and
-  Shift + wheel sizes it, and it stays where you put it. The controller is left to the game while it is up, so you can
-  walk by it; Escape is left to the game too.
+- **The minimap.** The map alone, with no window round it, following you. It comes up as your character enters the game
+  (Settings > Minimap > Open on Game Start), and `Shift+M` (or `/vmap mini`) puts it away or brings it back. It stays up beside the window (Settings > Minimap can hide it while the window is open),
+  each looking where it likes. The window's minimize button leaves just the minimap; the minimap's Maximize Map button
+  opens the window on what it shows, as Open Main Viewer in its right-click menu does (Minimap Settings is under it).
+  Its zoom is kept for each zone, and comes back as you zone or log in. Shift + drag moves it and Shift + wheel sizes it, and it stays where you put it. The
+  controller is left to the game unless the window is open, so you can walk by it. Settings > Minimap has the rest, seen
+  on the minimap itself as you set it: square, rounded or round; a line border, a glow and a drop
+  shadow, each on its own switch (the line and the glow with their own colour, size and opacity);
+  an edge that fades out, as far in as you like; a background in any colour, or none; your arrow's size and colour (the window's has its own);
+  its size (100% is 614 pixels square, whatever your screen's) and opacity; north up, or turning with you or with the camera; N, or all of N, E, S and W, on its edge, in the font and size you pick (fonts in VanaCore's `fonts` folder are offered too), N in any colour; a lock (it stays on you, and only Shift + drag moves it); its
+  status bar and the zone's map buttons off, on hover or always; and a fade of its own while you move, off unless you
+  want it.
+- **Teleport crystals.** Home Points and Telepoints, from CatsEyeXI's own server data, each named under the pointer.
+  (Pso'Xja's isn't shown: it stands where the game has no map.)
+- **The game's Map button.** With Settings > Override Map Menu Button on, Map in the game's main menu opens this window
+  instead. Pick it again with the window open for the game's own map, where Wide Scan is.
 - **Pins.** An icon (24), a colour (8), a title and a note, kept per character. They are listed and searchable, and
   each shows its grid square.
 - **Sharing.** A pin goes to say, party, linkshell, shout or a tell as a line anyone can read:
@@ -44,7 +55,7 @@ anywhere, drop pins with notes, and share a pin in chat.
 | | |
 |---|---|
 | `/vmap` | The map on or off |
-| `/vmap bare` | The bare map on or off |
+| `/vmap mini` | The minimap on or off (`/vmap bare` works too) |
 | `/vmap here` | The zone and floor you are in, centred on you |
 | `/vmap zone <name or id>` | Any zone's map |
 | `/vmap pin [title]` | A pin where you stand |
@@ -52,9 +63,9 @@ anywhere, drop pins with notes, and share a pin in chat.
 | `/vmap open <code or line>` | Opens a shared pin |
 | `/vmap last` | Opens the pin shared with you most lately |
 | `/vmap key <key>` | The key that opens the map, as `/bind` spells it: `m`, `^m` (Ctrl+M), `f9`; `none` for no key |
-| `/vmap barekey <key>` | The same for the bare map (`+m` is Shift+M) |
+| `/vmap barekey <key>` | The same for the minimap (`+m` is Shift+M) |
 | `/vmap scale <pct\|auto>` | The window's size |
-| `/vmap settings` | Theme, size, opacity, map quality, what is drawn on the map, the key |
+| `/vmap settings` | Two tabs: Main Viewer (theme, size, opacity, map quality, what is drawn on the map, the key) and Minimap |
 | `/vmap stats` | Maps known, textures held, and what a frame of the map costs |
 
 ## The maps
@@ -74,11 +85,10 @@ client as it runs, so the grid square VanaMaps names is the one `<pos>` gives. T
 Ashita **Minimap** plugin by **atom0s** uses for it. The Ashita world map **UberMap** by **Seekey** was read for ideas
 (nothing of it is used here).
 
-The signposts come from the server's zone lines (`tools/make_vanamaps_exits.py` writes `exits.lua`). A zone line says
-where you arrive, so a zone's way to a neighbour is put where the line coming back sets you down, just inside the
-doorway. In a zone with several maps, which map a doorway is on is the game's to say (it asks the zone's collision):
-the answers gathered by visiting those zones ship in `exits.lua`, and one that is missing is learnt the first time you
-have the map open in that zone (`settings\addons\vanamaps\floors.json`). Nothing warps you: a signpost only
+The zone lines are at the middle of the box you walk into, from each zone's own file, as VanaCore's Zone Lines draws
+them; the server's table says where each leads (`tools/make_vanamaps_exits.py` writes `exits.lua`). In a zone with
+several maps, which map a doorway is on is the zone's collision's to say: `exits.lua` has it, and one that is missing is learnt the first time you
+have the map open in that zone (`settings\addons\vanamaps\floors.json`). Nothing warps you: a zone line only
 opens a map.
 
 A large map gets a half-size and a quarter-size copy made in the background the first time it is shown small, so it

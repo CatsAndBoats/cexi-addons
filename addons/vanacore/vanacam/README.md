@@ -4,7 +4,7 @@ VanaCore's free camera as a photo studio, opened with `/photo` (or `/freecam`, o
 character and flies; a small window beside it has everything for the picture. It takes the place of VanaCore's own
 `freecam` addon, and takes its sequences and keys over the first time it runs.
 
-The window has four tabs, and all but the first have tabs of their own:
+The window has three tabs, the last two with tabs of their own, and its settings behind the gear by the X:
 
 - **Sequencer.** Fly somewhere, press the Camera row's red **•KF** (or R), fly on, add another, *Play* (P). A timeline to
   drag keys and the playhead along, smooth curves or straight lines, ease in and out, loop, playback speed, and any number of named sequences.
@@ -36,7 +36,7 @@ The window has four tabs, and all but the first have tabs of their own:
     settings come back when it goes off.
   - **Depth of field.** Focus on your character, the centre, or a distance of your own.
   - **Effects.** The strengths of ambient occlusion, shadows, sun, reflections and bloom.
-- **Camera & Settings.** The camera itself, and VanaCam's own settings.
+- **Camera.** The camera itself.
   - **Flight.** Where it is, how fast it flies, *Floaty* (it glides to a stop) and its lag, and the field of view (with
     Use true zoom).
   - **Orbit.** The camera circles your character or your target, looking at it: radius, height and turn, from where the
@@ -46,6 +46,7 @@ The window has four tabs, and all but the first have tabs of their own:
   - **Spots.** Where the camera is, kept by zone under a name; a click goes back.
   - **Shutter.** The camera button, `/photo shot` or a key of your own takes VanaCore's screenshot with the interface out
     of the way (*Clean shot*), after a countdown if one is set. VanaCam's window is never in it.
+- **Settings** (the gear).
   - **Window.** The family's themes, size and opacity, and *Fade when idle* (the window fades while the pointer is off it).
   - **Keys.** The keys that record, play and take a photo, and the ones that fly the camera.
 
@@ -79,9 +80,9 @@ Nothing is sent to the server: the weather, the hour, the animations and the cam
 | W A S D | Fly |
 | E or Space, Q or C | Up, down |
 | Shift | Four times as fast |
-| Drag (either mouse button), wheel | Look, speed |
+| Drag (either mouse button) or the arrow keys, wheel | Look, speed |
 | V | First person: hides your character |
-| R, P | Record a key, play or stop the path (Camera & Settings, Keys names other keys, and one for the shutter) |
+| R, P | Record a key, play or stop the path (other keys, and one for the shutter, are picked in the settings: click one and press the key) |
 | Esc | The window again, once it is hidden |
 | F11 | Hides the interface, the window too |
 

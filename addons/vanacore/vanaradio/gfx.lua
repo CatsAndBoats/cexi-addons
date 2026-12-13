@@ -229,26 +229,71 @@ function G.section(dl, x, y, w, label, cp)
     return y + h
 end
 
--- the tabs: cells of one width, each an icon and a word; tabs { { id, label, cp }... }. Returns the pick.
+-- A picked tab's pill, as /vana's (Game Options, Buttons) and its banners' glass: shaded left to right, lit from above, with
+-- a thin edge of the accent and a glint along its top and, weaker, its bottom. On whole pixels, one rectangle for each pixel
+-- row of the corners and one for the rest, so there's no seam. `a` its alpha.
+local function glass_pill(dl, x, y, w, h, radius, a)
+    x, y, w, h = math.floor(x + 0.5), math.floor(y + 0.5), math.floor(w + 0.5), math.floor(h + 0.5)
+    local r = math.max(1, math.floor(radius + 0.5))
+    local from, to = mix(P.bg, P.accent, 0.46), mix(P.bg, P.accent, 0.15)
+    local deep = math.max(r + 1, math.floor(h * 0.5))
+    local function shade(top, bottom, inset)
+        local l, rr = u32(mix(from, to, inset / w), a), u32(mix(from, to, 1 - inset / w), a)
+        dl:AddRectFilledMultiColor({ x + inset, top }, { x + w - inset, bottom }, l, rr, rr, l)
+    end
+    local function light(k) return u32('#FFFFFF', 0.13 * math.max(0, 1 - k / deep) * a) end
+    for k = 0, r - 1 do
+        local inset = r - math.sqrt(r * r - (r - k - 0.5) ^ 2)
+        shade(y + k, y + k + 1, inset)
+        shade(y + h - k - 1, y + h - k, inset)
+        dl:AddRectFilled({ x + inset, y + k }, { x + w - inset, y + k + 1 }, light(k))
+    end
+    shade(y + r, y + h - r, 0)
+    dl:AddRectFilledMultiColor({ x, y + r }, { x + w, y + deep }, light(r), light(r), light(deep), light(deep))
+    dl:AddRect({ x, y }, { x + w, y + h }, u32(P.accent, 0.5 * a), r, 15, 1)
+    local glint = mix(P.accent, '#FFFFFF', 0.6)
+    local none = u32(glint, 0)
+    local function line(top, peak, strength)
+        local lit, x1, x2 = u32(glint, strength * a), x + r, x + w - r
+        local at = math.floor(x1 + (x2 - x1) * peak + 0.5)
+        dl:AddRectFilledMultiColor({ x1, top }, { at, top + 1 }, none, lit, lit, none)
+        dl:AddRectFilledMultiColor({ at, top }, { x2, top + 1 }, lit, none, none, lit)
+    end
+    line(y, 0.3, 0.95)
+    line(y + h - 1, 0.7, 0.6)
+end
+
+-- the tabs: a sunken bar, in it a cell for each, its icon and words and an even share of what's left over; tabs
+-- { { id, label, cp }... }. Returns the pick.
 function G.tabs(dl, key, x, y, w, h, tabs, value)
-    local cw = w / #tabs
+    local font, size, widths, sum = F.semi, T.small, nil, 0
+    for _, try in ipairs({ T.small, T.tiny }) do -- (smaller words where the window is narrow)
+        size, widths, sum = try, {}, 0
+        for i, tab in ipairs(tabs) do
+            widths[i] = U.measure(tab[2], font, size) + S(18)
+            sum = sum + widths[i]
+        end
+        if w - sum >= S(12) * #tabs then break end
+    end
+    local pad, tx = (w - sum) / #tabs, x
     dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(P.well, 0.7), S(9))
     dl:AddRect({ x, y }, { x + w, y + h }, u32(P.line, 0.8), S(9), 15, 1)
     for i, tab in ipairs(tabs) do
-        local tx = x + (i - 1) * cw
+        local cw = widths[i] + pad
         imgui.SetCursorScreenPos({ tx, y })
         local pressed, _, hv = U.hit(key .. i, cw, h, S(7))
         if pressed then value = tab[1] end
         local t = ease(key .. i, value == tab[1] and 1 or 0)
         if t > 0.01 then
-            dl:AddRectFilled({ tx + S(2), y + S(2) }, { tx + cw - S(2), y + h - S(2) }, u32(P.accent, 0.24 * t), S(7))
-            dl:AddRect({ tx + S(2), y + S(2) }, { tx + cw - S(2), y + h - S(2) }, u32(P.accent, 0.85 * t), S(7), 15, 1)
+            glass_pill(dl, tx + S(2), y + S(2), cw - S(4), h - S(4), S(7), t)
         end
-        local color = mix(mix(P.dim, P.text, hv), mix(P.accent, P.text, 0.55), t)
-        local lw, iw = U.measure(tab[2], F.semi, T.tiny), S(17)
-        local sx = tx + (cw - iw - lw) / 2
-        G.icon(dl, sx + S(6), y + h / 2, tab[3], color, T.tiny)
-        U.text_mid(dl, sx + iw, y + h / 2, tab[2], color, F.semi, T.tiny)
+        if hv > 0 and t < 0.99 then
+            dl:AddRectFilled({ tx + S(2), y + S(2) }, { tx + cw - S(2), y + h - S(2) }, u32(P.card_hi, 0.6 * hv * (1 - t)), S(7))
+        end
+        local color = mix(mix(P.dim, P.text, hv), mix(P.cyan, P.text, 0.25), t)
+        G.icon(dl, tx + pad / 2 + S(6), y + h / 2, tab[3], color, size)
+        U.text_mid(dl, tx + pad / 2 + S(18), y + h / 2, tab[2], color, font, size)
+        tx = tx + cw
     end
     return value
 end

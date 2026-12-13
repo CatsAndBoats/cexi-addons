@@ -528,15 +528,24 @@ return function (C)
 
     local BIND_ACTIONS = { { 'key_add', '/vanacam key' }, { 'key_play', '/vanacam play' }, { 'key_shot', '/vanacam shot' } }
 
-    -- a bind of the player's already on this key, bare (or only while the chat line is closed)
-    local function bound_already(key)
-        for _, b in ipairs(vana.binds.list()) do
-            if b.key:lower() == key and not (b.ctrl or b.alt or b.shift or b.win or b.apps) and not b.up and b.when ~= 'open' then
-                return true
-            end
-        end
-        return false
+    -- a key as /bind spells it, its modifiers first ('r', '^f9' for Ctrl+F9)
+    function Q.split_key(key)
+        local mods, name = tostring(key or ''):lower():match('^([%^!+~@#]*)(.-)$')
+        return { ctrl = mods:find('^', 1, true) ~= nil, alt = mods:find('!', 1, true) ~= nil, shift = mods:find('[+~]') ~= nil,
+            win = mods:find('@', 1, true) ~= nil, apps = mods:find('#', 1, true) ~= nil }, name
     end
+
+    -- the command of a bind of the player's already on this key (or only while the chat line is closed), or nil
+    local function bound_already(key)
+        local mods, name = Q.split_key(key)
+        for _, b in ipairs(vana.binds.list()) do
+            local same = b.key:lower() == name and not b.up and b.when ~= 'open'
+            for mod, held in pairs(mods) do same = same and (b[mod] == true) == held end
+            if same and not tostring(b.command):find('/vanacam ', 1, true) then return tostring(b.command) end
+        end
+        return nil
+    end
+    Q.bound_already = bound_already
 
     -- Space plays and stops the sequence (the Sequencer's switch), for the free camera's time as R and P are. A bind, so
     -- the game doesn't see the key and the chat line it opens stays shut. False when a bind of the player's own has Space.
