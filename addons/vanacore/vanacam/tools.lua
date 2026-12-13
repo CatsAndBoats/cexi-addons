@@ -50,14 +50,14 @@ return function (C)
             return false
         end
         C.SQ.stop()
-        local x, y, z = camera.pose()
+        local x, y, z, _, _, roll = camera.pose()
         local o = cfg.orbit
         local dx, dz = x - cx, z - cz
         local r = math.sqrt(dx * dx + dz * dz)
         if r >= 1 and r <= 40 then
             o.radius, o.height = r, clamp(cy - y, -5, 20) -- yalms above the point
         end
-        orbit = { angle = r > 0.01 and math.atan2(dz, dx) or 0 }
+        orbit = { angle = r > 0.01 and math.atan2(dz, dx) or 0, roll = roll or 0 } -- (it keeps the roll it had)
         return true
     end
 
@@ -77,7 +77,8 @@ return function (C)
         local r, h = math.max(0.5, o.radius), o.height
         if not cs.hold then camera.hold(true) end
         -- h yalms above the point (a smaller height), looking back at it: the tilt is up from level, so down by h over r
-        camera.set_pose(cx + r * math.cos(orbit.angle), cy - h, cz + r * math.sin(orbit.angle), orbit.angle + math.pi, math.atan2(-h, r))
+        camera.set_pose(cx + r * math.cos(orbit.angle), cy - h, cz + r * math.sin(orbit.angle), orbit.angle + math.pi, math.atan2(-h, r),
+            orbit.roll)
     end
 
     ---------------------------------------------------------------------------
@@ -100,7 +101,7 @@ return function (C)
     end
 
     function L.spot_save(name)
-        local x, y, z, yaw, tilt = camera.pose()
+        local x, y, z, yaw, tilt, roll = camera.pose()
         local list, key = L.spots()
         if x == nil or key == nil then
             C.say('Turn the camera on first: a spot is where it is.')
@@ -108,7 +109,7 @@ return function (C)
         end
         cfg.spots[key] = list
         name = (name ~= nil and name ~= '') and name or ('Spot ' .. (#list + 1))
-        list[#list + 1] = { name = name, x = x, y = y, z = z, yaw = yaw, tilt = tilt,
+        list[#list + 1] = { name = name, x = x, y = y, z = z, yaw = yaw, tilt = tilt, roll = roll or 0,
             fov = C.SQ.true_zoom() and (st.fov_value or C.SQ.fov()) or nil }
         C.keep()
         C.say(name .. ' saved for this zone.')
@@ -118,7 +119,7 @@ return function (C)
     local function spot_apply(spot)
         L.orbit_stop()
         C.SQ.stop()
-        camera.set_pose(spot.x, spot.y, spot.z, spot.yaw, spot.tilt)
+        camera.set_pose(spot.x, spot.y, spot.z, spot.yaw, spot.tilt, spot.roll or 0)
         if type(spot.fov) == 'number' and C.SQ.true_zoom() then
             camera.preview('fov', clamp(spot.fov, 10, 120))
             vana.config.set('camera', 'fov', string.format('%.1f', spot.fov))

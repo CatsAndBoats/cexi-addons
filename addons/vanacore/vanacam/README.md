@@ -81,6 +81,7 @@ Nothing is sent to the server: the weather, the hour, the animations and the cam
 | E or Space, Q or C | Up, down |
 | Shift | Four times as fast |
 | Drag (either mouse button) or the arrow keys, wheel | Look, speed |
+| Alt+Q, Alt+E | Roll left, right: it stops at level on its way past, let go and press again to go on (needs a VanaCore with the camera's roll). A path's keys and the spots keep it |
 | V | First person: hides your character |
 | R, P | Record a key, play or stop the path (other keys, and one for the shutter, are picked in the settings: click one and press the key) |
 | Esc | The window again, once it is hidden |

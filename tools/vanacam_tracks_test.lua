@@ -22,7 +22,7 @@ end
 -- a pretend VanaCore: its settings file, the free camera, the clock
 local ini = {}
 local said = {}
-local cam = { on = true, have = true, hold = false, x = 0, y = 0, z = 0, yaw = 0, tilt = 0, fov = nil }
+local cam = { on = true, have = true, hold = false, x = 0, y = 0, z = 0, yaw = 0, tilt = 0, roll = 0, fov = nil }
 local clock = 0
 local store_data = {}
 vana = {
@@ -45,8 +45,8 @@ vana = {
     ui = { interface_hidden = function () return false end, set_interface_hidden = function () return true end },
     binds = { list = function () return {} end, add = function () return true end, remove = function () return true end },
     camera = {
-        pose = function () if not cam.have then return nil end return cam.x, cam.y, cam.z, cam.yaw, cam.tilt end,
-        set_pose = function (x, y, z, yaw, tilt) cam.x, cam.y, cam.z, cam.yaw, cam.tilt = x, y, z, yaw, tilt return true end,
+        pose = function () if not cam.have then return nil end return cam.x, cam.y, cam.z, cam.yaw, cam.tilt, cam.roll end,
+        set_pose = function (x, y, z, yaw, tilt, roll) cam.x, cam.y, cam.z, cam.yaw, cam.tilt, cam.roll = x, y, z, yaw, tilt, roll or 0 return true end,
         preview = function (key, value) if key == 'fov' then cam.fov = value end end,
         hold = function (on) cam.hold = on end,
         state = function () return { on = cam.on, have = cam.have, hold = cam.hold } end,
@@ -441,6 +441,22 @@ check('undo: the camera key', SQ.undo_delete(here) and #here.keys, 4)
 check('... in order, beside the one there', here.keys[2].t < here.keys[3].t and here.keys[3].t < here.keys[4].t, true)
 check('... selected', here.keys[st.selected].x, 2)
 check('no more to undo', SQ.undo_delete(here), false)
+
+-- the camera's roll: in a key, the short way round between two, and none in a key from before it
+local rolled = SQ.new_sequence('rolled')
+rolled.mode = 'linear'
+rolled.keys = { { t = 0, x = 0, y = 0, z = 0, yaw = 0, tilt = 0 }, { t = 1, x = 0, y = 0, z = 0, yaw = 0, tilt = 0, roll = 3 },
+    { t = 2, x = 0, y = 0, z = 0, yaw = 0, tilt = 0, roll = -3 } }
+SQ.touch()
+near('roll: an old key is level', select(6, SQ.sample(rolled, 0)), 0)
+near('... half way to a rolled one', select(6, SQ.sample(rolled, 0.5)), 1.5)
+near('... the short way round', select(6, SQ.sample(rolled, 1.5)), math.pi)
+cam.roll = 0.4
+SQ.record(rolled, rolled.keys[1])
+near('... recorded', rolled.keys[1].roll, 0.4)
+cam.roll = 0
+SQ.go_to(rolled.keys[2])
+near('... and gone to', cam.roll, 3)
 
 print(('%d checks, %d failed'):format(ran, failed))
 os.exit(failed == 0 and 0 or 1)

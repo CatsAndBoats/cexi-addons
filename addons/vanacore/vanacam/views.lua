@@ -132,11 +132,18 @@ return function (C)
 
     local LAG_DEFAULT, SPEED_DEFAULT = 0.35, 10
 
+    -- a roll for the readouts, in degrees; nothing while it's level
+    local function roll_text(roll, text)
+        local deg = math.floor(math.deg(roll or 0) + 0.5)
+        return deg ~= 0 and string.format(text, deg) or ''
+    end
+
     -- where the camera is, or that it's off
     local function pose_line(dl, x, y, w, cs)
-        local px, py, pz, yaw, tilt = camera.pose()
+        local px, py, pz, yaw, tilt, roll = camera.pose()
         if px ~= nil then
-            return caption(dl, x, y, w, string.format('X %.1f   Y %.1f   Z %.1f   YAW %.0f\194\176   TILT %.0f\194\176', px, py, pz, math.deg(yaw), math.deg(tilt)))
+            return caption(dl, x, y, w, string.format('X %.1f   Y %.1f   Z %.1f   YAW %.0f\194\176   TILT %.0f\194\176', px, py, pz, math.deg(yaw), math.deg(tilt))
+                .. roll_text(roll, '   ROLL %d\194\176'))
         end
         return caption(dl, x, y, w, cs.on and 'Taking the view...' or 'The camera is off: the power button or /photo turns it on.')
     end
@@ -1203,8 +1210,8 @@ return function (C)
             end
         elseif over > 0 and over_lane == cam then
             local k = keys[over]
-            G.tip(string.format('Key %d at %.2f s\nX %.1f  Y %.1f  Z %.1f  yaw %.0f\194\176  tilt %.0f\194\176\nDrag to retime; double-click to go there.',
-                over, k.t, k.x, k.y, k.z, math.deg(k.yaw), math.deg(k.tilt)))
+            G.tip(string.format('Key %d at %.2f s\nX %.1f  Y %.1f  Z %.1f  yaw %.0f\194\176  tilt %.0f\194\176%s\nDrag to retime; double-click to go there.',
+                over, k.t, k.x, k.y, k.z, math.deg(k.yaw), math.deg(k.tilt), roll_text(k.roll, '  roll %d\194\176')))
         elseif over > 0 then
             local k = over_lane.keys[over]
             G.tip(string.format('%s key %d at %.2f s\n%s%s\nDrag to retime; double-click to put it on now.', over_lane.def.name, over, k.t,
@@ -1510,7 +1517,8 @@ return function (C)
     local GUIDE = {
         { 'FLYING', { { 'W', 'A', 'S', 'D' }, 'Move', 'Fly forward, left, back and right.' }, { { 'E', 'Space' }, 'Up' }, { { 'Q', 'C' }, 'Down' },
             { { 'Shift' }, 'Go faster', 'Four times as fast, while it is held.' }, { { 'Wheel' }, 'Set the speed' } },
-        { 'VIEW', { { 'Drag' }, 'Look around', 'With either mouse button, or the arrow keys.' }, { { 'V' }, 'First person', 'Hides your character.' },
+        { 'VIEW', { { 'Drag' }, 'Look around', 'With either mouse button, or the arrow keys.' },
+            { { 'Alt', 'Q', 'E' }, 'Roll', 'Alt with Q leans it left, with E right. It stops at level on its way past: let go and press again to go on.' }, { { 'V' }, 'First person', 'Hides your character.' },
             { { 'Esc' }, 'Show this window', 'This window again, once it is hidden.' }, { { 'F11' }, 'Hide the interface', 'The game\'s and this window too.' } },
     }
     -- (while Space plays the path, the Sequencer's switch)
