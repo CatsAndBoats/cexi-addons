@@ -90,7 +90,7 @@ local config = vana.settings.register({ defaults = DEFAULTS })
 local pins_store = vana.settings.register({ name = 'pins', scope = 'character', defaults = { pins = {}, shared = {}, next_id = 1 } })
 -- (the floors of zones' ways out that the game was asked about on this PC: see the ways, below)
 local learned = vana.settings.register({ name = 'floors', defaults = { exits = {} } })
--- (the minimap's zoom in each zone, times the fit, by the zone's id)
+-- (the minimap's zoom in each zone, times the fit: { z<the zone's id> = it })
 local zooms = vana.settings.register({ name = 'zooms', defaults = { zones = {} } })
 
 -- what every part of the addon shares (canvas.lua, sidebar.lua)
@@ -162,14 +162,16 @@ function C.save() config:save() end
 -- The minimap's zoom in a zone, as it was left there; and a new one, written once the wheel has been still a moment (or
 -- as the minimap closes, at logout, and as the addon unloads).
 local ZOOM = { due = nil }
+-- (under 'z245': the settings read "245" back as the number)
+local function zoom_key(zone) return 'z' .. zone end
 function C.kept_zoom(zone)
-    local z = tonumber(zooms.data.zones[tostring(zone)])
+    local z = tonumber(zooms.data.zones[zoom_key(zone)])
     return z and z > 0.1 and z < 1000 and z or nil
 end
 function C.keep_zoom(zone, times_fit)
     local z = math.floor(times_fit * 1000 + 0.5) / 1000
-    if zooms.data.zones[tostring(zone)] == z then return end
-    zooms.data.zones[tostring(zone)] = z
+    if zooms.data.zones[zoom_key(zone)] == z then return end
+    zooms.data.zones[zoom_key(zone)] = z
     ZOOM.due = clock() + 1
 end
 function ZOOM.save(now)
