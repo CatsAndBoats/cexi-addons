@@ -72,6 +72,7 @@ local DEFAULTS = {
     collapsed = {}, last = { zone = 0, floor = 0 }, layout_checked = false,
     exits = true, crystals = true,
     menu_map = false, -- (Map in the game's main menu opens the window, not the game's map)
+    home_map = false, home_size = { w = 440, h = 440 }, -- (a Home Point's teleport list shows its places here, not on the game's map; the preview's size)
     bare_key = '+m', pad_key = 'none', bare_pad_key = 'none', bare_size = 40, bare_x = 0.9, bare_y = 0.28, bare_tip = false, move_alpha = 40, move_pass = true,
     -- the minimap's own (minimap.lua; its name here is the bare map): its strips 'off', 'hover' or 'always'; bare_turn: the
     -- way you face is up; bare_opacity 0: as the window's
@@ -1079,8 +1080,8 @@ end)
 -- The window
 -------------------------------------------------------------------------------
 
--- (in the kit's units; min_side: the least width with the lists shown; pad: from the window's edge to what's in it)
-local W = { min_w = 580, min_side = 740, min_h = 420, pad = 12, radius = 14 }
+-- (in the kit's units; min_side: the least width with the lists shown; min_preview: a teleport list's preview's least side; pad: from the window's edge to what's in it)
+local W = { min_w = 580, min_side = 740, min_h = 420, min_preview = 280, pad = 12, radius = 14 }
 
 local function auto_scale()
     local _, sh = vana.ui.screen()
@@ -1100,7 +1101,7 @@ local function draw_header(dl, x, y, w, win_h, t)
 
     local size, gap = math.floor(S(26) + 0.5), math.floor(S(5) + 0.5) -- (whole pixels, so they're spaced alike)
     local ix, iy = math.floor(x + w - S(W.pad) + 0.5) - size, mid - size / 2
-    local right = ix - (size + gap) * 7 - S(10)
+    local right = ix - (size + gap) * (st.preview and 0 or 7) - S(10)
 
     -- one line: the zone's name, cut to the room there is, then its region and whether you are there where they fit
     local zone = st.zone
@@ -1134,6 +1135,7 @@ local function draw_header(dl, x, y, w, win_h, t)
     end
 
     if G.icon_button(dl, '##vm_close', ix, iy, size, G.CP.xmark, P.dim, 'Close (Esc)') then C.open(false) end
+    if st.preview then return h end -- (a teleport list's: the place is the list's to pick)
     ix = ix - size - gap
     if G.icon_button(dl, '##vm_settings', ix, iy, size, G.CP.gear, st.settings_open and P.accent or P.dim, 'Settings', st.settings_open) then
         st.settings_open = not st.settings_open
@@ -1339,6 +1341,8 @@ local function settings_page(dl, x, y, w)
     ry = small(rx, ry, 'A controller button you pick is the map\'s alone: the game no longer gets it.', col) + S(2)
     tog('##vm_menu_map', 'Override Map Menu Button', 'menu_map')
     ry = small(rx + S(38), ry, 'Map in the game\'s main menu opens this window. Pick it again with this open for the game\'s own map and its Wide Scan.', col - S(38)) + S(2)
+    tog('##vm_home_map', 'Override Home Point Map', 'home_map')
+    ry = small(rx + S(38), ry, 'A Home Point\'s teleport list shows the one you\'re on here, not on the game\'s map.', col - S(38)) + S(2)
     local pad_on = PAD.enabled()
     local pv2 = G.switch(dl, '##vm_pad', rx, ry + S(ROW) / 2, 'Controller in addon windows', pad_on)
     if pv2 ~= pad_on then PAD.set_enabled(pv2) end
@@ -1393,11 +1397,12 @@ local function settings_body(dl, x, y, w, h)
     -- (this tab's settings alone)
     if G.button(dl, '##vm_defaults', x + w - S(14) - S(122), fy + S(6), S(122), S(24), 'Reset this tab', P.dim, 'ghost', G.CP.rotate) then
         for k, val in pairs(DEFAULTS) do
-            if k ~= 'last' and k ~= 'collapsed' and k ~= 'sidebar' and k ~= 'side_tab' and k ~= 'layout_checked' and k ~= 'bare_tip' and k ~= 'size' and k ~= 'mini_rev'
+            if k ~= 'last' and k ~= 'collapsed' and k ~= 'sidebar' and k ~= 'side_tab' and k ~= 'layout_checked' and k ~= 'bare_tip' and k ~= 'size' and k ~= 'home_size' and k ~= 'mini_rev'
                 and (k:sub(1, 5) == 'bare_') == mini then cfg[k] = val end
         end
         if not mini then
             cfg.size.w, cfg.size.h = DEFAULT_W - (cfg.sidebar and 0 or SIDE + GAP), DEFAULT_H
+            cfg.home_size.w, cfg.home_size.h = 440, 440
             U.apply_theme(cfg.theme)
             TEX.release_all()
         end
@@ -1477,16 +1482,22 @@ end
 
 local function draw_main(t, dt)
     local sw, sh = vana.ui.screen()
-    local legend_h = (PAD.shown() and st.pad_focused) and S(28) or 0
+    local legend_h = (PAD.shown() and st.pad_focused and not st.preview) and S(28) or 0
     -- the Monsters tab's pane (CatsEyeXI): the window grows by it, the map keeps its size
-    local pane_w = (C.BT and not st.settings_open and C.BT.pane_shown()) and C.BT.pane_width(dt) or 0
+    local preview = st.preview == true
+    local pane_w = (C.BT and not preview and not st.settings_open and C.BT.pane_shown()) and C.BT.pane_width(dt) or 0
     local extra = pane_w > 0 and (pane_w + S(GAP)) or 0
-    local size, min_w = cfg.size, cfg.sidebar and W.min_side or W.min_w
+    local size, min_w, min_h = cfg.size, cfg.sidebar and W.min_side or W.min_w, W.min_h
+    if preview then size, min_w, min_h = cfg.home_size, W.min_preview, W.min_preview end
     size.w = math.max(min_w, math.min(size.w, (sw - extra) / U.scale() - 8))
-    size.h = math.max(W.min_h, math.min(size.h, sh / U.scale() - 8 - legend_h / U.scale()))
+    size.h = math.max(min_h, math.min(size.h, sh / U.scale() - 8 - legend_h / U.scale()))
     local w, h = math.floor(S(size.w) + extra), math.floor(S(size.h) + legend_h)
     imgui.SetNextWindowSize({ w, h }, U.ALWAYS)
-    imgui.SetNextWindowPos({ math.floor((sw - w) / 2), math.floor((sh - h) / 2) }, U.FIRST_USE_EVER)
+    -- (a teleport list's preview is a window of its own to ImGui, so it keeps a place of its own: at first right of the
+    -- middle, clear of the game's list at the left)
+    local px = preview and math.min(sw - w - S(24), math.floor(sw * 0.5) + S(20)) or math.floor((sw - w) / 2)
+    local py = preview and math.floor(sh * 0.12) or math.floor((sh - h) / 2)
+    imgui.SetNextWindowPos({ px, py }, U.FIRST_USE_EVER)
     if st.focus_frames and st.focus_frames > 0 then
         imgui.SetNextWindowFocus()
         st.focus_frames = st.focus_frames - 1
@@ -1496,7 +1507,7 @@ local function draw_main(t, dt)
     U.set_window_alpha(alpha)
     U.push_theme()
     -- (512: no mouse input, while you move: your clicks and camera drags are the game's)
-    if imgui.Begin('##vanamaps', nil, U.WINDOW_FLAGS + (pass and 512 or 0)) then
+    if imgui.Begin(preview and '##vanamaps_home' or '##vanamaps', nil, U.WINDOW_FLAGS + (pass and 512 or 0) + (st.preview and U.NO_FOCUS or 0)) then
         -- drawn under pcall so an error can't skip End and the theme's pop
         local drew, err = pcall(function ()
             local dl = imgui.GetWindowDrawList()
@@ -1534,7 +1545,7 @@ local function draw_main(t, dt)
             if st.settings_open then
                 settings_body(dl, bx, by, bw, bh)
             else
-                if cfg.sidebar then
+                if cfg.sidebar and not preview then
                     local sbw = S(SIDE)
                     C.SB.draw(dl, bx, by, sbw, bh, t, dt)
                     bx, bw = bx + sbw + S(GAP), bw - sbw - S(GAP)
@@ -1555,7 +1566,7 @@ local function draw_main(t, dt)
             if imgui.IsItemActive() then
                 local mx, my = imgui.GetMousePos()
                 size.w = math.max(min_w, (mx - x + S(4) - extra) / U.scale())
-                size.h = math.max(W.min_h, (my - y + S(4) - legend_h) / U.scale())
+                size.h = math.max(min_h, (my - y + S(4) - legend_h) / U.scale())
             end
             for i = 1, 3 do
                 local o = S(3) * i
@@ -1666,6 +1677,98 @@ local function menu_map()
     end
 end
 
+-- A Home Point crystal's teleport list: the game shows the place under its cursor on its own map; with the setting on the
+-- window shows it instead, and goes back to how it was as the list closes. The list keeps the keys and the controller
+-- meanwhile (st.preview). The game's map is hidden, not stopped: it has the place to read (teleports.lua).
+local TP = require('teleports')
+local HOME = { hidden = false, kind = nil, number = nil, was = nil }
+
+local function home_hide(on)
+    if HOME.hidden == on then return end
+    local ok, err = pcall(on and vana.gameui.hide or vana.gameui.show, 'mapframe')
+    if not ok then
+        HOME.failed = true
+        fail('home point map', err)
+    end
+    HOME.hidden = on and ok
+end
+
+-- the crystal of ours a place is (its name, and the same picture on the map), or nil
+local function crystal_at(p)
+    for _, c in ipairs(C.crystals(p.zone)) do
+        if (c.x - p.x) ^ 2 + (c.y - p.y) ^ 2 < 36 and math.abs((c.h or 0) - p.h) < 12 then return c end
+    end
+end
+
+local function home_show(p)
+    local z = DATA.zones[p.zone]
+    if z == nil then return false end
+    local c = crystal_at(p)
+    local f = DATA.floor(p.zone, z.by_floor[p.floor] and p.floor or (c and c.floor))
+    local first = HOME.was == nil
+    if first then
+        local V = C.CV.view
+        HOME.was = { open = st.open, settings = st.settings_open, zone = st.zone, floor = st.floor, follow = st.follow, sel = st.sel,
+            view = { V.tx, V.ty, V.tz / math.max(0.0001, V.fit) }, last = { zone = cfg.last.zone, floor = cfg.last.floor } }
+    end
+    if not st.open then st.open, st.opened_at = true, clock() end
+    st.settings_open, st.preview = false, true
+    local mx, my = DATA.to_map(f, p.x, p.y)
+    -- (close enough to see what's round it; the next ones at whatever zoom the player has since given it)
+    C.show(p.zone, f.floor, { at = { mx, my }, zoom = first and 1.8 or nil, keep_zoom = true, keep_history = true })
+    st.sel = nil
+    st.spot = { zone = p.zone, floor = f.floor, mx = mx, my = my, name = c and c.name or 'Home Point', crystal = c and c.id, at = clock() }
+    return true
+end
+
+local function home_end()
+    local was = HOME.was
+    st.spot, st.preview = nil, nil
+    HOME.kind, HOME.number, HOME.was = nil, nil, nil
+    if was == nil then return end
+    if not was.open then
+        cfg.last.zone, cfg.last.floor = was.last.zone, was.last.floor
+        if st.open then C.open(false) end
+        -- (the list's zoom was its own: the window opens next at the one it was left at)
+        local V = C.CV.view
+        V.tz = V.fit * was.view[3]
+        st.anim = 0 -- (gone at once, as the list is: what fades out would be the window itself, in its own place)
+    elseif st.open and was.zone ~= nil then
+        C.show(was.zone, was.floor, { view = was.view, follow = was.follow, keep_history = true })
+        st.sel, st.settings_open = was.sel, was.settings
+    end
+end
+
+local function home_map()
+    local kind, number = nil, nil
+    if cfg.home_map and DATA.ready and not HOME.failed and in_world() then kind, number = TP.shown() end
+    if kind == TP.NONE then
+        -- none shown yet: a Home Point's list if that's what was spoken to (so the game's map isn't seen first)
+        local ok, tg = pcall(vana.game.target)
+        local e = ok and tg and tg.active and (tg.index or 0) ~= 0 and vana.game.entity(tg.index) or nil
+        if HOME.was ~= nil or (e and tostring(e.name):find('^Home Point')) then home_hide(true) end
+        st.spot, HOME.kind, HOME.number = nil, nil, nil
+        return
+    end
+    if kind == TP.HOME_POINT then
+        if kind ~= HOME.kind or number ~= HOME.number then
+            HOME.kind, HOME.number = kind, number
+            local p = TP.place(kind, number)
+            -- (a zone this client has no map for: the game's own has nothing better, but it's the game's to say so)
+            local shown = p ~= nil and home_show(p)
+            if not shown then st.spot = nil end
+            home_hide(shown)
+        end
+        return
+    end
+    -- no list, or another kind's: the game's map is put back once the one it had up for the list is gone (it fades out)
+    if HOME.was ~= nil or st.preview then home_end() end
+    if HOME.hidden then
+        local ok, w = pcall(vana.gameui.window, 'mapframe')
+        if kind ~= nil or not ok or w == nil then home_hide(false) end
+    end
+end
+
 -- A character is in the world (since the addon was loaded, or since the title screen): the maps are read, and the
 -- minimap comes up if it's to.
 local START = { due = true, tries = 0, at = 0 }
@@ -1690,6 +1793,13 @@ vana.events.on('present', function ()
     end
     game_start()
     menu_map()
+    local okh, errh = pcall(home_map)
+    if not okh then
+        fail('home point map', errh)
+        HOME.failed = true
+        pcall(home_end)
+        home_hide(false)
+    end
     ZOOM.save()
     local mini = C.mini_shown()
     for s, on in pairs({ [st] = st.open, [ns] = mini }) do
@@ -1709,7 +1819,7 @@ vana.events.on('present', function ()
     if not st.kit then return end
     G.frame(dt)
     -- (the minimap leaves the controller to the game: it's for walking by)
-    PAD.frame(t, { id = 'vanamaps', capture = function () return st.open end, hold = (st.open and st.pad_mode == 'map') and 'all' or false })
+    PAD.frame(t, { id = 'vanamaps', capture = function () return st.open and not st.preview end, hold = (st.open and st.pad_mode == 'map') and 'all' or false })
     U.anim.pad_shown = PAD.shown()
     G.no_tips = PAD.shown() -- (a hint by the mouse's pointer says nothing of what the controller is on)
     KEYS.frame()
