@@ -478,6 +478,7 @@ return function (C)
         -- (it stays under the window, and takes no focus as it comes up)
         if imgui.Begin('##vanamaps_bare', nil, U.WINDOW_FLAGS + U.NO_SAVE + U.NO_FOCUS + BEHIND + (pass and 512 or 0)) then
             local drew, err = pcall(function ()
+                G.begun()
                 local dl = imgui.GetWindowDrawList()
                 C.CV.draw(dl, x, y, side, side, t, dt, true)
                 local near = C.CV.ui_alpha(x, y - top, side, side + top + bottom, dt)

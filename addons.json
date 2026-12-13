@@ -592,7 +592,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-11-18T01:10:13Z",
+      "updated": "2026-12-13T21:16:01Z",
       "manifest": "manifests/a_auctionhouse-vanacore.json"
     },
     "a_clawmark-vanacore": {
@@ -626,7 +626,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-11-08T17:46:30Z",
+      "updated": "2026-12-13T21:16:01Z",
       "manifest": "manifests/a_clawmark-vanacore.json"
     },
     "a_vanacam": {
@@ -660,7 +660,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-13T17:59:56Z",
+      "updated": "2026-12-13T21:16:01Z",
       "manifest": "manifests/a_vanacam.json"
     },
     "a_vanamaps": {
@@ -694,7 +694,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-13T20:42:23Z",
+      "updated": "2026-12-13T21:16:01Z",
       "manifest": "manifests/a_vanamaps.json"
     },
     "a_vanaradio": {
@@ -728,7 +728,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-13T21:14:02Z",
+      "updated": "2026-12-13T21:16:01Z",
       "manifest": "manifests/a_vanaradio.json"
     },
     "a_vanastore": {
@@ -762,7 +762,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-12T21:18:21Z",
+      "updated": "2026-12-13T21:16:01Z",
       "manifest": "manifests/a_vanastore.json"
     },
     "a_autojoin": {
@@ -2760,7 +2760,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-11-07T13:42:19Z",
+      "updated": "2026-12-13T21:16:02Z",
       "manifest": "manifests/a_partyfinder-vanacore.json"
     },
     "a_petinfo": {

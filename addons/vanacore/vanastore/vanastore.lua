@@ -266,6 +266,7 @@ local function draw_main(t, dt)
     if imgui.Begin('##vanastore', nil, U.WINDOW_FLAGS) then
         -- drawn under pcall so an error can't skip End and the theme's pop
         local drew, err = pcall(function ()
+            L.begun()
             local dl = imgui.GetWindowDrawList()
             local x, y = imgui.GetWindowPos()
             local kx, ky = math.max(0, math.min(x, sw - w)), math.max(0, math.min(y, sh - h))
@@ -385,6 +386,7 @@ local function draw_confirm(t, dt)
     -- (4: it doesn't move; it sits on the store's window and takes its clicks while it is up)
     if imgui.Begin('##vanastore_confirm', nil, U.WINDOW_FLAGS + U.NO_SAVE + 4) then
         local drew, err = pcall(function ()
+            L.begun()
             local dl = imgui.GetWindowDrawList()
             dl:AddRectFilled({ r.x, r.y }, { r.x + r.w, r.y + r.h }, U.u32(K.bg0, 0.78 * e), S(16))
             local w = math.min(S(560), r.w - S(60))

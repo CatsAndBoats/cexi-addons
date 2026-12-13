@@ -1510,6 +1510,7 @@ local function draw_main(t, dt)
     if imgui.Begin(preview and '##vanamaps_home' or '##vanamaps', nil, U.WINDOW_FLAGS + (pass and 512 or 0) + (st.preview and U.NO_FOCUS or 0)) then
         -- drawn under pcall so an error can't skip End and the theme's pop
         local drew, err = pcall(function ()
+            G.begun()
             local dl = imgui.GetWindowDrawList()
             local x, y = imgui.GetWindowPos()
             local kx, ky = math.max(0, math.min(x, sw - w)), math.max(0, math.min(y, sh - h))
@@ -1608,6 +1609,7 @@ local function draw_cards(t, dt)
     U.push_theme()
     if imgui.Begin('##vanamaps_cards', nil, U.WINDOW_FLAGS + U.NO_SAVE + U.NO_FOCUS) then
         local ok, err = pcall(function ()
+            G.begun()
             local dl = imgui.GetWindowDrawList()
             local mg = S(40)
             dl:PushClipRect({ x - mg, y - mg }, { x + w + mg, y + h + mg }, false)

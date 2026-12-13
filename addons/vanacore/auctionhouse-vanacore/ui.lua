@@ -776,13 +776,22 @@ local function draw_toasts(t)
         end
         if seen and cl then fdl:PopClipRect() end
     end
-    local sw = vana.ui.screen()
-    local y = S(96)
     for i = #A.toasts, 1, -1 do
         local tt = A.toasts[i]
         if clock() - tt.at > tt.life + 0.4 then table.remove(A.toasts, i) end
     end
     if #A.toasts == 0 then return end
+    -- laid out on ImGui's screen, the game's pixels, at the size VanaCore draws this addon's windows there: the interface's
+    -- pixels aren't the game's once the game's window has been sized up or down
+    local laid_at = scale
+    local sw, sh = vana.ui.screen()
+    local io = imgui.GetIO()
+    local gw, gh = io.DisplaySize.x, io.DisplaySize.y
+    if sw > 0 and sh > 0 and gw > 0 and gh > 0 then
+        scale = scale * math.sqrt((gw / sw) * (gh / sh))
+        sw = gw
+    end
+    local y = S(96)
     local dl = imgui.GetForegroundDrawList()
     for _, tt in ipairs(A.toasts) do
         tt.anim = math.min(1, (tt.anim or 0) + dt * 4)
@@ -803,6 +812,7 @@ local function draw_toasts(t)
         dl:AddRectFilled({ x + S(14), y + h - S(3) }, { x + S(14) + (w - S(28)) * lt, y + h - S(1) }, u32(col, 0.5 * a), S(1))
         y = y + h + S(10)
     end
+    scale = laid_at
 end
 
 -- per frame, before anything draws
