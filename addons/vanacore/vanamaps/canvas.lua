@@ -443,12 +443,12 @@ return function (C)
                     end
                     cy = cy + S(34)
                     local bw = (iw - S(8)) / 2
-                    if G.button(cdl, '##vm_pin_share', ix, cy, bw, S(26), 'Share', color, 'solid', G.CP.plane) then
+                    if G.box_button(cdl, '##vm_pin_share', ix, cy, bw, S(26), 'Share', color, 'solid', G.CP.plane) then
                         imgui.OpenPopup('##vm_card_share')
                     end
                     -- Remove asks once more (a pin with a note is a click away from gone)
                     local sure = M.sure_pin == pin and clock() - (M.sure_at or 0) < 3
-                    if G.button(cdl, '##vm_pin_del', ix + bw + S(8), cy, bw, S(26), sure and 'Really?' or 'Remove', P.danger, sure and 'solid' or 'ghost', G.CP.trash) then
+                    if G.box_button(cdl, '##vm_pin_del', ix + bw + S(8), cy, bw, S(26), sure and 'Really?' or 'Remove', P.danger, sure and 'solid' or 'ghost', G.CP.trash) then
                         if sure then
                             M.sure_pin = nil
                             C.remove_pin(pin)
@@ -468,13 +468,13 @@ return function (C)
                         imgui.SetKeyboardFocusHere()
                         if M.seat_card <= 0 then M.seat_card = nil end
                     end
-                    if G.button(cdl, '##vm_pin_keep', ix, cy, bw, S(26), 'Save pin', color, 'solid', G.CP.pin) then
+                    if G.box_button(cdl, '##vm_pin_keep', ix, cy, bw, S(26), 'Save pin', color, 'solid', G.CP.pin) then
                         local kept = C.add_pin(pin.zone, pin.floor, pin.mx, pin.my, { icon = pin.icon, color = pin.color, title = pin.title or '',
                             note = (pin.from or '') ~= '' and ('From ' .. pin.from) or '' })
                         CV.select(kept)
                         return
                     end
-                    if G.button(cdl, '##vm_pin_share', ix + bw + S(8), cy, bw, S(26), 'Share', P.cyan, 'ghost', G.CP.plane) then
+                    if G.box_button(cdl, '##vm_pin_share', ix + bw + S(8), cy, bw, S(26), 'Share', P.cyan, 'ghost', G.CP.plane) then
                         imgui.OpenPopup('##vm_card_share')
                     end
                 end

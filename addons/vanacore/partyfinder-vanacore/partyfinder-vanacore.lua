@@ -29,7 +29,7 @@ Settings and the block list are kept per character in config\addons\partyfinder-
 
 addon.name    = 'partyfinder-vanacore'
 addon.author  = 'Carver'
-addon.version = '2.2.2'
+addon.version = '2.2.3'
 addon.desc    = "CatsEyeXI's Party Finder: listings, join requests, Duty Roulette and Mission Help."
 
 local imgui = vana.imgui
@@ -2135,7 +2135,7 @@ local function draw_header(dl, x, y, w, t)
     local by = y + S(16)
     bx = bx - size
     st.tour_anchor.close = { bx, by, size, size }
-    if icon_button(dl, '##close', bx, by, size, 'xmark', P.dim, 'Tuck into the beacon (Esc). /pf hide hides it') then st.mini = true end
+    if icon_button(dl, '##close', bx, by, size, 'xmark', P.dim, PAD.esc_closes() and 'Tuck into the beacon (Esc). /pf hide hides it' or 'Tuck into the beacon. /pf hide hides it') then st.mini = true end
     bx = bx - size - S(4)
     if icon_button(dl, '##settings', bx, by, size, 'gear', st.settings_open and P.accent or P.dim, 'Settings') then st.settings_open = not st.settings_open st.icons, st.backgrounds = nil, nil end
     bx = bx - size - S(4)
@@ -2411,7 +2411,7 @@ local function draw_header_compact(dl, x, y, w, t)
     local bx = x + w - S(10) - size
     local by = y + S(13)
     st.tour_anchor.close = { bx, by, size, size }
-    if icon_button(dl, '##close', bx, by, size, 'xmark', P.dim, 'Tuck into the beacon (Esc). /pf hide hides it') then st.mini = true end
+    if icon_button(dl, '##close', bx, by, size, 'xmark', P.dim, PAD.esc_closes() and 'Tuck into the beacon (Esc). /pf hide hides it' or 'Tuck into the beacon. /pf hide hides it') then st.mini = true end
     bx = bx - size - S(2)
     if icon_button(dl, '##settings', bx, by, size, 'gear', st.settings_open and P.accent or P.dim, 'Settings') then st.settings_open = not st.settings_open st.icons, st.backgrounds = nil, nil end
     bx = bx - size - S(2)
@@ -3416,7 +3416,7 @@ local function draw_settings(dl, x, y, w, t)
     local bind = (settings.keybind or ''):gsub('^%^', 'Ctrl+'):gsub('^!', 'Alt+'):gsub('^%+', 'Shift+')
     text_mid(dl, c1 + S(6), cy, bind ~= '' and (bind .. ' opens the finder') or 'No key bound', P.dim, F.text, T.small)
     cy = cy + S(20)
-    text_mid(dl, c1 + S(6), cy, 'Esc tucks it into the beacon', P.faint, F.text, T.tiny)
+    if PAD.esc_closes() then text_mid(dl, c1 + S(6), cy, 'Esc tucks it into the beacon', P.faint, F.text, T.tiny) end
     -- column 2
     cy = section(dl, c2, top, c2w, 'THEME', 'wand')
     cy = cy + S(16)
@@ -4116,7 +4116,7 @@ local function draw_main_compact(t)
         if imgui.IsWindowFocused() and imgui.IsKeyPressed(PAD.KEY.escape) then
             if st.create and st.create.open then st.create.open = false
             elseif st.settings_open then st.settings_open = false
-            else st.mini = true end
+            elseif PAD.esc_closes() then st.mini = true end
         end
     end
     imgui.End()
@@ -4193,7 +4193,7 @@ local function draw_main(t)
         if imgui.IsWindowFocused(3) and imgui.IsKeyPressed(PAD.KEY.escape) then
             if st.create and st.create.open then st.create.open = false
             elseif st.settings_open then st.settings_open = false
-            else st.mini = true end
+            elseif PAD.esc_closes() then st.mini = true end
         end
         end)
         if not drew then fail('window', err) end

@@ -67,7 +67,7 @@ addon (`vanacore.ini`'s `[addons] gamepad=1`; `/pf pad on` sets it too); with tw
 focus answers the pad. Tested with XInput pads in mind; a DirectInput pad (a PlayStation
 controller without a wrapper) is read through the game's own button map and may not line up. With it on, the window
 takes the pad while it's open and not tucked into the beacon, so your character stays put: the D-pad moves a ring between things, Confirm
-presses, Cancel backs out (the listing sheet, the settings, then into the beacon, as Esc does), the bumpers turn the
+presses, Cancel backs out (the listing sheet, the settings, then into the beacon), the bumpers turn the
 tabs, Menu is the settings. A legend of the buttons runs along the bottom while the pad is in use; the mouse takes
 over the moment it moves. `/pf pad` shows the controller's state, `/pf pad off` turns it off, and `/pf pad <button>`
 presses a button as a controller would, for trying it without one. (`pad.lua`, shared with the Auction House: its
@@ -77,7 +77,7 @@ source is `tools/pad.lua`.)
 
 | Command | Action |
 |---|---|
-| `/pf` | The window, or tucked into the beacon; the X and Esc tuck it too |
+| `/pf` | The window, or tucked into the beacon; the X tucks it too, and Esc with **Close Vana Addons with ESCAPE** on in `/vana` |
 | `/pf hide` / `/pf show` | Hide both, or bring the window back |
 | `/pf mini` | Tuck the window into the beacon, or bring it back. Drag the beacon to move it; it stays on screen. "Start as the beacon" in settings always starts there; otherwise it starts the way you left it |
 | `/pf reset` | The beacon back at the right edge, scale and opacity at their defaults |

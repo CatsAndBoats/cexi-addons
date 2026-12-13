@@ -108,7 +108,7 @@ return function (C)
         end
         local size, gap = math.floor(S(26) + 0.5), math.floor(S(5) + 0.5) -- (whole pixels, so they're spaced alike)
         local ix, iy = math.floor(x + w - S(12) + 0.5) - size, mid - size / 2
-        if G.icon_button(dl, '##vr_close', ix, iy, size, CP.xmark, P.dim, 'Close (Esc)') then C.open(false) end
+        if G.icon_button(dl, '##vr_close', ix, iy, size, CP.xmark, P.dim, G.close_hint()) then C.open(false) end
         ix = ix - size - gap
         if G.icon_button(dl, '##vr_settings', ix, iy, size, CP.gear, st.settings_open and P.accent or P.dim, 'Settings', st.settings_open) then
             st.settings_open = not st.settings_open
@@ -559,7 +559,7 @@ return function (C)
             local room = rx - S(6) - pw - S(10) - (x + S(12))
             U.text_mid(dl, x + S(12), mid - S(7), U.fit(p.name, F.semi, T.body, room), P.text, F.semi, T.body)
             U.text_mid(dl, x + S(12), mid + S(9), line, P.faint, F.text, T.tiny)
-            if G.button(dl, '##vr_pldel', rx, mid, sure and 'Sure?' or 'Delete', CP.trash, sure and 'solid' or 'ghost', P.danger, dw) then
+            if G.button(dl, '##vr_pldel', rx, mid, sure and 'Sure?' or 'Delete', CP.trash, sure and 'solid' or 'ghost', P.danger, true, nil, dw) then
                 if sure then
                     st.pl_sure = nil
                     C.pl_delete(p.id)
@@ -568,7 +568,7 @@ return function (C)
                 end
             end
             if sure then G.tip('Click again to delete the playlist (the songs stay)') end
-            if G.button(dl, '##vr_plplay', rx - S(6) - pw, mid, 'Play', CP.play, 'solid', P.accent, pw) and #songs > 0 then C.pl_play(p.id) end
+            if G.button(dl, '##vr_plplay', rx - S(6) - pw, mid, 'Play', CP.play, 'solid', P.accent, true, nil, pw) and #songs > 0 then C.pl_play(p.id) end
         end }
     end
 
@@ -674,7 +674,7 @@ return function (C)
                 U.text_mid(dl, tx, mid + S(7), U.fit(sub, F.text, T.tiny, room), node.missing and P.warn or P.faint, F.text, T.tiny)
                 local sure = st.cu_sure ~= nil and st.cu_sure.id == node.id and U.clock() - st.cu_sure.at < 4
                 if st.cu_sure ~= nil and st.cu_sure.id == node.id and not sure then st.cu_sure = nil end
-                if G.button(dl, '##vr_cdel' .. node.id, x + w - S(7) - bw, mid, sure and 'Sure?' or 'Remove', CP.trash, sure and 'solid' or 'ghost', P.danger, bw) then
+                if G.button(dl, '##vr_cdel' .. node.id, x + w - S(7) - bw, mid, sure and 'Sure?' or 'Remove', CP.trash, sure and 'solid' or 'ghost', P.danger, true, nil, bw) then
                     if sure then
                         st.cu_sure = nil
                         C.CU.remove(node.f)
@@ -736,8 +736,8 @@ return function (C)
         -- the bar: Add Folder (Windows' dialog) and Rescan, the same size (a path typed in: /radio custom add <folder>)
         local cy = y + S(12)
         local add_w, re_w = G.button_w('Add Folder', CP.plus), G.button_w('Rescan', CP.rotate)
-        if G.button(dl, '##vr_cadd', x, cy, 'Add Folder', CP.plus, 'solid', P.accent, add_w) then C.add_folder() end
-        if G.button(dl, '##vr_cre', x + add_w + S(6), cy, 'Rescan', CP.rotate, 'ghost', P.accent, re_w) then
+        if G.button(dl, '##vr_cadd', x, cy, 'Add Folder', CP.plus, 'solid', P.accent, true, nil, add_w) then C.add_folder() end
+        if G.button(dl, '##vr_cre', x + add_w + S(6), cy, 'Rescan', CP.rotate, 'ghost', P.accent, true, nil, re_w) then
             CU.rescan()
             U.toast('ok', 'Looked again', 'Your folders\' songs are up to date', 3, 'circle-check')
         end
@@ -750,7 +750,7 @@ return function (C)
             local cw = G.button_w(label, CP.trash)
             local sure = st.cu_clear ~= nil and U.clock() - st.cu_clear < 4
             if not sure then st.cu_clear = nil end
-            local pressed, over = G.button(dl, '##vr_cclear', x + w - cw, cy, sure and 'Sure?' or label, CP.trash, sure and 'solid' or 'ghost', P.danger, cw)
+            local pressed, over = G.button(dl, '##vr_cclear', x + w - cw, cy, sure and 'Sure?' or label, CP.trash, sure and 'solid' or 'ghost', P.danger, true, nil, cw)
             if pressed then
                 if sure then
                     st.cu_clear = nil
@@ -969,7 +969,7 @@ return function (C)
         local bw = G.button_w('Add swap', CP.plus)
         U.text_mid(dl, x + S(2), y + S(12), U.fit('The closest row wins: the zone, its silent kind, its kind, then every zone.', F.text, T.small, w - bw - S(14)),
             P.dim, F.text, T.small)
-        if G.button(dl, '##vr_add', x + w - bw, y + S(12), 'Add swap', CP.plus, 'solid', P.accent, bw) then
+        if G.button(dl, '##vr_add', x + w - bw, y + S(12), 'Add swap', CP.plus, 'solid', P.accent, true, nil, bw) then
             -- (the zone you are in, at once; it has one already: a place to choose)
             if E.zone and E.row(E.zone) == nil then
                 C.add_row(E.zone)
@@ -1161,7 +1161,7 @@ return function (C)
         label(rx, ry, 'VanaRadio ' .. C.version)
         local busy = C.UP.busy()
         local uw = G.button_w('Check for updates', CP.rotate)
-        if G.button(dl, '##vr_upd', rx + col - uw, ry + S(ROW) / 2, busy and 'Looking...' or 'Check for updates', CP.rotate, 'ghost', P.accent, uw) and not busy then
+        if G.button(dl, '##vr_upd', rx + col - uw, ry + S(ROW) / 2, busy and 'Looking...' or 'Check for updates', CP.rotate, 'ghost', P.accent, true, nil, uw) and not busy then
             C.UP.check(true)
         end
         ry = ry + S(ROW)

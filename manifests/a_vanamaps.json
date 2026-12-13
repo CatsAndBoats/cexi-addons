@@ -6,8 +6,8 @@
  "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/vanacore/vanamaps/",
  "files": {
   "bestiary/card.lua": {
-   "h": "3459f2",
-   "s": 70169
+   "h": "547fe4",
+   "s": 70205
   },
   "bestiary/data.lua": {
    "h": "7ee626",
@@ -26,8 +26,12 @@
    "s": 32006
   },
   "canvas.lua": {
-   "h": "697cae",
-   "s": 69099
+   "h": "876496",
+   "s": 69115
+  },
+  "controls.lua": {
+   "h": "e64295",
+   "s": 9492
   },
   "crystals.lua": {
    "h": "60bfe3",
@@ -66,8 +70,8 @@
    "s": 390340
   },
   "gfx.lua": {
-   "h": "0892d9",
-   "s": 37650
+   "h": "218367",
+   "s": 38863
   },
   "icons/home_point.png": {
    "h": "a859c6",
@@ -90,8 +94,8 @@
    "s": 37352
   },
   "pad.lua": {
-   "h": "f0870a",
-   "s": 26250
+   "h": "addc3a",
+   "s": 26796
   },
   "pins.lua": {
    "h": "d4c249",
@@ -102,8 +106,8 @@
    "s": 4990
   },
   "sidebar.lua": {
-   "h": "6ec3fc",
-   "s": 18901
+   "h": "186fde",
+   "s": 18905
   },
   "teleports.lua": {
    "h": "735a7e",
@@ -114,8 +118,8 @@
    "s": 43683
   },
   "vanamaps.lua": {
-   "h": "581d3e",
-   "s": 99013
+   "h": "cb4500",
+   "s": 99129
   }
  }
 }

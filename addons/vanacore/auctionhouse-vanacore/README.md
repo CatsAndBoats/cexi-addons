@@ -107,7 +107,7 @@ whole record and its totals after asking; it doesn't touch anything you have up 
 
 **Typing a price.** The box you're typing in glows gold with a blinking caret; clicking a price box selects the
 number so typing replaces it. Enter in the asking price is the List button, Enter in the bid box opens the bid's
-confirmation (never a bid straight away), and Esc leaves the box, then a second Esc closes the window.
+confirmation (never a bid straight away), and Esc leaves the box, then a second Esc closes the window if **Close Vana Addons with ESCAPE** is on (`/vana` > Game Options > Settings; off by default).
 
 **A controller (experimental, off by default).** The switch is VanaCore's: `/vana`, Client, Gamepads, **XInput
 gamepad support in VanaCore addons**, one for every addon (`vanacore.ini`'s `[addons] gamepad=1`; `/ah pad on` sets
@@ -154,7 +154,7 @@ The Japanese localization is Hando's work (cexi-addons PR #11) — thank you.
 
 | Command | Action |
 |---|---|
-| `/ah` | Open or close the window (Esc closes it too) |
+| `/ah` | Open or close the window (Esc closes it too with **Close Vana Addons with ESCAPE** on in `/vana`) |
 | `/ah buy` / `sell` / `listings` / `activity` / `watch` | Open on that tab |
 | `/ah watch <id or name>` | Follow an item on the Watch tab, or stop |
 | `/ah search <name>` | Open with a name search |

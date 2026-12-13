@@ -1170,7 +1170,7 @@ local function draw_settings(t, dt)
         local tw = U.gradient_text(dl, x + S(41), mid - S(10.5), 'Bestiary', P.text, mix(P.accent, P.text, 0.35), F.dispb, T.h1)
         U.text_mid(dl, x + S(41) + tw + S(12), mid + S(1), 'v' .. addon.version .. '  ·  data from catseyexi.com', P.dim, F.text, T.tiny)
         local size = math.floor(S(26) + 0.5)
-        if icon_button(dl, '##bes_set_close', math.floor(x + w - S(12) + 0.5) - size, mid - size / 2, size, G.xmark, P.dim, 'Close (Esc)') then st.settings = false end
+        if icon_button(dl, '##bes_set_close', math.floor(x + w - S(12) + 0.5) - size, mid - size / 2, size, G.xmark, P.dim, GFX.close_hint()) then st.settings = false end
 
         local ROW, LBL = 26, 100
         local cx, cy = x + S(14), y + S(46)
@@ -1208,20 +1208,20 @@ local function draw_settings(t, dt)
         cy = cy + S(ROW + 8)
 
         local bw = (cw - S(12)) / 3
-        if GFX.button(dl, '##bes_reset', cx, cy, bw, S(24), 'Reset spot', P.accent, 'ghost', G.pin) then
+        if GFX.box_button(dl, '##bes_reset', cx, cy, bw, S(24), 'Reset spot', P.accent, 'ghost', G.pin) then
             cfg.x, cfg.y = -1, -1
             cfg.docked, cfg.tab_y = false, -1
             changed = true
             U.toast('info', 'Back in its spot', 'The card floats by the target window again', 3, 'circle-check')
         end
-        if GFX.button(dl, '##bes_clear', cx + bw + S(6), cy, bw, S(24), 'Refetch', P.accent, 'ghost', G.rotate) then
+        if GFX.box_button(dl, '##bes_clear', cx + bw + S(6), cy, bw, S(24), 'Refetch', P.accent, 'ghost', G.rotate) then
             D.clear()
             U.toast('info', 'Cache cleared', 'Monsters are fetched again as you target them', 3, 'circle-check')
         end
-        if GFX.button(dl, '##bes_done', cx + (bw + S(6)) * 2, cy, bw, S(24), 'Done', P.accent, 'solid') then st.settings = false end
+        if GFX.box_button(dl, '##bes_done', cx + (bw + S(6)) * 2, cy, bw, S(24), 'Done', P.accent, 'solid') then st.settings = false end
         cy = cy + S(33)
         U.text(dl, cx, cy, D.requests .. ' fetched this session  ·  rates before Treasure Hunter', P.faint, F.text, T.tiny)
-        if imgui.IsKeyPressed(U.KEY_ESCAPE) then st.settings = false end
+        if imgui.IsKeyPressed(U.KEY_ESCAPE) and GFX.esc_closes() then st.settings = false end
         if changed then config:save() end
     end)
     U.pop_theme()

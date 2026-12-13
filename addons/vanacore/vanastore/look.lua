@@ -589,4 +589,18 @@ function L.typing()
     return imgui.GetFrameCount() - FIELD.active_frame <= 1
 end
 
+-- Whether Escape closes the window: /vana > Game Options > Settings > Close Vana Addons with ESCAPE ([addons] close.escape,
+-- off by default; looked at once a second). Off, it still goes back from a settings page, a list or a pick.
+local esc = { at = -1, on = false }
+function L.esc_closes()
+    local now = U.clock()
+    if esc.at < 0 or now - esc.at > 1 or now < esc.at then
+        local ok, v = pcall(vana.config.get, 'addons', 'close.escape')
+        esc.at, esc.on = now, ok and (tonumber(v or '') or 0) ~= 0
+    end
+    return esc.on
+end
+-- the X's hint
+function L.close_hint() return L.esc_closes() and 'Close (Esc)' or 'Close' end
+
 return L

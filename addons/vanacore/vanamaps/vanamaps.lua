@@ -43,7 +43,7 @@ Settings: settings\addons\vanamaps\settings.json; pins: settings\addons\vanamaps
 
 addon.name    = 'vanamaps'
 addon.author  = 'Carver'
-addon.version = '1.3.0'
+addon.version = '1.3.1'
 addon.desc    = 'VanaMaps: interactive maps of every zone, with pins you can share in chat; on CatsEyeXI, every zone\'s monsters and a card for the one you target.'
 
 local imgui = vana.imgui
@@ -57,7 +57,7 @@ local P, F, T = U.P, U.fonts(), U.sizes()
 local S = U.S
 local PAD = require('pad')
 local bit = require('bit')
-local G = require('gfx')
+local G = require('controls') -- the Vana addons' shared controls (gfx.lua) and the map's own markers
 local DATA = require('mapdata')
 local TEX = require('maptex')
 local REG = require('regions')
@@ -1134,7 +1134,7 @@ local function draw_header(dl, x, y, w, win_h, t)
         end
     end
 
-    if G.icon_button(dl, '##vm_close', ix, iy, size, G.CP.xmark, P.dim, 'Close (Esc)') then C.open(false) end
+    if G.icon_button(dl, '##vm_close', ix, iy, size, G.CP.xmark, P.dim, G.close_hint()) then C.open(false) end
     if st.preview then return h end -- (a teleport list's: the place is the list's to pick)
     ix = ix - size - gap
     if G.icon_button(dl, '##vm_settings', ix, iy, size, G.CP.gear, st.settings_open and P.accent or P.dim, 'Settings', st.settings_open) then
@@ -1198,7 +1198,7 @@ function KIT.key_row(dl, rx, ry, col, slot, field, text)
     local capturing = KEYS.capture == slot
     if capturing then KEYS.drawn_at = imgui.GetFrameCount() end
     local shown = capturing and 'Press a key or button…' or KEYS.label(cfg[field])
-    if G.button(dl, '##vm_key_' .. slot, rx + S(LBL), ry + S(1), S(156), S(24), shown, capturing and '#FFD166' or P.accent, 'ghost') then
+    if G.box_button(dl, '##vm_key_' .. slot, rx + S(LBL), ry + S(1), S(156), S(24), shown, capturing and '#FFD166' or P.accent, 'ghost') then
         if KEYS.capture then
             KEYS.end_capture()
         else
@@ -1208,7 +1208,7 @@ function KIT.key_row(dl, rx, ry, col, slot, field, text)
             KEYS.drawn_at = imgui.GetFrameCount()
         end
     end
-    if G.button(dl, '##vm_nokey_' .. slot, rx + S(LBL + 162), ry + S(1), S(52), S(24), 'None', P.dim, 'ghost') then
+    if G.box_button(dl, '##vm_nokey_' .. slot, rx + S(LBL + 162), ry + S(1), S(52), S(24), 'None', P.dim, 'ghost') then
         if KEYS.capture then KEYS.end_capture() end
         cfg[field] = 'none'
         cfg[pad_field] = 'none'
@@ -1300,7 +1300,7 @@ local function settings_page(dl, x, y, w)
         b = G.switch(dl, '##vm_bfight', x, ly + S(ROW) / 2, 'Put it away while you fight', bcfg.hide_engaged)
         if b ~= bcfg.hide_engaged then bcfg.hide_engaged = b C.BESTIARY.save() end
         ly = ly + S(ROW + 2)
-        if G.button(dl, '##vm_bset', x, ly, S(150), S(24), 'The card\'s settings', P.accent, 'ghost', G.CP.sliders) then
+        if G.box_button(dl, '##vm_bset', x, ly, S(150), S(24), 'The card\'s settings', P.accent, 'ghost', G.CP.sliders) then
             C.BESTIARY.st.settings = true
         end
         ly = ly + S(ROW + 2)
@@ -1395,7 +1395,7 @@ local function settings_body(dl, x, y, w, h)
     dl:AddLine({ x + S(14), fy }, { x + w - S(14), fy }, U.u32(P.line), 1)
     U.text_mid(dl, x + S(14), fy + S(18), 'VanaMaps ' .. addon.version .. '   ·   /vmap help lists the commands', P.faint, F.text, T.tiny)
     -- (this tab's settings alone)
-    if G.button(dl, '##vm_defaults', x + w - S(14) - S(122), fy + S(6), S(122), S(24), 'Reset this tab', P.dim, 'ghost', G.CP.rotate) then
+    if G.box_button(dl, '##vm_defaults', x + w - S(14) - S(122), fy + S(6), S(122), S(24), 'Reset this tab', P.dim, 'ghost', G.CP.rotate) then
         for k, val in pairs(DEFAULTS) do
             if k ~= 'last' and k ~= 'collapsed' and k ~= 'sidebar' and k ~= 'side_tab' and k ~= 'layout_checked' and k ~= 'bare_tip' and k ~= 'size' and k ~= 'home_size' and k ~= 'mini_rev'
                 and (k:sub(1, 5) == 'bare_') == mini then cfg[k] = val end
@@ -1575,7 +1575,7 @@ local function draw_main(t, dt)
             end
             if imgui.IsItemDeactivated() then config:save() end
             if imgui.IsWindowFocused(3) and imgui.IsKeyPressed(U.KEY_ESCAPE) and not G.typing() and not G.picking() and not KEYS.quiet() then
-                if st.sel then st.sel = nil elseif st.settings_open then st.settings_open = false else C.open(false) end
+                if st.sel then st.sel = nil elseif st.settings_open then st.settings_open = false elseif G.esc_closes() then C.open(false) end
             end
         end)
         if not drew then

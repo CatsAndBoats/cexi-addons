@@ -31,7 +31,7 @@ Settings: settings\addons\vanacam\settings.json, and sequences.json beside it.
 
 addon.name    = 'vanacam'
 addon.author  = 'vekien'
-addon.version = '1.2.1'
+addon.version = '1.2.2'
 addon.desc    = 'VanaCam: the free camera as a photo studio. Lens, weather, time, looks, poses and camera paths.'
 
 local imgui = vana.imgui
@@ -44,7 +44,7 @@ local camera = vana.camera
 local U = require('ui') -- the family's drawing kit (tools/make_ui.py)
 local P, F, T = U.P, U.fonts(), U.sizes()
 local S = U.S
-local G = require('gfx')
+local G = require('controls') -- the Vana addons' shared controls (gfx.lua) and VanaCam's own
 local clamp = G.clamp
 
 local DEFAULTS = {

@@ -6,7 +6,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'addons', 'vanacore', 'partyfinder-vanacore', 'partyfinder-vanacore.lua')
 # the addons that carry the kit (each folder stands alone, so each has its own copy); an argument writes only that path,
 # as the auction house's
-TARGETS = ['auctionhouse-vanacore', 'clawmark-vanacore', 'vanamaps', 'vanastore', 'vanaradio', 'vanacam']
+TARGETS = ['auctionhouse-vanacore', 'clawmark-vanacore', 'vanamaps', 'vanastore', 'vanaradio', 'vanacam', 'vanasort']
 OUT = sys.argv[1] if len(sys.argv) > 1 else None
 lines = open(SRC).read().split('\n')
 
@@ -219,3 +219,9 @@ for folder in ('auctionhouse-vanacore', 'partyfinder-vanacore', 'vanamaps', 'van
     dst = os.path.join(ROOT, 'addons', 'vanacore', folder, 'pad.lua')
     shutil.copyfile(os.path.join(ROOT, 'tools', 'pad.lua'), dst)
     print('pad.lua copied to', folder)
+
+# the Vana addons' window and controls (header, icons, dropdown...); what only one of them has is in its controls.lua
+for folder in ('vanaradio', 'vanacam', 'vanamaps', 'vanasort'):
+    dst = os.path.join(ROOT, 'addons', 'vanacore', folder, 'gfx.lua')
+    shutil.copyfile(os.path.join(ROOT, 'tools', 'gfx.lua'), dst)
+    print('gfx.lua copied to', folder)

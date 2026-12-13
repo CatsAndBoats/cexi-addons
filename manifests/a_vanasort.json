@@ -1,0 +1,73 @@
+{
+ "schema": 1,
+ "id": "a_vanasort",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/vanacore/vanasort/",
+ "files": {
+  "fonts/Inter-Bold.ttf": {
+   "h": "9461e7",
+   "s": 420428
+  },
+  "fonts/Inter-Regular.ttf": {
+   "h": "6e3430",
+   "s": 411640
+  },
+  "fonts/Inter-SemiBold.ttf": {
+   "h": "b4bdaf",
+   "s": 419744
+  },
+  "fonts/LICENSE-Inter.txt": {
+   "h": "174b03",
+   "s": 4380
+  },
+  "fonts/LICENSE-Rajdhani.txt": {
+   "h": "061a0e",
+   "s": 4373
+  },
+  "fonts/Rajdhani-Bold.ttf": {
+   "h": "fb82c1",
+   "s": 400680
+  },
+  "fonts/Rajdhani-SemiBold.ttf": {
+   "h": "631daa",
+   "s": 390340
+  },
+  "gfx.lua": {
+   "h": "218367",
+   "s": 38863
+  },
+  "items.lua": {
+   "h": "d7357c",
+   "s": 3488
+  },
+  "lists.lua": {
+   "h": "2eff15",
+   "s": 11438
+  },
+  "mainmenu.lua": {
+   "h": "d980f2",
+   "s": 2520
+  },
+  "order.lua": {
+   "h": "fc7d8d",
+   "s": 8258
+  },
+  "trusts.lua": {
+   "h": "bfd4ee",
+   "s": 3532
+  },
+  "ui.lua": {
+   "h": "4ff2fb",
+   "s": 43683
+  },
+  "vanasort.lua": {
+   "h": "000b72",
+   "s": 17592
+  },
+  "views.lua": {
+   "h": "76bc0e",
+   "s": 17392
+  }
+ }
+}

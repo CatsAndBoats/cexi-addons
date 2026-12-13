@@ -27,6 +27,7 @@ on:
           - vanacam
           - vanamaps
           - vanaradio
+          - vanasort
           - vanastore
           - every new addon
       force:

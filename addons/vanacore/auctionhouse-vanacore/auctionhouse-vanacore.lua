@@ -14,7 +14,7 @@
 
 addon.name    = 'auctionhouse-vanacore'
 addon.author  = 'Carver'
-addon.version = '1.3.4'
+addon.version = '1.3.5'
 addon.desc    = "CatsEyeXI's Auction House: browse, buy, sell and watch your sales from one window."
 
 local imgui = vana.imgui
@@ -1694,7 +1694,7 @@ local function draw_header(dl, x, y, w, t)
     local size = S(32)
     local by = y + S(16)
     bx = bx - size
-    if icon_button(dl, '##close', bx, by, size, 'xmark', P.dim, LANG.t('Close (Esc)')) then st.open = false end
+    if icon_button(dl, '##close', bx, by, size, 'xmark', P.dim, LANG.t(PAD.esc_closes() and 'Close (Esc)' or 'Close')) then st.open = false end
     bx = bx - size - S(4)
     if icon_button(dl, '##settings', bx, by, size, 'gear', st.settings_open and P.accent or P.dim, LANG.t('Settings')) then st.settings_open = not st.settings_open end
     bx = bx - size - S(4)
@@ -3386,7 +3386,7 @@ local function draw_settings(dl, x, y, w, h)
     local spec = settings.keybind or ''
     local bind = (spec:find('%^') and 'Ctrl+' or '') .. (spec:find('!') and 'Alt+' or '') .. (spec:find('%+') and 'Shift+' or '') .. spec:gsub('[%^!%+]', '')
     local what = st.bind_capture and LANG.t('Press a key to open the house with  ·  Esc keeps it as it is')
-        or ((bind ~= '' and (bind .. ' ' .. LANG.t('opens the house')) or LANG.t('No key opens the house')) .. '  ·  ' .. LANG.t('Esc closes it'))
+        or ((bind ~= '' and (bind .. ' ' .. LANG.t('opens the house')) or LANG.t('No key opens the house')) .. (PAD.esc_closes() and '  ·  ' .. LANG.t('Esc closes it') or ''))
     text_mid(dl, cx, cy + S(15), what, st.bind_capture and GOLD or P.text, F.text, T.small)
     local bx = cx + math.floor(w * 0.58) - S(40) - S(96)
     if bind ~= '' and not st.bind_capture then
@@ -3889,7 +3889,7 @@ local function draw_main(t)
         elseif now_t - (st.pad_where_at or -1) > 0.25 then st.pad_where = nil end
         -- RootAndChildWindows (3): the lists, the bag and the sidebar are child windows, and a click there focuses them
         if imgui.IsWindowFocused(3) and imgui.IsKeyPressed(U.KEY_ESCAPE) and imgui.GetFrameCount() - FIELD.active_frame > 1 and not st.bind_capture then
-            if st.confirm then st.confirm = nil elseif st.settings_open then st.settings_open = false else st.open = false end
+            if st.confirm then st.confirm = nil elseif st.settings_open then st.settings_open = false elseif PAD.esc_closes() then st.open = false end
         end
         end)
         if not drew then fail('window', err) end

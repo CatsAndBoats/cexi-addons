@@ -32,7 +32,7 @@ Settings: settings\addons\vanaradio\<Character>\settings.json.
 
 addon.name    = 'vanaradio'
 addon.author  = 'vekien'
-addon.version = '1.4.1'
+addon.version = '1.4.2'
 addon.desc    = 'VanaRadio: play any of the game\'s songs, swap its music, and give music to silent zones.'
 
 local imgui = vana.imgui
@@ -44,7 +44,16 @@ end
 local U = require('ui') -- the family's drawing kit (tools/make_ui.py)
 local P, F, T = U.P, U.fonts(), U.sizes()
 local S = U.S
-local G = require('gfx')
+local G = require('gfx') -- the Vana addons' window and controls (tools/gfx.lua)
+-- (Font Awesome code points, beside gfx.lua's own)
+for name, cp in pairs({
+    music = 0xF001, radio = 0xF8D7, play = 0xF04B, stop = 0xF04D, next = 0xF051, prev = 0xF048, shuffle = 0xF074,
+    rep = 0xF363, ordered = 0xF0CB, star = 0xF005, city = 0xF64F, field = 0xF6FC, dungeon = 0xF6D9, swords = 0xF66D,
+    users = 0xF0C0, house = 0xF015, horse = 0xF6F0, paw = 0xF1B0, fish = 0xF578, skull = 0xF54C, mute = 0xF6A9,
+    volume = 0xF028, moon = 0xF186, sun = 0xF185, globe = 0xF0AC, pin = 0xF3C5, rotate = 0xF2F9, dice = 0xF522,
+    pen = 0xF304, pause = 0xF04C, folder = 0xF07B, server = 0xF233, list = 0xF03A, plus = 0xF067, trash = 0xF2ED,
+    circle_plus = 0xF055, circle_minus = 0xF056, swap = 0xF362, sliders = 0xF1DE, history = 0xF1DA,
+}) do G.CP[name] = cp end
 local PAD = require('pad')
 local SONGS, ZONES = require('songs'), require('zones')
 
@@ -571,10 +580,11 @@ local function auto_scale()
 end
 function C.scale_now() return (cfg.scale and cfg.scale > 0) and cfg.scale or auto_scale() end
 
-local function back()
+-- (stay: the window isn't closed by it, as Escape doesn't unless it's set to)
+local function back(stay)
     if st.dd then V.close_dd()
     elseif st.settings_open then st.settings_open = false
-    else C.open(false) end
+    elseif not stay then C.open(false) end
 end
 
 local function pad_buttons()
@@ -675,7 +685,7 @@ local function draw_main(t, dt)
                 dl:AddLine({ x + w - S(4), y + h - S(4) - o }, { x + w - S(4) - o, y + h - S(4) }, U.u32(hot and P.accent or P.dim, hot and 0.9 or 0.5), 1)
             end
             if imgui.IsItemDeactivated() then config:save() end
-            if imgui.IsWindowFocused(3) and imgui.IsKeyPressed(U.KEY_ESCAPE) and not G.typing() then back() end
+            if imgui.IsWindowFocused(3) and imgui.IsKeyPressed(U.KEY_ESCAPE) and not G.typing() then back(not G.esc_closes()) end
         end)
         if not drew then
             fail('window', err)

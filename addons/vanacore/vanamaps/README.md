@@ -113,7 +113,8 @@ card and in the Shared list.
 
 - Settings: `settings\addons\vanamaps\settings.json`
 - Pins and the Shared list, per character: `settings\addons\vanamaps\<Character>\pins.json`
-- `ui.lua` and `pad.lua` are the shared kit and controller helper (`tools/make_ui.py` writes them);
+- `ui.lua`, `gfx.lua` and `pad.lua` are the shared kit, window and controls, and controller helper (`tools/make_ui.py` writes
+  them); `controls.lua` is the map's own markers and buttons;
   `regions.lua` and `exits.lua` are written by `tools/make_vanamaps_regions.py` and `tools/make_vanamaps_exits.py` from
   the server's source.
 
