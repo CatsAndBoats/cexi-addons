@@ -30,7 +30,7 @@ Settings: settings\addons\vanaradio\<Character>\settings.json.
 
 addon.name    = 'vanaradio'
 addon.author  = 'vekien'
-addon.version = '1.3.1'
+addon.version = '1.3.2'
 addon.desc    = 'VanaRadio: play any of the game\'s songs, swap its music, and give music to silent zones.'
 
 local imgui = vana.imgui
