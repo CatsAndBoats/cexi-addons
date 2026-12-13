@@ -8,7 +8,7 @@ An addon's release is tagged <name>-v<version> (its addon.version), so a version
 change without bumping addon.version and nothing is released. --force puts the package up again on a release that's
 there (the same tag, its asset replaced). Each package is built with tools/vcaddon/pack.py, checked as VanaCore's
 installer would, uploaded, then deleted: nothing is kept on the runner or as a workflow artifact. Needs the gh CLI
-(GH_TOKEN with contents: write) and GITHUB_REPOSITORY.
+(GH_TOKEN with contents: write) and GITHUB_REPOSITORY. The tags that went up are the step's "released" output.
 """
 
 from __future__ import annotations
@@ -89,6 +89,7 @@ def main() -> int:
     work = args.work or tempfile.mkdtemp(prefix="vcaddon-")
     os.makedirs(work, exist_ok=True)
     failed = []
+    released = []
     try:
         for name in addon_folders(only):
             folder = os.path.join(ADDONS, name)
@@ -118,6 +119,7 @@ def main() -> int:
                         create += ["--target", target]
                     gh(*create, stdin=notes(manifest, repo, tag, asset, last_change(folder)))
                     print(f"{name}: released {tag}: {what}")
+                released.append(tag)
                 os.remove(path)
             except (pack.Problem, OSError) as e:
                 print(f"{name}: {e}", file=sys.stderr)
@@ -127,6 +129,9 @@ def main() -> int:
                 failed.append(name)
     finally:
         shutil.rmtree(work, ignore_errors=True)
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write(f"released={' '.join(released)}\n")
     if failed:
         print(f"failed: {', '.join(failed)}", file=sys.stderr)
         return 1
