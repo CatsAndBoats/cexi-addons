@@ -10,7 +10,7 @@ A player with VanaMaps who sees that line gets a card offering to open it, and f
 
 In game (/vmap works as well as /vanamaps):
   /vmap                     the map on or off (the M key does the same while the chat line is closed)
-  /vmap bare                the bare map on or off: the map alone on the screen, no window round it, following you
+  /vmap mini                the minimap on or off: the map alone on the screen, no window round it, following you
                             (Shift+M does the same; M from it goes to the whole window, and back)
   /vmap here                the zone and floor you are in, centred on you, following you
   /vmap zone <name or id>   any zone's map
@@ -20,7 +20,7 @@ In game (/vmap works as well as /vanamaps):
   /vmap open <code or line> opens a shared pin (what a chat addon runs when its link is clicked)
   /vmap last                opens the pin shared with you most lately
   /vmap key <key>           the key that opens the map, as /bind spells it: m, ^m (Ctrl+M), f9; none for no key
-  /vmap barekey <key>       the same for the bare map (+m is Shift+M)
+  /vmap barekey <key>       the same for the minimap (+m is Shift+M)
   /vmap scale <pct|auto>    the window's size, 50 to 250
   /vmap settings            the settings
   /vmap help                this list
@@ -63,13 +63,20 @@ local TEX = require('maptex')
 local REG = require('regions')
 local K = require('pins')
 
+-- in the kit's units: the lists' width and the gap after them, and the window's size with them shown (the map is square then)
+local SIDE, GAP = 264, 8
+local DEFAULT_W, DEFAULT_H = 900, 660
 local DEFAULTS = {
-    key = 'm', scale = 0, theme = 'aurora', opacity = 100, quality = 2048, w = 1030, h = 800, layout_rev = 0, sidebar = true, side_tab = 'zones',
+    key = 'm', scale = 0, theme = 'aurora', opacity = 100, quality = 2048, size = { w = DEFAULT_W, h = DEFAULT_H }, sidebar = true, side_tab = 'zones',
     follow = true, party = true, target = true, rulers = true, names = true, cards = true, pin_size = 100,
     collapsed = {}, last = { zone = 0, floor = 0 }, layout_checked = false,
-    -- the bare map (the map alone, for finding your way) and what moving does to either window
     exits = true,
-    bare_key = '+m', pad_key = 'none', bare_pad_key = 'none', bare_size = 82, bare_x = 0.5, bare_y = 0.5, bare_tip = false, move_alpha = 40, move_pass = true,
+    bare_key = '+m', pad_key = 'none', bare_pad_key = 'none', bare_size = 80, bare_x = 0.5, bare_y = 0.5, bare_tip = false, move_alpha = 40, move_pass = true,
+    -- the minimap's own (minimap.lua; its name here is the bare map): its strips 'off', 'hover' or 'always'; bare_turn: the
+    -- way you face is up; bare_opacity 0: as the window's
+    bare_shape = 'square', bare_border = 'none', bare_opacity = 0, bare_bar = 'hover', bare_floors = 'hover', bare_lock = false, bare_turn = false,
+    bare_border_w = 3, bare_border_color = 'theme', bare_border_alpha = 100, bare_hide = false, -- (bare_hide: put away while the window is open)
+    bare_fade = false, bare_move_alpha = 40, bare_move_pass = true,
 }
 local config = vana.settings.register({ defaults = DEFAULTS })
 local pins_store = vana.settings.register({ name = 'pins', scope = 'character', defaults = { pins = {}, shared = {}, next_id = 1 } })
@@ -89,10 +96,24 @@ local C = {
     zone_names = {},
 }
 local cfg, st = C.cfg, C.st
--- (the strip under the map came later: the window grows by its height once, so the map keeps its size)
-if (cfg.layout_rev or 0) < 2 then
-    cfg.h = (cfg.h or 800) + 34
-    cfg.layout_rev = 2
+-- The minimap: a second view of the same things. Its context is C but for what it shows (its own zone, floor and pin
+-- picked), its canvas and how solid it is drawn; canvas.lua is made once for each.
+local N = setmetatable({
+    st = { open = false, anim = 0, zone = nil, floor = 0, history = {}, hist_i = 0, follow = true, sel = nil, pad_mode = 'map' },
+    pad_on = false, -- (the controller stays the game's: the minimap is for walking by)
+}, { __index = C })
+local ns = N.st
+C.mini = N
+-- The size of the window before the compact one (1.1 and earlier: w and h). One the player had sized keeps its map's size,
+-- with the smaller header, lists and edges round it and its controls on it; one never touched is the new size.
+if cfg.w ~= nil or cfg.h ~= nil then
+    local w, h = tonumber(cfg.w) or 1030, tonumber(cfg.h) or 834
+    if (cfg.layout_rev or 0) < 2 then h = h + 34 end -- (older still: before the strip under the map)
+    if not cfg.sidebar then w = w + 298 end
+    if w ~= 1030 or (h ~= 834 and h ~= 800) then cfg.size.w, cfg.size.h = w - 34, h - 82 end
+    if not cfg.sidebar then cfg.size.w = cfg.size.w - SIDE - GAP end
+    cfg.w, cfg.h, cfg.layout_rev = nil, nil, nil
+    config:save()
 end
 VANAMAPS = C -- (this addon's own Lua state: for a test's eyes, through VanaCore's MCP)
 
@@ -104,6 +125,18 @@ C.say, C.fail = say, fail
 function C.save() config:save() end
 function C.pins() return pins_store.data.pins end
 function C.shared() return pins_store.data.shared end
+-- how many of those haven't been looked at
+function C.unseen()
+    local n = 0
+    for _, e in ipairs(C.shared()) do if not e.seen then n = n + 1 end end
+    return n
+end
+-- the lists beside the map, shown or not: the window grows by their width, so the map keeps its size
+function C.show_side(on)
+    if on == cfg.sidebar then return end
+    cfg.sidebar = on
+    cfg.size.w = cfg.size.w + (on and SIDE + GAP or -(SIDE + GAP))
+end
 function C.save_pins()
     C.pins_rev = (C.pins_rev or 0) + 1
     pins_store:save()
@@ -211,7 +244,7 @@ local function track(t)
     me.floor, me.floor_zone = f or 0, zone
     if TRACK.floors.me ~= nil and C.learn_ways then C.learn_ways(zone) end
 
-    if not st.open then return end
+    if not (st.open or ns.anim > 0 or ns.open) then return end
     local list = {}
     if cfg.party then
         for i = 2, 18 do
@@ -242,30 +275,34 @@ end
 -- Showing a map
 -------------------------------------------------------------------------------
 
--- Opens `zone`'s map at `floor` (its first with none). opts: at = { mx, my } to centre there, zoom (times the fit),
--- follow, keep_history (a step back or forward: nothing is added).
-function C.show(zone, floor, opts)
+-- Shows `zone`'s map at `floor` (its first with none) in `view` (C the window, N the minimap). opts: at = { mx, my } to
+-- centre there, zoom (times the fit), keep_zoom (with `at`: the zoom as it is), follow, keep_history (a step back or
+-- forward: nothing is added).
+local function show(view, zone, floor, opts)
     opts = opts or {}
+    local s, cv = view.st, rawget(view, 'CV')
     local z = DATA.zones[zone]
     if z == nil then return false end
     local f = (floor ~= nil and z.by_floor[floor]) or z.floors[1]
-    local changed = st.zone ~= zone or st.floor ~= f.floor
-    if changed and st.zone ~= nil and C.CV then C.CV.leave() end
-    st.zone, st.floor = zone, f.floor
-    st.follow = opts.follow == true
+    local changed = s.zone ~= zone or s.floor ~= f.floor
+    if changed and s.zone ~= nil and cv then cv.leave() end
+    s.zone, s.floor = zone, f.floor
+    s.follow = opts.follow == true
     if changed then
-        if st.sel and (st.sel.zone ~= zone or st.sel.floor ~= f.floor) then st.sel = nil end
+        if s.sel and (s.sel.zone ~= zone or s.sel.floor ~= f.floor) then s.sel = nil end
         if not opts.keep_history then
-            for i = #st.history, st.hist_i + 1, -1 do st.history[i] = nil end
-            st.history[#st.history + 1] = { zone = zone, floor = f.floor }
-            if #st.history > 60 then table.remove(st.history, 1) end
-            st.hist_i = #st.history
+            for i = #s.history, s.hist_i + 1, -1 do s.history[i] = nil end
+            s.history[#s.history + 1] = { zone = zone, floor = f.floor }
+            if #s.history > 60 then table.remove(s.history, 1) end
+            s.hist_i = #s.history
         end
     end
-    if C.CV then C.CV.arrive(changed, opts) end
-    cfg.last.zone, cfg.last.floor = zone, f.floor
+    if cv then cv.arrive(changed, opts) end
+    if view == C then cfg.last.zone, cfg.last.floor = zone, f.floor end
     return true
 end
+function C.show(zone, floor, opts) return show(C, zone, floor, opts) end
+function N.show(zone, floor, opts) return show(N, zone, floor, opts) end
 
 function C.step_history(by)
     local i = st.hist_i + by
@@ -275,8 +312,8 @@ function C.step_history(by)
     return C.show(h.zone, h.floor, { keep_history = true, view = h.view })
 end
 
--- the zone and floor you are in, centred on you
-function C.here(zoom, follow)
+-- the zone and floor you are in, centred on you, at `zoom` (times the fit; as it is with none)
+local function here(view, zoom, follow)
     local me = C.me
     if not me.ok or DATA.zones[me.zone] == nil then
         U.toast('warn', 'No map here', 'The game has no map for this area', 4, 'triangle-exclamation')
@@ -284,38 +321,33 @@ function C.here(zoom, follow)
     end
     local f = DATA.floor(me.zone, me.floor)
     local mx, my = DATA.to_map(f, me.x, me.y)
-    return C.show(me.zone, me.floor, { at = { mx, my }, follow = follow == true or cfg.follow, zoom = zoom })
+    return view.show(me.zone, me.floor, { at = { mx, my }, follow = follow, zoom = zoom, keep_zoom = true })
+end
+function C.here(zoom, follow) return here(C, zoom, follow == true or cfg.follow) end
+function N.here(zoom) return here(N, zoom, true) end
+
+-- the game's maps, read when they're first wanted
+local function ready()
+    if DATA.ready then return true end
+    local ok, why = DATA.load()
+    if not ok then say("can't read the game's maps: " .. tostring(why)) end
+    return ok
 end
 
--- Opens or closes the map. `bare`: the map alone, no window round it (Shift+M), for finding your way: it starts on
--- you and follows you. Going from one to the other keeps what's shown.
-function C.open(on, bare)
+-- Opens or closes the window.
+function C.open(on)
     if on == nil then on = not st.open end
-    if on and not DATA.ready then
-        local ok, why = DATA.load()
-        if not ok then
-            say("can't read the game's maps: " .. tostring(why))
-            return
-        end
-    end
+    if on and not ready() then return end
     if on then
         local was = st.open
         track(imgui.GetTime())
-        st.open, st.bare = true, bare == true
+        st.open = true
         st.pad_mode = 'map'
         if not was then
             st.opened_at = clock()
-            if not C.here(nil, st.bare) then
+            if not C.here(1) then
                 local z = DATA.zones[cfg.last.zone] and cfg.last.zone or DATA.order[1]
                 C.show(z, cfg.last.floor)
-            end
-        end
-        if st.bare then
-            st.settings_open = false
-            if C.CV then C.CV.close_card() end
-            if not cfg.bare_tip then
-                cfg.bare_tip = true
-                U.toast('accent', 'The bare map', 'Shift + drag moves it, Shift + wheel sizes it; its key again closes it', 9, 'circle-info')
             end
         end
     else
@@ -325,9 +357,61 @@ function C.open(on, bare)
     end
 end
 
--- what the two keys do: each closes its own map, and turns the other's into its own
+-- Opens or closes the minimap: the map alone, no window round it, for finding your way. It opens on you and follows you.
+function C.open_mini(on)
+    if on == nil then on = not ns.open end
+    if on and not ready() then return end
+    if on then
+        if not ns.open then ns.follow = true end
+        ns.open = true
+        if not cfg.bare_tip then
+            cfg.bare_tip = true
+            U.toast('accent', 'The minimap', 'Shift + drag moves it, Shift + wheel sizes it; its key again closes it', 9, 'circle-info')
+        end
+    else
+        ns.open, ns.sel = false, nil
+        config:save()
+    end
+end
+
+-- Whether the minimap is on the screen: open, and not put away for the window (a setting); and always while its settings
+-- are up, which are seen on it.
+function C.mini_shown()
+    if st.open and st.settings_open and st.set_tab == 'mini' then return true end
+    return ns.open and not (st.open and cfg.bare_hide)
+end
+-- it comes up: on you, unless it was left looking at somewhere else
+local function seat_mini()
+    local me = C.me
+    if ns.zone ~= nil and not ns.follow and not cfg.bare_lock then return end
+    if me.ok and DATA.zones[me.zone] then N.here()
+    elseif ns.zone == nil then N.show(DATA.zones[cfg.last.zone] and cfg.last.zone or DATA.order[1], cfg.last.floor) end
+end
+
+-- what the two keys do: each opens and closes its own map. (With the minimap put away for the window, its key changes the
+-- one for the other.)
 function C.toggle(bare)
-    if st.open and (st.bare == true) == (bare == true) then C.open(false) else C.open(true, bare) end
+    if not bare then C.open()
+    elseif st.open and cfg.bare_hide then C.minimize()
+    else C.open_mini() end
+end
+function C.minimize()
+    C.open_mini(true)
+    C.open(false)
+end
+-- the window, showing what the minimap does
+function C.maximize()
+    local V = N.CV.view
+    if not st.open then C.open(true) end
+    if ns.zone == nil then return end
+    C.show(ns.zone, ns.floor, { at = { V.tx, V.ty }, zoom = math.max(1, V.tz / math.max(0.0001, V.fit)), follow = ns.follow and cfg.follow })
+end
+-- a pin's card, in the window (a small minimap hasn't the room)
+function C.open_pin(pin)
+    if not st.open then C.open(true) end
+    st.settings_open = false
+    C.show(pin.zone, pin.floor, { at = { pin.mx, pin.my }, keep_zoom = true })
+    C.CV.select(pin)
 end
 
 -------------------------------------------------------------------------------
@@ -352,6 +436,7 @@ function C.remove_pin(pin)
         if p == pin or (p.id == pin.id and pin.id ~= nil) then table.remove(list, i) break end
     end
     if st.sel == pin then st.sel = nil end
+    if ns.sel == pin then ns.sel = nil end
     C.save_pins()
 end
 
@@ -624,7 +709,8 @@ end
 
 -- Opens the neighbour a way leads to: its whole map, on the floor you would come out on, a ring spreading from each
 -- place you could come out
-function C.go_way(w)
+local function go_way(view, w)
+    local s = view.st
     local out, floor = {}, nil
     for _, o in ipairs(C.ways(w.to)) do
         if o.to == w.zone then
@@ -632,17 +718,19 @@ function C.go_way(w)
             if floor == nil and o.floor ~= nil then floor = o.floor end
         end
     end
-    if not C.show(w.to, floor, { follow = false }) then return false end
-    local f = DATA.floor(w.to, st.floor)
-    st.pings = {}
+    if not view.show(w.to, floor, { follow = false }) then return false end
+    local f = DATA.floor(w.to, s.floor)
+    s.pings = {}
     for _, o in ipairs(out) do
-        if o.floor == nil or o.floor == st.floor then
+        if o.floor == nil or o.floor == s.floor then
             local mx, my = DATA.to_map(f, o.x, o.y)
-            st.pings[#st.pings + 1] = { mx = mx, my = my, at = clock() }
+            s.pings[#s.pings + 1] = { mx = mx, my = my, at = clock() }
         end
     end
     return true
 end
+function C.go_way(w) return go_way(C, w) end
+function N.go_way(w) return go_way(N, w) end
 
 -------------------------------------------------------------------------------
 -- The key
@@ -672,7 +760,13 @@ function KEYS.label(key)
     return table.concat(out, ' + ')
 end
 
--- the two keys: the map's, and the bare map's
+-- ' (Shift + M)' for a button that does what a key does; nothing with no key set
+function KEYS.hint(field)
+    local label = KEYS.label(cfg[field])
+    return label ~= 'No key' and ' (' .. label .. ')' or ''
+end
+
+-- the two keys: the window's, and the minimap's
 local SLOTS = { { id = 'main', cfg = 'key', pad = 'pad_key', cmd = '/vanamaps toggle' },
     { id = 'bare', cfg = 'bare_key', pad = 'bare_pad_key', cmd = '/vanamaps bare' } }
 local SLOT = { main = SLOTS[1], bare = SLOTS[2] }
@@ -872,7 +966,8 @@ end)
 -- The window
 -------------------------------------------------------------------------------
 
-local W = { min_w = 760, min_h = 520 }
+-- (in the kit's units; min_side: the least width with the lists shown; pad: from the window's edge to what's in it)
+local W = { min_w = 580, min_side = 740, min_h = 420, pad = 12, radius = 14 }
 
 local function auto_scale()
     local _, sh = vana.ui.screen()
@@ -884,84 +979,77 @@ local function scale_now()
     return (cfg.scale and cfg.scale > 0) and cfg.scale or auto_scale()
 end
 
-local function draw_header(dl, x, y, w, t)
-    local h = S(74)
-    U.aurora(dl, x, y, w, h, t, S(16))
-    -- the badge: a compass, its needle swinging to your heading
-    local bx, by, br = x + S(42), y + S(37), S(22)
-    for i = 3, 1, -1 do dl:AddCircleFilled({ bx, by }, br + S(3) * i, U.u32(P.accent, 0.05), 32) end
-    dl:AddCircleFilled({ bx, by }, br, U.u32(U.mix(P.accent, P.ink, 0.72)), 32)
-    dl:AddCircle({ bx, by }, br, U.u32(P.cyan, 0.9), 32, S(1.5))
-    local a = (C.me.ok and C.me.heading or 0) + math.sin(t * 1.3) * 0.04
-    local c, s = math.cos(a), math.sin(a)
-    local function pt(px, py) return { bx + px * c - py * s, by + px * s + py * c } end
-    dl:AddTriangleFilled(pt(br * 0.72, 0), pt(0, br * 0.24), pt(0, -br * 0.24), U.u32('#FF6B6B'))
-    dl:AddTriangleFilled(pt(-br * 0.72, 0), pt(0, br * 0.24), pt(0, -br * 0.24), U.u32('#F1F3F9'))
-    dl:AddCircleFilled({ bx, by }, S(2.5), U.u32(P.ink), 12)
+local function draw_header(dl, x, y, w, win_h, t)
+    local h = S(44)
+    G.backdrop(dl, x, y, w, win_h, h + S(16), t, S(W.radius))
+    local mid = y + S(23)
+    G.icon(dl, x + S(25), mid - S(1.5), G.CP.map_pin, U.mix(P.accent, P.cyan, 0.5 + 0.5 * math.sin(t * 1.3)), T.h2)
 
+    local size, gap = math.floor(S(26) + 0.5), math.floor(S(5) + 0.5) -- (whole pixels, so they're spaced alike)
+    local ix, iy = math.floor(x + w - S(W.pad) + 0.5) - size, mid - size / 2
+    local right = ix - (size + gap) * 7 - S(10)
+
+    -- one line: the zone's name, cut to the room there is, then its region and whether you are there where they fit
     local zone = st.zone
     local name = zone and C.zone_name(zone) or 'VanaMaps'
-    local right = x + w - S(22) - (S(32) + S(4)) * 7
-    local title = U.fit(name:upper(), F.dispb, T.title, right - (x + S(78)) - S(8))
-    U.gradient_text(dl, x + S(78), y + S(9), title, P.cyan, P.accent2, F.dispb, T.title)
-    -- under the name: the region, the zone's floors (a button each, or a drop-down), and whether you are there
+    local sx = x + S(43)
+    local room = right - sx
+    local title = U.fit(name, F.dispb, T.h1, math.max(S(20), room))
+    if title == name then
+        U.gradient_text(dl, sx, mid - S(10.5), title, P.text, U.mix(P.accent, P.text, 0.35), F.dispb, T.h1)
+    else
+        U.text(dl, sx, mid - S(10.5), title, P.text, F.dispb, T.h1) -- (the gradient goes by the byte, and would break the ellipsis)
+    end
+    local tw = U.measure(title, F.dispb, T.h1)
+    sx, room = sx + tw + S(14), room - tw - S(14)
     if zone then
-        local sx, cy = x + S(80), y + S(54)
         local region = C.region_name(zone) or 'Uncharted'
-        U.text_mid(dl, sx, cy, region, P.dim, F.text, T.small)
-        sx = sx + U.measure(region, F.text, T.small) + S(14)
-        local z = DATA.zones[zone]
-        if z and #z.floors > 1 and C.CV then
-            local label = 'Map'
-            U.text_mid(dl, sx, cy, label, P.faint, F.text, T.small)
-            sx = sx + U.measure(label, F.text, T.small) + S(8)
-            sx = sx + C.CV.floor_control(dl, sx, cy) + S(14)
+        local rw = U.measure(region, F.text, T.small)
+        if rw <= room then
+            U.text_mid(dl, sx, mid + S(1), region, P.dim, F.text, T.small)
+            sx, room = sx + rw + S(14), room - rw - S(14)
         end
         if C.me.ok and C.me.zone == zone then
             local here = 'You are here'
-            if sx + U.measure(here, F.text, T.small) + S(14) < right then
-                dl:AddCircleFilled({ sx + S(3), cy }, S(3), U.u32(P.cyan), 12)
-                U.text_mid(dl, sx + S(12), cy, here, P.dim, F.text, T.small)
+            if U.measure(here, F.text, T.small) + S(11) <= room then
+                dl:AddCircleFilled({ sx + S(3), mid + S(1) }, S(2.5), U.u32(P.cyan), 12)
+                U.text_mid(dl, sx + S(11), mid + S(1), here, P.dim, F.text, T.small)
             end
         end
     end
-    local pulse = 0.55 + 0.45 * math.sin(t * 2)
-    dl:AddRectFilledMultiColor({ x + S(16), y + h - 1 }, { x + w - S(16), y + h + 1 }, U.u32(P.cyan, 0), U.u32(P.cyan, 0.9 * pulse),
-        U.u32(P.accent2, 0.9 * pulse), U.u32(P.accent, 0))
 
-    local size = S(32)
-    local ix, iy = x + w - S(22) - size, y + S(20)
     if G.icon_button(dl, '##vm_close', ix, iy, size, G.CP.xmark, P.dim, 'Close (Esc)') then C.open(false) end
-    ix = ix - size - S(4)
+    ix = ix - size - gap
     if G.icon_button(dl, '##vm_settings', ix, iy, size, G.CP.gear, st.settings_open and P.accent or P.dim, 'Settings', st.settings_open) then
         st.settings_open = not st.settings_open
     end
-    ix = ix - size - S(4)
+    ix = ix - size - gap
+    if G.icon_button(dl, '##vm_min', ix, iy, size, G.CP.minimize, P.dim, 'Minimize to the minimap' .. KEYS.hint('bare_key')) then KEYS.fire = 'min' end
+    ix = ix - size - gap
     if G.icon_button(dl, '##vm_side', ix, iy, size, G.CP.bars, cfg.sidebar and P.accent or P.dim, 'Zones, pins and shared pins', cfg.sidebar) then
-        cfg.sidebar = not cfg.sidebar
-        cfg.w = cfg.w + (cfg.sidebar and 298 or -298) -- the map keeps its size: the window grows by the lists' width
+        C.show_side(not cfg.sidebar)
         st.settings_open = false
     end
-    ix = ix - size - S(4)
-    local unseen = 0
-    for _, e in ipairs(C.shared()) do if not e.seen then unseen = unseen + 1 end end
+    ix = ix - size - gap
+    local unseen = C.unseen()
     if G.icon_button(dl, '##vm_inbox', ix, iy, size, G.CP.inbox, unseen > 0 and '#FFD166' or P.dim, 'Pins shared with you') then
-        cfg.sidebar, cfg.side_tab, st.settings_open = true, 'shared', false
+        C.show_side(true)
+        cfg.side_tab, st.settings_open = 'shared', false
     end
     if unseen > 0 then
-        dl:AddCircleFilled({ ix + size - S(5), iy + S(5) }, S(7), U.u32('#FFD166'), 16)
-        U.text_center(dl, ix + size - S(12), iy + S(5), S(14), tostring(unseen), P.ink, F.bold, T.tiny - 1)
+        dl:AddCircleFilled({ ix + size - S(3), iy + S(3) }, S(6), U.u32('#FFD166'), 16)
+        U.text_center(dl, ix + size - S(10), iy + S(3), S(14), tostring(unseen), P.ink, F.bold, T.tiny - 2)
     end
-    ix = ix - size - S(4)
+    ix = ix - size - gap
     local here = C.me.ok and st.zone == C.me.zone and st.floor == C.me.floor and st.follow
     if G.icon_button(dl, '##vm_here', ix, iy, size, G.CP.locate, here and P.ok or P.dim, 'Where am I?', here) then
         st.settings_open = false
         C.here()
     end
-    ix = ix - size - S(4)
+    ix = ix - size - gap
     local fwd = st.history[st.hist_i + 1] ~= nil
     if G.icon_button(dl, '##vm_fwd', ix, iy, size, G.CP.forward, fwd and P.text or P.faint, fwd and 'Forward' or nil) and fwd then C.step_history(1) end
-    ix = ix - size - S(4)
+    ix = ix - size - gap
     local back = st.history[st.hist_i - 1] ~= nil
     if G.icon_button(dl, '##vm_back', ix, iy, size, G.CP.back, back and P.text or P.faint, back and 'Back' or nil) and back then C.step_history(-1) end
     return h
@@ -971,89 +1059,144 @@ end
 -- Settings
 -------------------------------------------------------------------------------
 
-local SET = { scale_edit = nil }
+local SET = { scale_edit = nil, tabs = { { 'main', 'Main Viewer', G.CP.map }, { 'mini', 'Minimap', G.CP.compass } } }
+local ROW, LBL = 26, 92 -- (a row's height, and where its control starts after its name)
 
-local function settings_body(dl, x, y, w, h, t)
-    U.panel(dl, x, y, w, h, P.glass, 1, S(12), P.line)
+-- what both pages are built of: a row's name, small print (returns where it ends), and a key's row
+local KIT = { ROW = ROW, LBL = LBL }
+function KIT.label(dl, x, y, text) U.text_mid(dl, x, y + S(ROW) / 2, text, P.dim, F.text, T.small) end
+function KIT.small(dl, x, y, text, w, color)
+    for _, line in ipairs(U.wrap(text, F.text, T.tiny, w)) do
+        U.text(dl, x, y, line, color or P.faint, F.text, T.tiny)
+        y = y + S(14)
+    end
+    return y
+end
+
+-- Returns where the row ends, and whether a setting changed
+function KIT.key_row(dl, rx, ry, col, slot, field, text)
     local changed = false
-    local cx, cy = x + S(24), y + S(22)
-    local col = (w - S(72)) / 2
-    local rx = cx + col + S(24)
+    local pad_field = SLOT[slot].pad
+    KIT.label(dl, rx, ry, text)
+    local capturing = KEYS.capture == slot
+    if capturing then KEYS.drawn_at = imgui.GetFrameCount() end
+    local shown = capturing and 'Press a key or button…' or KEYS.label(cfg[field])
+    if G.button(dl, '##vm_key_' .. slot, rx + S(LBL), ry + S(1), S(156), S(24), shown, capturing and '#FFD166' or P.accent, 'ghost') then
+        if KEYS.capture then
+            KEYS.end_capture()
+        else
+            KEYS.unbind()
+            vana.binds.capture_begin()
+            KEYS.capture = slot
+            KEYS.drawn_at = imgui.GetFrameCount()
+        end
+    end
+    if G.button(dl, '##vm_nokey_' .. slot, rx + S(LBL + 162), ry + S(1), S(52), S(24), 'None', P.dim, 'ghost') then
+        if KEYS.capture then KEYS.end_capture() end
+        cfg[field] = 'none'
+        cfg[pad_field] = 'none'
+        cfg.layout_checked = true
+        KEYS.bind()
+        changed = true
+    end
+    if capturing then
+        local cap = vana.binds.capture()
+        if cap and cap.done and cap.key then
+            cfg[field] = (cap.ctrl and '^' or '') .. (cap.alt and '!' or '') .. (cap.shift and '+' or '') .. tostring(cap.key):lower()
+            cfg.layout_checked = true -- (the player's own pick stands)
+            KEYS.end_capture()
+            changed = true
+        elseif cap and (cap.cancelled or not cap.active) then
+            KEYS.end_capture()
+        end
+    end
+    ry = ry + S(ROW + 3)
+    local pad = KEYS.pad_label(cfg[pad_field])
+    if pad then ry = KIT.small(dl, rx + S(LBL), ry, 'Controller: ' .. pad, col - S(LBL), P.dim) + S(3) end
+    if KEYS.notes[slot] then ry = KIT.small(dl, rx, ry, 'Not bound: ' .. KEYS.notes[slot], col, P.warn) + S(3) end
+    return ry, changed
+end
+
+-- the Main Viewer's page, in two columns (one under the other where the window is narrow). Returns where it ends, and
+-- whether a setting changed.
+local function settings_page(dl, x, y, w)
+    local changed = false
+    local one = w < S(700)
+    local col = one and w or (w - S(24)) / 2
+    local cx, cw = x + S(LBL), col - S(LBL)
+    local function label(lx, ly, text) KIT.label(dl, lx, ly, text) end
+    local function small(lx, ly, text, lw, color) return KIT.small(dl, lx, ly, text, lw, color) end
 
     -- left: the look
-    local ly = U.section(dl, cx, cy, col, 'LOOK', 'sliders')
-    U.text_mid(dl, cx, ly + S(14), 'Theme', P.dim, F.text, T.small)
+    local ly = G.section(dl, x, y, col, 'LOOK', G.CP.sliders)
+    label(x, ly, 'Theme')
     local themes = {}
     for _, th in ipairs(U.THEMES) do themes[#themes + 1] = { id = th.id, name = th.name } end
-    local pick = U.dropdown(dl, '##vm_theme', cx + S(110), ly + S(14), col - S(110), themes, cfg.theme)
+    local pick = G.dropdown(dl, '##vm_theme', cx, ly + S(ROW) / 2, cw, themes, cfg.theme)
     if pick ~= cfg.theme then cfg.theme = pick U.apply_theme(pick) changed = true end
-    ly = ly + S(42)
-    U.text_mid(dl, cx, ly + S(12), 'Size', P.dim, F.text, T.small)
+    ly = ly + S(ROW)
+    label(x, ly, 'Size')
     local auto = cfg.scale == 0
-    local shown = SET.scale_edit or scale_now()
-    local v, moved, released = U.slider(dl, '##vm_scale', cx + S(110), ly + S(12), col - S(110) - S(120), shown, 50, 250, '%.0f%%')
-    if moved then SET.scale_edit = math.floor(v / 5 + 0.5) * 5 end
+    local auto_w = S(38) + U.measure('Auto', F.text, T.small)
+    local v, moved, released = G.slider(dl, '##vm_scale', cx, ly + S(ROW) / 2, cw - auto_w - S(12), SET.scale_edit or scale_now(), 50, 250, '%.0f%%', 5)
+    if moved then SET.scale_edit = v end
     if released and SET.scale_edit then cfg.scale = SET.scale_edit SET.scale_edit = nil changed = true end
-    local on = U.toggle(dl, '##vm_auto', cx + col - S(64), ly + S(12), 'Auto', auto)
+    local on = G.switch(dl, '##vm_auto', x + col - auto_w, ly + S(ROW) / 2, 'Auto', auto)
     if on ~= auto then cfg.scale = on and 0 or scale_now() changed = true end
-    ly = ly + S(38)
-    U.text_mid(dl, cx, ly + S(12), 'Opacity', P.dim, F.text, T.small)
-    local ov, omoved = U.slider(dl, '##vm_opacity', cx + S(110), ly + S(12), col - S(110) - S(56), cfg.opacity, 40, 100, '%.0f%%')
-    if omoved then cfg.opacity = math.floor(ov + 0.5) changed = true end
-    ly = ly + S(38)
-    U.text_mid(dl, cx, ly + S(12), 'Pins', P.dim, F.text, T.small)
-    local pv, pmoved = U.slider(dl, '##vm_pinsize', cx + S(110), ly + S(12), col - S(110) - S(56), cfg.pin_size, 60, 200, '%.0f%%')
-    if pmoved then cfg.pin_size = math.floor(pv / 5 + 0.5) * 5 changed = true end
-    ly = ly + S(44)
+    ly = ly + S(ROW)
+    label(x, ly, 'Opacity')
+    local ov, omoved = G.slider(dl, '##vm_opacity', cx, ly + S(ROW) / 2, cw, cfg.opacity, 40, 100, '%.0f%%', 5)
+    if omoved then cfg.opacity = ov changed = true end
+    ly = ly + S(ROW)
+    label(x, ly, 'Pins')
+    local pv, pmoved = G.slider(dl, '##vm_pinsize', cx, ly + S(ROW) / 2, cw, cfg.pin_size, 60, 200, '%.0f%%', 5)
+    if pmoved then cfg.pin_size = pv changed = true end
+    ly = ly + S(ROW + 8)
 
-    ly = U.section(dl, cx, ly, col, 'MAPS', 'layer-group')
+    ly = G.section(dl, x, ly, col, 'MAPS', G.CP.layers)
     local packs = DATA.packs()
-    local opts = { { 2048, 'Best' }, { 1024, '1024' }, { 0, "Game's own" } }
-    local q, _, clicked = U.segments(dl, '##vm_quality', cx, ly + S(2), S(30), opts, cfg.quality)
-    if clicked ~= nil then cfg.quality = q TEX.release_all() changed = true end
-    ly = ly + S(42)
-    local have = #packs > 0 and ('Map pack found: ' .. table.concat(packs, ' and ') .. ' px') or 'No map pack: the game\'s own maps are shown'
-    U.text(dl, cx, ly, have, #packs > 0 and P.ok or P.warn, F.text, T.tiny)
-    ly = ly + S(18)
-    for _, line in ipairs(U.wrap('The HD maps are the XICombinedMaps pack (RadialArcana, the FFXI Remapster Project, Moops\' Remapster Labeled), ' ..
-        'installed by the launcher\'s Combined Maps. VanaMaps reads them from your own files.', F.text, T.tiny, col)) do
-        U.text(dl, cx, ly, line, P.faint, F.text, T.tiny)
-        ly = ly + S(15)
-    end
+    label(x, ly, 'Quality')
+    local q = G.chips(dl, '##vm_quality', cx, ly + S(ROW) / 2, cw, { { 2048, 'Best' }, { 1024, '1024' }, { 0, "Game's own" } }, cfg.quality)
+    if q ~= nil then cfg.quality = q TEX.release_all() changed = true end
+    ly = ly + S(ROW + 2)
+    ly = small(x, ly, #packs > 0 and ('Map pack found: ' .. table.concat(packs, ' and ') .. ' px') or 'No map pack: the game\'s own maps are shown', col,
+        #packs > 0 and P.ok or P.warn) + S(2)
+    ly = small(x, ly, 'The HD maps are the XICombinedMaps pack (RadialArcana, the FFXI Remapster Project, Moops\' Remapster Labeled), ' ..
+        'installed by the launcher\'s Combined Maps. VanaMaps reads them from your own files.', col)
 
-    ly = ly + S(10)
-    ly = U.section(dl, cx, ly, col, 'WHILE YOU MOVE', 'eye')
-    U.text_mid(dl, cx, ly + S(12), 'The map fades to', P.dim, F.text, T.small)
-    local mv, mmoved = U.slider(dl, '##vm_move', cx + S(130), ly + S(12), col - S(130) - S(56), cfg.move_alpha, 10, 100, '%.0f%%')
+    ly = G.section(dl, x, ly + S(8), col, 'WHILE YOU MOVE', G.CP.eye)
+    label(x, ly, 'Fades to')
+    local mv, mmoved = G.slider(dl, '##vm_move', cx, ly + S(ROW) / 2, cw, cfg.move_alpha, 10, 100, '%.0f%%', 5)
     if mmoved then cfg.move_alpha = math.floor(mv / 5 + 0.5) * 5 changed = true end
-    ly = ly + S(32)
-    local pass = U.toggle(dl, '##vm_pass', cx, ly + S(12), 'and lets clicks and camera drags through', cfg.move_pass)
+    ly = ly + S(ROW)
+    local pass = G.switch(dl, '##vm_pass', x, ly + S(ROW) / 2, 'Let clicks and camera drags through it', cfg.move_pass)
     if pass ~= cfg.move_pass then cfg.move_pass = pass changed = true end
-    ly = ly + S(30)
+    ly = ly + S(ROW)
 
     -- the monster card and the Monsters tab, on CatsEyeXI
     if C.on_cexi and C.on_cexi() and C.BESTIARY then
         local bcfg = C.BESTIARY.cfg
-        ly = ly + S(10)
-        ly = U.section(dl, cx, ly, col, 'MONSTERS', 'paw')
-        local v = U.toggle(dl, '##vm_bcard', cx, ly + S(12), 'A card for the monster you target', bcfg.auto)
-        if v ~= bcfg.auto then bcfg.auto = v C.BESTIARY.save() end
-        ly = ly + S(30)
-        v = U.toggle(dl, '##vm_bfight', cx, ly + S(12), 'Put it away while you fight', bcfg.hide_engaged)
-        if v ~= bcfg.hide_engaged then bcfg.hide_engaged = v C.BESTIARY.save() end
-        ly = ly + S(32)
-        if U.button(dl, '##vm_bset', cx, ly, S(170), S(30), 'The card\'s settings', P.accent, 'ghost', 'sliders', F.semi, T.small) then
+        ly = G.section(dl, x, ly + S(8), col, 'MONSTERS', G.CP.paw)
+        local b = G.switch(dl, '##vm_bcard', x, ly + S(ROW) / 2, 'A card for the monster you target', bcfg.auto)
+        if b ~= bcfg.auto then bcfg.auto = b C.BESTIARY.save() end
+        ly = ly + S(ROW)
+        b = G.switch(dl, '##vm_bfight', x, ly + S(ROW) / 2, 'Put it away while you fight', bcfg.hide_engaged)
+        if b ~= bcfg.hide_engaged then bcfg.hide_engaged = b C.BESTIARY.save() end
+        ly = ly + S(ROW + 2)
+        if G.button(dl, '##vm_bset', x, ly, S(150), S(24), 'The card\'s settings', P.accent, 'ghost', G.CP.sliders) then
             C.BESTIARY.st.settings = true
         end
-        ly = ly + S(40)
+        ly = ly + S(ROW + 2)
     end
 
     -- right: the map's behaviour
-    local ry = U.section(dl, rx, cy, col, 'ON THE MAP', 'location-dot')
-    local function tog(key, label, field)
-        local val = U.toggle(dl, key, rx, ry + S(12), label, cfg[field])
+    local rx, ry = x + col + S(24), y
+    if one then rx, ry = x, ly + S(8) end
+    ry = G.section(dl, rx, ry, col, 'ON THE MAP', G.CP.pin)
+    local function tog(key, text, field)
+        local val = G.switch(dl, key, rx, ry + S(ROW) / 2, text, cfg[field])
         if val ~= cfg[field] then cfg[field] = val changed = true end
-        ry = ry + S(32)
+        ry = ry + S(ROW)
     end
     tog('##vm_follow', 'Follow me when the map opens', 'follow')
     tog('##vm_party', 'Party and alliance members', 'party')
@@ -1061,101 +1204,77 @@ local function settings_body(dl, x, y, w, h, t)
     tog('##vm_target', 'My target', 'target')
     tog('##vm_rulers', 'Grid letters and numbers along the edges', 'rulers')
     tog('##vm_exits', 'Ways into neighbouring zones (click one to open its map)', 'exits')
-    ry = ry + S(8)
-    ry = U.section(dl, rx, ry, col, 'SHARED PINS', 'paper-plane')
+    ry = G.section(dl, rx, ry + S(8), col, 'SHARED PINS', G.CP.plane)
     tog('##vm_cards', 'A card when someone shares a pin', 'cards')
-    ry = ry + S(8)
 
-    ry = U.section(dl, rx, ry, col, 'KEY AND CONTROLLER', 'gamepad')
-    local function key_row(slot, field, label)
-        local pad_field = SLOT[slot].pad
-        U.text_mid(dl, rx, ry + S(15), label, P.dim, F.text, T.small)
-        local capturing = KEYS.capture == slot
-        if capturing then KEYS.drawn_at = imgui.GetFrameCount() end
-        local shown = capturing and 'Press a key or button…' or KEYS.label(cfg[field])
-        if U.button(dl, '##vm_key_' .. slot, rx + S(150), ry, S(150), S(30), shown, capturing and '#FFD166' or P.accent, 'ghost', nil, F.semi, T.small) then
-            if KEYS.capture then
-                KEYS.end_capture()
-            else
-                KEYS.unbind()
-                vana.binds.capture_begin()
-                KEYS.capture = slot
-                KEYS.drawn_at = imgui.GetFrameCount()
-            end
-        end
-        if U.button(dl, '##vm_nokey_' .. slot, rx + S(308), ry, S(64), S(30), 'None', P.dim, 'ghost', nil, F.semi, T.small) then
-            if KEYS.capture then KEYS.end_capture() end
-            cfg[field] = 'none'
-            cfg[pad_field] = 'none'
-            cfg.layout_checked = true
-            KEYS.bind()
-            changed = true
-        end
-        if capturing then
-            local cap = vana.binds.capture()
-            if cap and cap.done and cap.key then
-                cfg[field] = (cap.ctrl and '^' or '') .. (cap.alt and '!' or '') .. (cap.shift and '+' or '') .. tostring(cap.key):lower()
-                cfg.layout_checked = true -- (the player's own pick stands)
-                KEYS.end_capture()
-                changed = true
-            elseif cap and (cap.cancelled or not cap.active) then
-                KEYS.end_capture()
-            end
-        end
-        ry = ry + S(36)
-        local pad = KEYS.pad_label(cfg[pad_field])
-        if pad then
-            U.text(dl, rx + S(150), ry - S(4), 'Controller: ' .. pad, P.dim, F.text, T.tiny)
-            ry = ry + S(18)
-        end
-        if KEYS.notes[slot] then
-            U.text(dl, rx, ry - S(2), 'Not bound: ' .. KEYS.notes[slot], P.warn, F.text, T.tiny)
-            ry = ry + S(18)
-        end
-    end
-    key_row('main', 'key', 'The map')
-    key_row('bare', 'bare_key', 'The bare map')
-    U.text(dl, rx, ry, 'Only while the chat line is closed. /vmap and /vmap bare open them too.', P.faint, F.text, T.tiny)
-    ry = ry + S(18)
-    U.text(dl, rx, ry, 'A controller button you pick is the map\'s alone: the game no longer gets it.', P.faint, F.text, T.tiny)
-    ry = ry + S(24)
+    ry = G.section(dl, rx, ry + S(8), col, 'KEY AND CONTROLLER', G.CP.gamepad)
+    local picked
+    ry, picked = KIT.key_row(dl, rx, ry, col, 'main', 'key', 'The map')
+    changed = changed or picked
+    ry = small(rx, ry + S(2), 'Only while the chat line is closed. /vmap opens it too.', col)
+    ry = small(rx, ry, 'A controller button you pick is the map\'s alone: the game no longer gets it.', col) + S(2)
     local pad_on = PAD.enabled()
-    local pv2 = U.toggle(dl, '##vm_pad', rx, ry + S(12), 'Controller in addon windows', pad_on)
+    local pv2 = G.switch(dl, '##vm_pad', rx, ry + S(ROW) / 2, 'Controller in addon windows', pad_on)
     if pv2 ~= pad_on then PAD.set_enabled(pv2) end
+    ry = ry + S(ROW)
 
     -- how the map is worked, across the bottom
-    local hy = math.max(ly, ry) + S(18)
-    if hy + S(185) < y + h - S(46) then
-        hy = U.section(dl, cx, hy, w - S(48), 'HOW IT WORKS', 'circle-info')
-        local tips = {
-            { 'Drag', 'moves the map' }, { 'Wheel', 'zooms about the pointer' }, { 'Double-click', 'centres there and zooms in' },
-            { 'Right-click', 'a menu: pin here, share this spot, centre' }, { 'Click a pin', 'its card: title, note, icon, colour, share' },
-            { 'Click a signpost', 'opens the neighbouring zone\'s map; the crosshair finds you again' },
-            { 'Left stick', 'the pointer; the right stick moves the map' }, { 'Triggers', 'zoom; the bumpers change floors' },
-            { 'Confirm', 'drops a pin, or opens the one under the pointer' }, { 'Options', 'the lists: zones, pins, shared pins' },
-            { '/vmap share p', 'the selected pin (or where you stand) to party chat' },
-            { KEYS.label(cfg.bare_key), 'the bare map: the map alone, following you' },
-            { 'Shift + drag', 'moves the bare map; Shift + wheel sizes it' },
-        }
-        local half = math.ceil(#tips / 2)
-        for i, tip in ipairs(tips) do
-            local tx = i <= half and cx or rx
-            local ty = hy + ((i - 1) % half) * S(22)
-            U.text(dl, tx, ty, tip[1], P.text, F.semi, T.small)
-            U.text(dl, tx + S(128), ty, tip[2], P.dim, F.text, T.small)
-        end
+    local hy = G.section(dl, x, math.max(ly, ry) + S(8), w, 'HOW IT WORKS', G.CP.info) + S(4)
+    local tips = {
+        { 'Drag', 'moves the map' }, { 'Wheel', 'zooms about the pointer' }, { 'Double-click', 'centres there and zooms in' },
+        { 'Right-click', 'a menu: pin here, share this spot, centre' }, { 'Click a pin', 'its card: title, note, icon, colour, share' },
+        { 'Click a signpost', 'opens the neighbouring zone\'s map; the crosshair finds you again' },
+        { 'Left stick', 'the pointer; the right stick moves the map' }, { 'Triggers', 'zoom; the bumpers change floors' },
+        { 'Confirm', 'drops a pin, or opens the one under the pointer' }, { 'Options', 'the lists: zones, pins, shared pins' },
+        { '/vmap share p', 'the selected pin (or where you stand) to party chat' },
+        { KEYS.label(cfg.bare_key), 'the minimap: the map alone, following you' },
+    }
+    local half = one and #tips or math.ceil(#tips / 2)
+    for i, tip in ipairs(tips) do
+        local tx = i <= half and x or rx
+        local ty = hy + ((i - 1) % half) * S(18)
+        U.text(dl, tx, ty, tip[1], P.text, F.semi, T.tiny)
+        U.text(dl, tx + S(LBL), ty, U.fit(tip[2], F.text, T.tiny, col - S(LBL)), P.dim, F.text, T.tiny)
     end
+    return hy + half * S(18), changed
+end
+
+local function settings_body(dl, x, y, w, h)
+    U.panel(dl, x, y, w, h, P.glass, 1, S(10), P.line)
+    local fy = y + h - S(36)
+    local changed = false
+    local mini = st.set_tab == 'mini'
+    st.set_tab = G.tabs(dl, '##vm_set_tab', x + S(14), y + S(10), math.min(w - S(28), S(340)), S(26), SET.tabs, mini and 'mini' or 'main')
+    local py = y + S(40)
+    -- (the page scrolls where the window is too short for it; 256: NavFlattened, so the controller's focus goes in)
+    imgui.SetCursorScreenPos({ x + S(14), py })
+    if imgui.BeginChild(mini and '##vm_settings_mini' or '##vm_settings_page', { w - S(18), fy - py - S(2) }, 256, 0) then
+        local ok, err = pcall(function ()
+            local ox, oy = imgui.GetCursorScreenPos()
+            local bottom
+            if mini then bottom, changed = C.MM.page(imgui.GetWindowDrawList(), ox, oy, w - S(28), KIT)
+            else bottom, changed = settings_page(imgui.GetWindowDrawList(), ox, oy, w - S(28)) end
+            imgui.SetCursorScreenPos({ ox, bottom })
+            imgui.Dummy({ 1, S(6) })
+        end)
+        if not ok then fail('settings', err) end
+    end
+    imgui.EndChild()
 
     -- the foot
-    local fy = y + h - S(46)
-    dl:AddLine({ x + S(20), fy }, { x + w - S(20), fy }, U.u32(P.line), 1)
-    U.text_mid(dl, x + S(24), fy + S(23), 'VanaMaps ' .. addon.version .. '   ·   /vmap help lists the commands', P.faint, F.text, T.tiny)
-    if U.button(dl, '##vm_defaults', x + w - S(24) - S(116), fy + S(10), S(116), S(26), 'Defaults', P.dim, 'ghost', 'rotate-right', F.semi, T.tiny) then
+    dl:AddLine({ x + S(14), fy }, { x + w - S(14), fy }, U.u32(P.line), 1)
+    U.text_mid(dl, x + S(14), fy + S(18), 'VanaMaps ' .. addon.version .. '   ·   /vmap help lists the commands', P.faint, F.text, T.tiny)
+    -- (this tab's settings alone)
+    if G.button(dl, '##vm_defaults', x + w - S(14) - S(122), fy + S(6), S(122), S(24), 'Reset this tab', P.dim, 'ghost', G.CP.rotate) then
         for k, val in pairs(DEFAULTS) do
-            if k ~= 'last' and k ~= 'collapsed' and k ~= 'sidebar' and k ~= 'side_tab' and k ~= 'layout_checked' and k ~= 'bare_tip' then cfg[k] = val end
+            if k ~= 'last' and k ~= 'collapsed' and k ~= 'sidebar' and k ~= 'side_tab' and k ~= 'layout_checked' and k ~= 'bare_tip' and k ~= 'size'
+                and (k:sub(1, 5) == 'bare_') == mini then cfg[k] = val end
         end
-        U.apply_theme(cfg.theme)
-        TEX.release_all()
+        if not mini then
+            cfg.size.w, cfg.size.h = DEFAULT_W - (cfg.sidebar and 0 or SIDE + GAP), DEFAULT_H
+            U.apply_theme(cfg.theme)
+            TEX.release_all()
+        end
         KEYS.bind()
         changed = true
     end
@@ -1180,9 +1299,13 @@ local function draw_legend(dl, x, y, w)
 end
 
 local function pad_buttons()
+    if G.picking() then
+        if PAD.pressed('cancel') then G.close_picker() end
+        return
+    end
     if st.pad_mode == 'map' then
         if PAD.pressed('options') then
-            cfg.sidebar = true
+            C.show_side(true)
             st.pad_mode, st.pad_seat = 'list', true
         end
         if PAD.pressed('menu') then C.here() end
@@ -1209,73 +1332,21 @@ end
 -- How solid the map is drawn this frame, and whether the mouse goes through it. While you move it fades to the
 -- strength set (eased both ways) so the world shows behind it; what's on the map (your arrow, pins, the party) stays
 -- nearly solid (C.mark_alpha). Clicks go through only once it has faded, and never in the middle of a drag of ours.
-function C.fade_now(fade)
-    local base = fade * math.max(0.4, math.min(1, (cfg.opacity or 100) / 100))
-    local f = U.ease(st.move_f or 0)
-    local alpha = base * U.lerp(1, math.max(0.1, math.min(1, (cfg.move_alpha or 40) / 100)), f)
-    C.alpha, C.win_alpha = fade, alpha
-    C.mark_alpha = math.max(alpha, fade * U.lerp(1, 0.92, f))
-    C.pass = cfg.move_pass and (cfg.move_alpha or 40) < 100 and (st.move_f or 0) > 0.5 and not (C.CV and C.CV.busy())
-    return alpha, C.pass
-end
-
--- The bare map: the map alone on the screen, no window round it, no lists. A square, a share of the screen's height
--- across, where it was last put.
-local function draw_bare(t, dt)
-    local sw, sh = vana.ui.screen()
-    cfg.bare_size = math.max(30, math.min(100, cfg.bare_size or 82))
-    -- (room is kept above and below the picture for its strips: the floors over it, the controls under it)
-    local strip = math.floor(S(40))
-    local side = math.floor(math.min(sw, sh - strip * 2 - 8) * cfg.bare_size / 100)
-    side = math.min(side, sh - strip * 2 - 8)
-    local x = math.floor(math.max(0, math.min(sw - side, sw * (cfg.bare_x or 0.5) - side / 2)))
-    local y = math.floor(math.max(strip + 4, math.min(sh - side - strip - 4, sh * (cfg.bare_y or 0.5) - side / 2)))
-    imgui.SetNextWindowPos({ x, y - strip }, U.ALWAYS)
-    imgui.SetNextWindowSize({ side, side + strip * 2 }, U.ALWAYS)
-    local fade = U.ease(st.anim)
-    local alpha, pass = C.fade_now(fade)
-    U.set_window_alpha(alpha)
-    U.push_theme()
-    if imgui.Begin('##vanamaps_bare', nil, U.WINDOW_FLAGS + U.NO_SAVE + (pass and 512 or 0)) then
-        local drew, err = pcall(function ()
-            local dl = imgui.GetWindowDrawList()
-            st.pad_focused = false
-            C.pad_on = false -- (the controller stays the game's: the bare map is for walking by)
-            C.CV.draw(dl, x, y, side, side, t, dt, true)
-            -- its controls, off the picture and only while the pointer is here: the floors over the top edge, the rest
-            -- under the bottom edge, each on a dark bar so it reads over the world behind
-            local a = C.CV.ui_alpha(x, y - strip, side, side + strip * 2, dt)
-            if a > 0.03 then
-                U.set_window_alpha(alpha * a)
-                local z = DATA.zones[st.zone or -1]
-                if z and #z.floors > 1 then
-                    local fw = (#z.floors > 6) and S(190) or (#z.floors * S(33) - S(3))
-                    local bw2, bh2 = fw + S(64), S(34)
-                    local bx2, by2 = x, y - bh2 - S(4)
-                    dl:AddRectFilled({ bx2, by2 }, { bx2 + bw2, by2 + bh2 }, U.u32(P.bg, 0.9), S(10))
-                    dl:AddRect({ bx2, by2 }, { bx2 + bw2, by2 + bh2 }, U.u32(P.line, 0.9), S(10), 15, 1)
-                    U.text_mid(dl, bx2 + S(12), by2 + bh2 / 2, 'Map', P.dim, F.text, T.small)
-                    C.CV.floor_control(dl, bx2 + S(48), by2 + bh2 / 2)
-                end
-                local ty, th = y + side + S(4), S(34)
-                dl:AddRectFilled({ x, ty }, { x + side, ty + th }, U.u32(P.bg, 0.9), S(10))
-                dl:AddRect({ x, ty }, { x + side, ty + th }, U.u32(P.line, 0.9), S(10), 15, 1)
-                C.CV.toolbar(dl, x + S(8), ty + S(2), side - S(16), th - S(4), true)
-                U.set_window_alpha(alpha)
-            end
-        end)
-        if not drew then
-            fail('bare map', err)
-            st.errors = (st.errors or 0) + 1
-            if st.errors > 30 then
-                st.open = false
-                say('the map had a problem and was closed; see logs\\vanacore.log')
-            end
-        end
+-- `view`: C the window, N the minimap, which has a fade of its own, off unless it's asked for.
+function C.fade_now(view, fade)
+    local opacity, to, through = cfg.opacity, cfg.move_alpha, cfg.move_pass
+    local f = view.st.show_fade and 1 or U.ease(st.move_f or 0)
+    if view == N then
+        opacity, to, through = C.MM.opacity(), cfg.bare_fade and cfg.bare_move_alpha or 100, cfg.bare_move_pass
     end
-    imgui.End()
-    U.pop_theme()
-    U.set_window_alpha(1)
+    to = to or 40
+    local base = fade * math.max(0.4, math.min(1, (opacity or 100) / 100))
+    if to >= 100 then f = 0 end
+    local alpha = base * U.lerp(1, math.max(0.1, math.min(1, to / 100)), f)
+    view.win_alpha = alpha
+    view.mark_alpha = math.max(alpha, fade * U.lerp(1, 0.92, f))
+    view.pass = through and to < 100 and (st.move_f or 0) > 0.5 and not (view.CV and view.CV.busy())
+    return alpha, view.pass
 end
 
 local function draw_main(t, dt)
@@ -1283,10 +1354,11 @@ local function draw_main(t, dt)
     local legend_h = (PAD.shown() and st.pad_focused) and S(28) or 0
     -- the Monsters tab's pane (CatsEyeXI): the window grows by it, the map keeps its size
     local pane_w = (C.BT and not st.settings_open and C.BT.pane_shown()) and C.BT.pane_width(dt) or 0
-    local extra = pane_w > 0 and (pane_w + S(12)) or 0
-    cfg.w = math.max(W.min_w, math.min(cfg.w, (sw - extra) / U.scale() - 8))
-    cfg.h = math.max(W.min_h, math.min(cfg.h, sh / U.scale() - 8 - legend_h / U.scale()))
-    local w, h = math.floor(S(cfg.w) + extra), math.floor(S(cfg.h) + legend_h)
+    local extra = pane_w > 0 and (pane_w + S(GAP)) or 0
+    local size, min_w = cfg.size, cfg.sidebar and W.min_side or W.min_w
+    size.w = math.max(min_w, math.min(size.w, (sw - extra) / U.scale() - 8))
+    size.h = math.max(W.min_h, math.min(size.h, sh / U.scale() - 8 - legend_h / U.scale()))
+    local w, h = math.floor(S(size.w) + extra), math.floor(S(size.h) + legend_h)
     imgui.SetNextWindowSize({ w, h }, U.ALWAYS)
     imgui.SetNextWindowPos({ math.floor((sw - w) / 2), math.floor((sh - h) / 2) }, U.FIRST_USE_EVER)
     if st.focus_frames and st.focus_frames > 0 then
@@ -1294,7 +1366,7 @@ local function draw_main(t, dt)
         st.focus_frames = st.focus_frames - 1
     end
     local fade = U.ease(st.anim)
-    local alpha, pass = C.fade_now(fade)
+    local alpha, pass = C.fade_now(C, fade)
     U.set_window_alpha(alpha)
     U.push_theme()
     -- (512: no mouse input, while you move: your clicks and camera drags are the game's)
@@ -1308,15 +1380,16 @@ local function draw_main(t, dt)
             y = y + (1 - fade) * S(14)
             local mg = S(40)
             dl:PushClipRect({ x - mg, y - mg }, { x + w + mg, y + h + mg }, false)
-            U.shadow(dl, x, y, w, h, S(16), fade)
+            U.shadow(dl, x, y, w, h, S(W.radius), fade)
             dl:PopClipRect()
-            U.panel(dl, x, y, w, h, P.bg, 1, S(16), P.line)
-            st.pad_focused = imgui.IsWindowFocused(3)
+            U.panel(dl, x, y, w, h, P.bg, 1, S(W.radius), P.line)
+            C.window_rect = { x, y, w, h }
+            st.pad_focused = imgui.IsWindowFocused(3) or G.picking() -- (a list of its open is a window of its own)
             C.pad_on = PAD.capturing() and st.pad_focused and not KEYS.quiet()
             if C.pad_on then
                 pad_buttons()
                 PAD.claim()
-                if st.pad_mode == 'map' and imgui.Shortcut then
+                if st.pad_mode == 'map' and imgui.Shortcut and not G.picking() then
                     -- Confirm and Cancel are the map's while the pointer is on it, not ImGui's "press the focused thing"
                     pcall(imgui.Shortcut, 637, 4096)
                     pcall(imgui.Shortcut, 635, 4096)
@@ -1326,45 +1399,44 @@ local function draw_main(t, dt)
             -- the header's buttons are the mouse's: the controller has buttons of its own for them
             local no_nav = C.pad_on and imgui.PushItemFlag ~= nil
             if no_nav then imgui.PushItemFlag(2, true) end
-            local hy = draw_header(dl, x, y, w, t)
+            local hy = draw_header(dl, x, y, w, h, t)
             if no_nav then imgui.PopItemFlag() end
-            local by = y + hy + S(12)
-            local bh = y + h - by - S(16) - legend_h
-            local bx, bw = x + S(16), w - S(32)
+            local by = y + hy
+            local bh = y + h - by - S(W.pad) - legend_h
+            local bx, bw = x + S(W.pad), w - S(W.pad * 2)
             if legend_h > 0 then draw_legend(dl, x, y + h - legend_h - S(4), w) end
             if st.settings_open then
-                settings_body(dl, bx, by, bw, bh, t)
+                settings_body(dl, bx, by, bw, bh)
             else
                 if cfg.sidebar then
-                    local sbw = S(286)
+                    local sbw = S(SIDE)
                     C.SB.draw(dl, bx, by, sbw, bh, t, dt)
-                    bx, bw = bx + sbw + S(12), bw - sbw - S(12)
+                    bx, bw = bx + sbw + S(GAP), bw - sbw - S(GAP)
                 end
-                local strip = S(30)
                 local mw = bw - extra
-                C.CV.draw(dl, bx, by, mw, bh - strip - S(6), t, dt, false)
+                C.CV.draw(dl, bx, by, mw, bh, t, dt, false)
                 if no_nav then imgui.PushItemFlag(2, true) end
-                C.CV.toolbar(dl, bx, by + bh - strip, mw, strip, false)
+                C.CV.floating(dl)
                 if no_nav then imgui.PopItemFlag() end
-                if pane_w > 0 then C.BT.draw_pane(dl, bx + mw + S(12), by, pane_w, bh, t) end
+                if pane_w > 0 then C.BT.draw_pane(dl, bx + mw + S(GAP), by, pane_w, bh, t) end
             end
             -- the corner that sizes the window
-            local gs = S(18)
+            local gs = S(14)
             imgui.SetCursorScreenPos({ x + w - gs, y + h - gs })
             imgui.InvisibleButton('##vm_grip', { gs, gs })
             local hot = imgui.IsItemHovered() or imgui.IsItemActive()
             if hot then imgui.SetMouseCursor(6) end
             if imgui.IsItemActive() then
                 local mx, my = imgui.GetMousePos()
-                cfg.w = math.max(W.min_w, (mx - x + S(4) - extra) / U.scale())
-                cfg.h = math.max(W.min_h, (my - y + S(4) - legend_h) / U.scale())
+                size.w = math.max(min_w, (mx - x + S(4) - extra) / U.scale())
+                size.h = math.max(W.min_h, (my - y + S(4) - legend_h) / U.scale())
             end
             for i = 1, 3 do
-                local o = S(4) * i
-                dl:AddLine({ x + w - S(5), y + h - S(5) - o }, { x + w - S(5) - o, y + h - S(5) }, U.u32(hot and P.accent or P.dim, hot and 0.9 or 0.5), 1)
+                local o = S(3) * i
+                dl:AddLine({ x + w - S(4), y + h - S(4) - o }, { x + w - S(4) - o, y + h - S(4) }, U.u32(hot and P.accent or P.dim, hot and 0.9 or 0.5), 1)
             end
             if imgui.IsItemDeactivated() then config:save() end
-            if imgui.IsWindowFocused(3) and imgui.IsKeyPressed(U.KEY_ESCAPE) and not G.typing() and not KEYS.quiet() then
+            if imgui.IsWindowFocused(3) and imgui.IsKeyPressed(U.KEY_ESCAPE) and not G.typing() and not G.picking() and not KEYS.quiet() then
                 if st.sel then st.sel = nil elseif st.settings_open then st.settings_open = false else C.open(false) end
             end
         end)
@@ -1441,16 +1513,19 @@ end
 vana.events.on('present', function ()
     local t = imgui.GetTime()
     local dt = math.max(0.001, math.min(0.1, imgui.GetIO().DeltaTime or 0.016))
-    st.anim = U.lerp(st.anim, st.open and 1 or 0, math.min(1, dt * (st.open and 9 or 14)))
-    if st.anim < 0.02 and not st.open then st.anim = 0 end
     -- a key capture whose settings row wasn't drawn (the window or the page closed) is ended: see KEYS.end_capture
     if KEYS.capture and imgui.GetFrameCount() - (KEYS.drawn_at or -100) > 2 then KEYS.end_capture() end
     if KEYS.fire then
         local slot = KEYS.fire
         KEYS.fire = nil
-        C.toggle(slot == 'bare')
+        if slot == 'min' then C.minimize() elseif slot == 'max' then C.maximize() else C.toggle(slot == 'bare') end
     end
-    local busy = st.open or st.anim > 0 or #st.cards > 0 or #U.anim.toasts > 0
+    local mini = C.mini_shown()
+    for s, on in pairs({ [st] = st.open, [ns] = mini }) do
+        s.anim = U.lerp(s.anim, on and 1 or 0, math.min(1, dt * (on and 9 or 14)))
+        if s.anim < 0.02 and not on then s.anim = 0 end
+    end
+    local busy = st.open or st.anim > 0 or ns.anim > 0 or #st.cards > 0 or #U.anim.toasts > 0
     if not busy then
         -- nothing of ours on the screen: the textures go after a while, and nothing else is done
         if st.idle_since == nil then st.idle_since = t end
@@ -1461,22 +1536,32 @@ vana.events.on('present', function ()
     local started = clock()
     st.kit = U.frame(dt, scale_now() / 100, t)
     if not st.kit then return end
-    -- (the bare map leaves the controller to the game: it's for walking by)
-    PAD.frame(t, { id = 'vanamaps', capture = function () return st.open and not st.bare end, hold = (st.open and st.pad_mode == 'map') and 'all' or false })
+    G.frame(dt)
+    -- (the minimap leaves the controller to the game: it's for walking by)
+    PAD.frame(t, { id = 'vanamaps', capture = function () return st.open end, hold = (st.open and st.pad_mode == 'map') and 'all' or false })
     U.anim.pad_shown = PAD.shown()
     G.no_tips = PAD.shown() -- (a hint by the mouse's pointer says nothing of what the controller is on)
     KEYS.frame()
     local ok, err = pcall(track, t)
     if not ok then fail('track', err) end
-    if st.open or st.anim > 0 then
-        if st.open and C.me.ok and st.follow and (C.me.zone ~= st.zone or C.me.floor ~= st.floor) and DATA.zones[C.me.zone] then
-            -- following you onto another floor, or into another zone
-            C.here()
+    if mini and not ns.up then seat_mini() end
+    ns.up = mini
+    local any = st.open or mini
+    if any or st.anim > 0 or ns.anim > 0 then
+        -- following you onto another floor, or into another zone
+        local me = C.me
+        if me.ok and DATA.zones[me.zone] then
+            if st.open and st.follow and (me.zone ~= st.zone or me.floor ~= st.floor) then C.here(nil, true) end
+            if mini and ns.follow and (me.zone ~= ns.zone or me.floor ~= ns.floor) then N.here() end
         end
-        local moving = st.open and C.me.ok and C.me.moving
+        local moving = any and me.ok and me.moving
         st.move_f = U.lerp(st.move_f or 0, moving and 1 or 0, math.min(1, dt * (moving and 6 or 4)))
         if st.move_f < 0.01 then st.move_f = 0 end
-        if st.bare then draw_bare(t, dt) else draw_main(t, dt) end
+        -- (the minimap lies under the window)
+        if ns.anim > 0 then C.MM.draw(t, dt) end
+        if st.anim > 0 then draw_main(t, dt) else C.window_rect = nil end
+        local okd, errd = pcall(G.draw_picker, st.anim > 0 and C.win_alpha or N.win_alpha or 1)
+        if not okd then fail('dropdown', errd) end
     end
     draw_cards(t, dt)
     pcall(G.draw_tip, dt)
@@ -1521,12 +1606,13 @@ vana.events.on('zone_change', function ()
     TRACK.floors = {}
     C.me.floor = nil
     WAYS.done = nil
+    if cfg.bare_lock then ns.follow = true end -- (locked: on you, whatever was looked at)
 end)
 
 vana.events.on('logout', function ()
     if st.open then vana.log('logout: the map closes') end
-    st.open = false
-    st.sel = nil
+    st.open, ns.open = false, false
+    st.sel, ns.sel = nil, nil
 end)
 
 -------------------------------------------------------------------------------
@@ -1535,7 +1621,7 @@ end)
 
 local HELP = {
     '/vmap  ·  the map on or off (' .. 'the key in /vmap settings does the same)',
-    '/vmap bare  ·  the map alone, no window round it, following you (' .. 'its own key does the same)',
+    '/vmap mini  ·  the minimap: the map alone, no window round it, following you (' .. 'its own key does the same)',
     '/vmap here  ·  the zone and floor you are in, centred on you',
     '/vmap zone <name or id>  ·  any zone\'s map',
     '/vmap pin [title]  ·  a pin where you stand',
@@ -1570,11 +1656,11 @@ vana.events.on('command', function (e)
     end
     pcall(track, imgui.GetTime())
     if what == 'toggle' then C.toggle(false)
-    elseif what == 'bare' or what == 'plain' then C.toggle(true)
+    elseif what == 'bare' or what == 'plain' or what == 'mini' or what == 'minimap' then C.toggle(true)
     elseif what == 'on' or what == 'show' then C.open(true)
     elseif what == 'off' or what == 'hide' or what == 'close' then C.open(false)
     elseif what == 'here' or what == 'where' then
-        if not st.open then C.open(true) else C.here() end
+        if st.open then C.here() elseif ns.open then N.here() else C.open(true) end
     elseif what == 'zone' or what == 'z' then
         local z = C.find_zone(rest)
         if z == nil then say('no zone with a map matches "' .. rest .. '"') return true end
@@ -1587,7 +1673,7 @@ vana.events.on('command', function (e)
         say('pinned ' .. C.zone_name(pin.zone) .. ' (' .. C.square(pin) .. ')' .. (rest ~= '' and (': ' .. rest) or ''))
         if st.open then st.sel = pin end
     elseif what == 'share' then
-        local pin = (st.open and st.sel) or pin_here('')
+        local pin = (st.open and st.sel) or (ns.open and ns.sel) or pin_here('')
         if pin == nil then say('nothing to share: the game has no map for where you stand') return true end
         C.share(pin, args[3] and args[3]:lower() or nil, args[4])
     elseif what == 'open' or what == 'link' then
@@ -1617,12 +1703,12 @@ vana.events.on('command', function (e)
         say(KEYS.bound.main and ('the map opens with ' .. KEYS.label(key)) or (key == 'none' and 'no key opens the map now' or ('not bound: ' .. tostring(KEYS.note))))
     elseif what == 'barekey' then
         local key = (args[3] or ''):lower()
-        if key == '' then say('the bare map\'s key is ' .. KEYS.label(cfg.bare_key) .. (KEYS.notes.bare and (' (not bound: ' .. KEYS.notes.bare .. ')') or '')) return true end
+        if key == '' then say('the minimap\'s key is ' .. KEYS.label(cfg.bare_key) .. (KEYS.notes.bare and (' (not bound: ' .. KEYS.notes.bare .. ')') or '')) return true end
         cfg.bare_key = key
         cfg.layout_checked = true
         KEYS.bind()
         config:save()
-        say(KEYS.bound.bare and ('the bare map opens with ' .. KEYS.label(key)) or (key == 'none' and 'no key opens the bare map now' or ('not bound: ' .. tostring(KEYS.notes.bare))))
+        say(KEYS.bound.bare and ('the minimap opens with ' .. KEYS.label(key)) or (key == 'none' and 'no key opens the minimap now' or ('not bound: ' .. tostring(KEYS.notes.bare))))
     elseif what == 'scale' then
         local v = (args[3] or ''):lower()
         if v == 'auto' or v == '0' then cfg.scale = 0
@@ -1630,6 +1716,8 @@ vana.events.on('command', function (e)
         else say('/vmap scale <50 to 250, or auto>') return true end
         config:save()
     elseif what == 'settings' or what == 'config' then
+        -- (asked for with only the minimap up, its own tab)
+        if ns.open and not st.open then st.set_tab = 'mini' end
         if not st.open then C.open(true) end
         st.settings_open = true
     elseif what == 'pad' then
@@ -1657,7 +1745,9 @@ vana.events.on('load', function ()
     PAD.setup('vanamaps', U)
     vana.events.on('xinput_button', KEYS.on_xinput_button, 'vm_keys_x')
     vana.events.on('dinput_button', KEYS.on_dinput_button, 'vm_keys_d')
+    C.MM = require('minimap')(N)
     C.CV = require('canvas')(C)
+    N.CV = require('canvas')(N)
     C.SB = require('sidebar')(C)
     KEYS.bind()
     if in_world() then pcall(DATA.load) end

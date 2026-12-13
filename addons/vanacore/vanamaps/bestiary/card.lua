@@ -21,6 +21,7 @@ end
 local U = C.U -- VanaMaps' drawing kit (the family's, tools/make_ui.py)
 local P, F, T = U.P, U.fonts(), U.sizes()
 local S, u32, mix = U.S, U.u32, U.mix
+local GFX = require('gfx') -- (G here is the card's glyphs)
 local D = require('bestiary.data')
 local I = require('bestiary.items')
 
@@ -102,15 +103,6 @@ for glyph_code, names in pairs({
     for name in names:gmatch('%S+') do FAMILY_GLYPH[name:lower()] = glyph_code end
 end
 
-local glyph_cache = {}
-local function utf8(c)
-    local s = glyph_cache[c]
-    if s == nil then
-        s = string.char(224 + math.floor(c / 4096), 128 + math.floor(c / 64) % 64, 128 + c % 64)
-        glyph_cache[c] = s
-    end
-    return s
-end
 -- whether VanaCore's font has the glyph (a newer Font Awesome name might not be in it)
 local has_cache = {}
 local function has_glyph(code)
@@ -127,11 +119,7 @@ local function has_glyph(code)
     return h
 end
 
-local function glyph(dl, cx, cy, code, color, size, alpha)
-    local s = utf8(code)
-    local w, h = U.measure(s, F.icons, size)
-    U.text(dl, cx - w / 2, cy - h / 2, s, color, F.icons, size, alpha)
-end
+local glyph = GFX.icon
 
 -------------------------------------------------------------------------------
 -- Words and colours
@@ -183,6 +171,13 @@ end
 
 local function tip(text)
     if text and text ~= '' then U.with_font(F.text, T.small, imgui.SetTooltip, text) end
+end
+
+-- a round button with a glyph in it, and what it does
+local function icon_button(dl, key, x, y, size, code, color, text)
+    local pressed, hovered = GFX.icon_button(dl, key, x, y, size, code, color)
+    if hovered then tip(text) end
+    return pressed
 end
 
 local function open_page(url)
@@ -325,7 +320,7 @@ local CLOSE = 24 -- (room for the close button, right of the level pill)
 
 local function draw_header(dl, x, y, w, e, mob, t, my)
     local h = S(78)
-    U.aurora(dl, x, y, w, h, t, S(14))
+    GFX.glow(dl, x, y, w, h, t, S(14))
     local checked = D.checked[e.id]
     local d_lo, d_hi = difficulty(mob, checked, my.level)
     local dcol = d_hi and D.DIFFICULTY[d_hi].color or P.dim
@@ -388,7 +383,7 @@ local function draw_header(dl, x, y, w, e, mob, t, my)
 
     -- close: into the edge of the screen (its tab brings it back)
     local cs = S(22)
-    if U.icon_button(dl, '##bes_close', x + w - S(PAD_X) - cs + S(7), y + S(19), cs, 'xmark', P.dim,
+    if icon_button(dl, '##bes_close', x + w - S(PAD_X) - cs + S(7), y + S(19), cs, G.xmark, P.dim,
         'Close: it slides into the edge of the screen, and its tab there brings it back') then
         st.act = 'close'
     end
@@ -796,22 +791,25 @@ local function draw_footer(dl, x, y, w, mob, t)
     -- right: settings, and the card small or whole
     local size = S(22)
     local bx = x + w - S(PAD_X) - size + S(4)
-    if U.icon_button(dl, '##bes_gear', bx, cy - size / 2, size, 'gear', P.dim, 'Settings') then st.settings = not st.settings end
+    if icon_button(dl, '##bes_gear', bx, cy - size / 2, size, G.gear, P.dim, 'Settings') then st.settings = not st.settings end
     -- the map at this monster: where it spawns, and its page
     if mob then
         bx = bx - size - S(2)
         imgui.SetCursorScreenPos({ bx, cy - size / 2 })
         local pressed, hovered, hv = U.hit('##bes_map', size, size, size / 2)
-        dl:AddCircleFilled({ bx + size / 2, cy }, size / 2, u32(P.dim, 0.08 + 0.16 * hv), 24)
-        glyph(dl, bx + size / 2, cy, G.pin, mix(P.dim, P.text, hv), T.tiny, a)
+        local gx, gy = GFX.icon_spot(bx + size / 2, cy, G.pin, T.tiny)
+        dl:AddCircleFilled({ gx, gy }, size / 2, u32(P.dim, 0.08 + 0.16 * hv), 24)
+        glyph(dl, gx, gy, G.pin, mix(P.dim, P.text, hv), T.tiny, a)
         if hovered then tip('On the map: where it spawns, and its page') end
         if pressed then st.act = 'book' end
     end
     bx = bx - size - S(2)
     imgui.SetCursorScreenPos({ bx, cy - size / 2 })
     local pressed, hovered, hv = U.hit('##bes_fold', size, size, size / 2)
-    dl:AddCircleFilled({ bx + size / 2, cy }, size / 2, u32(P.dim, 0.08 + 0.16 * hv), 24)
-    glyph(dl, bx + size / 2, cy, cfg.compact and G.down or G.up, mix(P.dim, P.text, hv), T.tiny, a)
+    local fold = cfg.compact and G.down or G.up
+    local gx, gy = GFX.icon_spot(bx + size / 2, cy, fold, T.tiny)
+    dl:AddCircleFilled({ gx, gy }, size / 2, u32(P.dim, 0.08 + 0.16 * hv), 24)
+    glyph(dl, gx, gy, fold, mix(P.dim, P.text, hv), T.tiny, a)
     if hovered then tip(cfg.compact and 'Show the drops' or 'Just the essentials') end
     if pressed then
         cfg.compact = not cfg.compact
@@ -822,8 +820,10 @@ local function draw_footer(dl, x, y, w, mob, t)
         bx = bx - size - S(2)
         imgui.SetCursorScreenPos({ bx, cy - size / 2 })
         local p, hov, v = U.hit('##bes_undock', size, size, size / 2)
-        dl:AddCircleFilled({ bx + size / 2, cy }, size / 2, u32(P.dim, 0.08 + 0.16 * v), 24)
-        glyph(dl, bx + size / 2, cy - S(1) * v, has_glyph(G.undock) and G.undock or G.out, mix(P.dim, P.text, v), T.tiny, a)
+        local out = has_glyph(G.undock) and G.undock or G.out
+        local ux, uy = GFX.icon_spot(bx + size / 2, cy, out, T.tiny)
+        dl:AddCircleFilled({ ux, uy }, size / 2, u32(P.dim, 0.08 + 0.16 * v), 24)
+        glyph(dl, ux, uy - S(1) * v, out, mix(P.dim, P.text, v), T.tiny, a)
         if hov then tip('Undock: let the card float. Drag it anywhere; close docks it again') end
         if p then st.act = 'undock' end
     end
@@ -1172,67 +1172,68 @@ end
 
 local SET = {}
 local function draw_settings(t, dt)
-    local w, h = math.floor(S(440)), math.floor(S(456))
+    local w, h = math.floor(S(400)), math.floor(S(304))
     U.set_window_alpha(U.ease(st.settings_anim))
     U.push_theme()
     U.dialog('##bestiary_settings', w, h, 0, function (dl, x, y)
-        U.shadow(dl, x, y, w, h, S(16), 1)
-        U.panel(dl, x, y, w, h, P.bg, 1, S(16), P.line)
-        U.aurora(dl, x, y, w, S(70), t, S(16))
-        glyph(dl, x + S(32), y + S(35), G.paw, P.accent, T.h1)
-        U.text(dl, x + S(54), y + S(16), 'Bestiary', P.text, F.dispb, T.title)
-        U.text(dl, x + S(56), y + S(48), 'v' .. addon.version .. '  ·  data from catseyexi.com', P.dim, F.text, T.tiny)
-        if U.icon_button(dl, '##bes_set_close', x + w - S(46), y + S(20), S(30), 'xmark', P.dim, 'Close (Esc)') then st.settings = false end
+        U.shadow(dl, x, y, w, h, S(14), 1)
+        U.panel(dl, x, y, w, h, P.bg, 1, S(14), P.line)
+        GFX.backdrop(dl, x, y, w, h, S(60), t, S(14))
+        local mid = y + S(23)
+        glyph(dl, x + S(24), mid, G.paw, P.accent, T.h2)
+        local tw = U.gradient_text(dl, x + S(41), mid - S(10.5), 'Bestiary', P.text, mix(P.accent, P.text, 0.35), F.dispb, T.h1)
+        U.text_mid(dl, x + S(41) + tw + S(12), mid + S(1), 'v' .. addon.version .. '  ·  data from catseyexi.com', P.dim, F.text, T.tiny)
+        local size = math.floor(S(26) + 0.5)
+        if icon_button(dl, '##bes_set_close', math.floor(x + w - S(12) + 0.5) - size, mid - size / 2, size, G.xmark, P.dim, 'Close (Esc)') then st.settings = false end
 
-        local cx, cy = x + S(24), y + S(88)
-        local cw = w - S(48)
+        local ROW, LBL = 26, 100
+        local cx, cy = x + S(14), y + S(46)
+        local cw = w - S(28)
         local changed = false
-        cy = U.section(dl, cx, cy, cw, 'THE CARD', 'sliders')
-        local v
-        v = U.toggle(dl, '##bes_auto', cx, cy + S(12), 'Show it when you target a monster', cfg.auto)
-        if v ~= cfg.auto then cfg.auto = v changed = true end
-        cy = cy + S(32)
-        v = U.toggle(dl, '##bes_engaged', cx, cy + S(12), 'Put it away while you fight', cfg.hide_engaged)
-        if v ~= cfg.hide_engaged then cfg.hide_engaged = v changed = true end
-        cy = cy + S(32)
-        v = U.toggle(dl, '##bes_drops', cx, cy + S(12), 'Drops', cfg.drops)
-        if v ~= cfg.drops then cfg.drops = v changed = true end
-        v = U.toggle(dl, '##bes_nm', cx + cw / 2, cy + S(12), 'Notorious monster pops', cfg.nm)
-        if v ~= cfg.nm then cfg.nm = v changed = true end
-        cy = cy + S(40)
-        U.text_mid(dl, cx, cy + S(12), 'Drops at first', P.dim, F.text, T.small)
-        local rows, moved, released = U.slider(dl, '##bes_rows', cx + S(130), cy + S(12), cw - S(130) - S(70), SET.rows or cfg.rows, 3, 30,
-            ((SET.rows or cfg.rows) >= 30) and 'all' or '%.0f')
+        local function switch(key, sx, text, field)
+            local v = GFX.switch(dl, key, sx, cy + S(ROW) / 2, text, cfg[field])
+            if v ~= cfg[field] then cfg[field] = v changed = true end
+        end
+        local function slider(key, text, value, min, max, fmt)
+            U.text_mid(dl, cx, cy + S(ROW) / 2, text, P.dim, F.text, T.small)
+            return GFX.slider(dl, key, cx + S(LBL), cy + S(ROW) / 2, cw - S(LBL), value, min, max, fmt)
+        end
+        cy = GFX.section(dl, cx, cy, cw, 'THE CARD', G.paw)
+        switch('##bes_auto', cx, 'Show it when you target a monster', 'auto')
+        cy = cy + S(ROW)
+        switch('##bes_engaged', cx, 'Put it away while you fight', 'hide_engaged')
+        cy = cy + S(ROW)
+        switch('##bes_drops', cx, 'Drops', 'drops')
+        switch('##bes_nm', cx + cw / 2, 'Notorious monster pops', 'nm')
+        cy = cy + S(ROW + 4)
+        local rows, moved, released = slider('##bes_rows', 'Drops at first', SET.rows or cfg.rows, 3, 30, ((SET.rows or cfg.rows) >= 30) and 'all' or '%.0f')
         if moved then SET.rows = math.floor(rows + 0.5) end
         if released and SET.rows then cfg.rows = SET.rows SET.rows = nil changed = true end
-        cy = cy + S(34)
-        U.text_mid(dl, cx, cy + S(12), 'Size', P.dim, F.text, T.small)
+        cy = cy + S(ROW)
         local sv
-        sv, moved, released = U.slider(dl, '##bes_scale', cx + S(130), cy + S(12), cw - S(130) - S(70), SET.scale or scale_now(), 60, 250,
-            (cfg.scale == 0 and not SET.scale) and 'auto' or '%.0f%%')
+        sv, moved, released = slider('##bes_scale', 'Size', SET.scale or scale_now(), 60, 250, (cfg.scale == 0 and not SET.scale) and 'auto' or '%.0f%%')
         if moved then SET.scale = math.floor(sv / 5 + 0.5) * 5 end
         if released and SET.scale then cfg.scale = SET.scale SET.scale = nil changed = true end
-        cy = cy + S(34)
-        U.text_mid(dl, cx, cy + S(12), 'Opacity', P.dim, F.text, T.small)
+        cy = cy + S(ROW)
         local ov
-        ov, moved, released = U.slider(dl, '##bes_opacity', cx + S(130), cy + S(12), cw - S(130) - S(70), SET.opacity or cfg.opacity, 35, 100, '%.0f%%')
+        ov, moved, released = slider('##bes_opacity', 'Opacity', SET.opacity or cfg.opacity, 35, 100, '%.0f%%')
         if moved then SET.opacity = math.floor(ov + 0.5) cfg.opacity = SET.opacity end
         if released and SET.opacity then SET.opacity = nil changed = true end
-        cy = cy + S(40)
+        cy = cy + S(ROW + 8)
 
-        local bw = (cw - S(16)) / 3
-        if U.button(dl, '##bes_reset', cx, cy, bw, S(34), 'Reset spot', P.accent, 'ghost', 'location-dot', F.semi, T.small) then
+        local bw = (cw - S(12)) / 3
+        if GFX.button(dl, '##bes_reset', cx, cy, bw, S(24), 'Reset spot', P.accent, 'ghost', G.pin) then
             cfg.x, cfg.y = -1, -1
             cfg.docked, cfg.tab_y = false, -1
             changed = true
             U.toast('info', 'Back in its spot', 'The card floats by the target window again', 3, 'circle-check')
         end
-        if U.button(dl, '##bes_clear', cx + bw + S(8), cy, bw, S(34), 'Refetch', P.accent, 'ghost', 'arrows-rotate', F.semi, T.small) then
+        if GFX.button(dl, '##bes_clear', cx + bw + S(6), cy, bw, S(24), 'Refetch', P.accent, 'ghost', G.rotate) then
             D.clear()
             U.toast('info', 'Cache cleared', 'Monsters are fetched again as you target them', 3, 'circle-check')
         end
-        if U.button(dl, '##bes_done', cx + (bw + S(8)) * 2, cy, bw, S(34), 'Done', P.accent, 'solid', nil, F.semi, T.small) then st.settings = false end
-        cy = cy + S(46)
+        if GFX.button(dl, '##bes_done', cx + (bw + S(6)) * 2, cy, bw, S(24), 'Done', P.accent, 'solid') then st.settings = false end
+        cy = cy + S(33)
         U.text(dl, cx, cy, D.requests .. ' fetched this session  ·  rates before Treasure Hunter', P.faint, F.text, T.tiny)
         if imgui.IsKeyPressed(U.KEY_ESCAPE) then st.settings = false end
         if changed then config:save() end
@@ -1285,7 +1286,7 @@ vana.events.on('present', function ()
     local busy_scene = my_status == 4 -- in an event
     local fighting = cfg.hide_engaged and (my_status == 1 or my_status == 3) -- engaged (3: engaged and dead)
     -- (the map window open: its Monsters tab says it all, so the card steps aside until the map closes)
-    local map_open = C.st.open and not C.st.bare
+    local map_open = C.st.open
     local want = e ~= nil and (cfg.auto or st.forced == (e and e.id)) and not busy_scene and not fighting and not map_open
     if e and e.id ~= st.id then
         if st.id ~= nil and st.anim > 0.5 then st.swap_at = t end
@@ -1311,6 +1312,7 @@ vana.events.on('present', function ()
     local any = st.anim > 0 or st.settings or st.settings_anim > 0.02 or st.edge_hint > 0.02
     if not any then return end
     if not U.frame(dt, scale_now() / 100, t) then return end
+    GFX.frame(dt)
 
     if st.anim > 0 and st.last then
         -- the entity again (it moves, its HP changes): the one we drew last, while it fades out

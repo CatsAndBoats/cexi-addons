@@ -23,6 +23,10 @@ local ZONE_SIG  = '8B 74 24 14 8B 44 24 10 8B 7C 24 0C 8B 0D'                   
 local FILE_BASE = { [0] = 0x14C0, [1] = 0xD02F, [2] = 0xD417 }
 local KEY_BASE  = { [0x00] = 0x180, [0x10] = 0x73F, [0x20] = 0x8FD }
 local SIZE = 512 -- a map's own units across
+-- Floors whose picture is the game's placeholder (a relief with "Dummy Map" written over it): no place in the zone is on
+-- them, so they are left out. These are all there are: the pictures of the table's 829 rows were looked through, and
+-- nothing in a row tells (Salvage's and Assault's real maps are at place 0 of their lists too).
+local DUMMY = { [147] = 16, [171] = 0 } -- Beadeaux, Crawlers' Nest [S]: zone = floor
 
 local mem = vana.memory
 
@@ -63,7 +67,7 @@ function M.load()
             zones[zone] = z
             order[#order + 1] = zone
         end
-        if z.by_floor[floor.floor] == nil then
+        if z.by_floor[floor.floor] == nil and DUMMY[zone] ~= floor.floor then
             z.floors[#z.floors + 1] = floor
             z.by_floor[floor.floor] = floor
         end

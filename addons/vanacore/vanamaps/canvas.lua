@@ -1,5 +1,6 @@
 -- The map itself: the picture, moved and zoomed, with everything that sits on it (your arrow, your party, your
 -- target, pins), its own controls (floors, zoom, the grid's letters along the edges), a pin's card, and the menus.
+-- Made twice: for the window, and for the minimap with a context of its own (vanamaps.lua's N).
 return function (C)
     local imgui = vana.imgui
     local U, G, PAD, DATA, TEX, K = C.U, C.G, C.PAD, C.DATA, C.TEX, C.K
@@ -7,25 +8,35 @@ return function (C)
     local S, u32, mix = U.S, U.u32, U.mix
     local cfg, st = C.cfg, C.st
 
-    local CV = {}
+    local CV, MM = {}, C.MM
     -- the view: the map point at the canvas's middle and the pixels a map unit takes, as shown now and as wanted
-    local V = { cx = 256, cy = 256, z = 1, tx = 256, ty = 256, tz = 1, fit = 1, vx = 0, vy = 0, rect = nil, fresh = true }
+    -- (a: how far the picture is turned, with its cosine and sine, on a minimap that turns with you; free: a minimap that
+    -- keeps you at its middle rather than its edges on the map's)
+    local V = { cx = 256, cy = 256, z = 1, tx = 256, ty = 256, tz = 1, fit = 1, vx = 0, vy = 0, rect = nil, fresh = true,
+        a = 0, c = 1, s = 0, free = false }
     local M = { drag = false, moved = 0, hover_pin = nil, over_ui = false, ctx = nil, cursor = nil, old = nil, card_h = nil }
     local GROUP_COLOR = { [0] = '#5BE0FF', [1] = '#FFD166', [2] = '#C98BFF' }
     local SIZE = DATA.SIZE
 
+    -- (the two maps' controls are told apart by their keys: how a button glows is kept by its key)
+    local MINI = rawget(C, 'mini') == nil
+    local function key(k) return MINI and k .. '_m' or k end
     local function clock() return vana.time.clock() end
     local function to_screen(mx, my)
         local r = V.rect
-        return r.x + r.w / 2 + (mx - V.cx) * V.z, r.y + r.h / 2 + (my - V.cy) * V.z
+        local dx, dy = (mx - V.cx) * V.z, (my - V.cy) * V.z
+        return r.x + r.w / 2 + dx * V.c - dy * V.s, r.y + r.h / 2 + dx * V.s + dy * V.c
     end
+    -- a way across the screen, as one across the map (the picture may be turned)
+    local function unturn(dx, dy) return dx * V.c + dy * V.s, dy * V.c - dx * V.s end
     local function to_map(sx, sy)
         local r = V.rect
-        return V.cx + (sx - r.x - r.w / 2) / V.z, V.cy + (sy - r.y - r.h / 2) / V.z
+        local dx, dy = unturn(sx - r.x - r.w / 2, sy - r.y - r.h / 2)
+        return V.cx + dx / V.z, V.cy + dy / V.z
     end
     CV.to_screen, CV.to_map, CV.view, CV.state = to_screen, to_map, V, M
 
-    local function limits() return V.fit * 0.8, math.max(V.fit * 10, 14) end
+    local function limits() return V.fit * (V.free and 0.65 or 0.8), math.max(V.fit * 10, 14) end
 
     -- The view stays on the map: an axis the whole map fits along is centred, and one it doesn't fit along stops with
     -- the map's edge a little inside the canvas's.
@@ -34,6 +45,10 @@ return function (C)
         V.tz = math.max(lo, math.min(hi, V.tz))
         local r = V.rect
         if r == nil then return end
+        if V.free then
+            V.tx, V.ty = math.max(0, math.min(SIZE, V.tx)), math.max(0, math.min(SIZE, V.ty))
+            return
+        end
         -- (the little way the map's edge may come inside the canvas's grows with the zoom: the whole map, at its fit,
         -- sits dead centre)
         local slack = 20 * math.max(0, math.min(1, (V.tz / V.fit - 1.05) / 0.3))
@@ -50,11 +65,21 @@ return function (C)
         if r == nil then return end
         local lo, hi = limits()
         local nz = math.max(lo, math.min(hi, V.tz * factor))
-        local ox, oy = sx - r.x - r.w / 2, sy - r.y - r.h / 2
+        local ox, oy = unturn(sx - r.x - r.w / 2, sy - r.y - r.h / 2)
         local mx, my = V.tx + ox / V.tz, V.ty + oy / V.tz
         V.tx, V.ty, V.tz = mx - ox / nz, my - oy / nz, nz
         clamp_target()
         st.follow = false
+    end
+
+    -- the minimap's zoom: while it follows you it stays on you (the window's goes by the pointer, and lets you go)
+    local function zoom(factor, sx, sy)
+        if M.bare and st.follow then
+            V.tz = V.tz * factor
+            clamp_target()
+        else
+            zoom_about(factor, sx, sy)
+        end
     end
 
     local function centre_on(mx, my, times_fit)
@@ -65,7 +90,8 @@ return function (C)
     CV.centre_on = centre_on
 
     function CV.fit()
-        V.tx, V.ty, V.tz = SIZE / 2, SIZE / 2, V.fit
+        -- (a round map is small enough for the picture's corners to be in it)
+        V.tx, V.ty, V.tz = SIZE / 2, SIZE / 2, V.fit * ((M.bare and cfg.bare_shape == 'circle') and 0.71 or 1)
         st.follow = false
     end
 
@@ -90,7 +116,7 @@ return function (C)
             V.tx, V.ty, V.tz = o.view[1], o.view[2], o.view[3] * V.fit
         elseif o.at then
             V.tx, V.ty = o.at[1], o.at[2]
-            V.tz = V.fit * (o.zoom or 1)
+            if o.zoom or V.fresh or not o.keep_zoom then V.tz = V.fit * (o.zoom or 1) end
             -- (a panel over the map's right side: the place is centred in what it leaves of the map)
             if o.reserve_right and o.reserve_right > 0 then V.tx = V.tx + (o.reserve_right / 2) / V.tz end
         else
@@ -109,6 +135,7 @@ return function (C)
     -- the picture's part that the canvas shows, rounded where it meets the canvas's own corners
     local function draw_picture(dl, tex, cx, cy, z, alpha)
         local r = V.rect
+        if M.bare and (V.a ~= 0 or cfg.bare_shape ~= 'square') then MM.picture(dl, tex, r, cx, cy, z, V.a, alpha) return end
         local ix0, iy0 = r.x + r.w / 2 + (0 - cx) * z, r.y + r.h / 2 + (0 - cy) * z
         local span = SIZE * z
         local x0, y0 = math.max(ix0, r.x), math.max(iy0, r.y)
@@ -150,6 +177,11 @@ return function (C)
     local function mine(pin) return pin ~= nil and pin.code == nil end
 
     function CV.close_card() M.card_open = false end
+    -- whether a pin's card is up under (mx, my)
+    function CV.on_card(mx, my)
+        local c = st.sel and M.card_open and M.card_rect
+        return c and mx >= c[1] and mx <= c[1] + c[3] and my >= c[2] and my <= c[2] + c[4]
+    end
     -- in the middle of something of the mouse's (a drag of the map, a menu, typing in a card): the map keeps the mouse
     function CV.busy() return M.drag == true or M.ctx ~= nil or G.typing() end
 
@@ -171,7 +203,7 @@ return function (C)
     ---------------------------------------------------------------------------
 
     local function menu_row(dl, key, x, y, w, cp, label, color, hint)
-        local h = S(30)
+        local h = S(26)
         imgui.SetCursorScreenPos({ x, y })
         local pressed, _, hv = U.hit(key, w, h, S(7))
         if hv > 0.01 then dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(color or P.accent, 0.16 * hv), S(7)) end
@@ -208,10 +240,10 @@ return function (C)
             if te and te.type == 0 and te.name and te.name ~= (C.me.name or '') then tname = te.name end
         end
         local rows = #C.CHANNELS + 1
-        popup(id, S(236), S(48) + rows * S(32), function (dl, x, y)
+        popup(id, S(236), S(42) + rows * S(28), function (dl, x, y)
             U.text(dl, x + S(14), y + S(10), 'SHARE THIS PIN', P.accent2, F.disp, T.tiny)
-            dl:AddLine({ x + S(12), y + S(30) }, { x + S(224), y + S(30) }, u32(P.line), 1)
-            local ry = y + S(36)
+            dl:AddLine({ x + S(12), y + S(28) }, { x + S(224), y + S(28) }, u32(P.line), 1)
+            local ry = y + S(34)
             for _, ch in ipairs(C.CHANNELS) do
                 local label, hint, able = ch.name, ch.cmd:gsub('%s+$', ''), true
                 if ch.id == 't' then
@@ -241,13 +273,13 @@ return function (C)
         local on_pin = m.pin ~= nil
         local rows = on_pin and 4 or 3
         local alive = false
-        imgui.SetNextWindowSize({ S(230), S(16) + rows * S(32) }, U.ALWAYS)
+        imgui.SetNextWindowSize({ S(230), S(14) + rows * S(28) }, U.ALWAYS)
         if imgui.BeginPopup('##vm_ctx', 8 + 16) then
             alive = true
             local ok, err = pcall(function ()
                 local dl = imgui.GetWindowDrawList()
                 local x, y = imgui.GetWindowPos()
-                dl:AddRect({ x, y }, { x + S(230), y + S(16) + rows * S(32) }, u32(mix(P.accent, P.line, 0.45), 0.95), S(10), 15, 1)
+                dl:AddRect({ x, y }, { x + S(230), y + S(14) + rows * S(28) }, u32(mix(P.accent, P.line, 0.45), 0.95), S(10), 15, 1)
                 local ry, pressed = y + S(8), false
                 if on_pin then
                     pressed, ry = menu_row(dl, '##cx_open', x + S(6), ry, S(218), G.CP.pen, mine(m.pin) and 'Edit this pin' or 'Open this pin', P.accent)
@@ -291,7 +323,14 @@ return function (C)
         local r = V.rect
         local own = mine(pin)
         local w = S(308)
-        local h = own and S(356) or S(176)
+        local h = own and S(346) or S(166)
+        -- (a minimap too small for it: the window has the room)
+        local room = r.w * (cfg.bare_shape == 'circle' and 0.7 or 1) - S(16)
+        if M.bare and (room < w or room < h) then
+            st.sel, M.card_open = nil, false
+            C.open_pin(pin)
+            return
+        end
         local sx, sy = to_screen(pin.mx, pin.my)
         local pr = pin_radius()
         -- beside the pin, on the side with the room, kept on the canvas
@@ -320,8 +359,9 @@ return function (C)
                 U.text_mid(cdl, x + S(60) + sqw, y + S(37), string.format('X %.0f   Y %.0f', wx, wy), P.faint, F.text, T.tiny)
                 imgui.SetCursorScreenPos({ x + w - S(34), y + S(8) })
                 local closed, _, hv = U.hit('##vm_card_close', S(26), S(26), S(13))
-                if hv > 0.01 then cdl:AddCircleFilled({ x + w - S(21), y + S(21) }, S(12), u32(P.text, 0.1 * hv), 20) end
-                G.icon(cdl, x + w - S(21), y + S(21), G.CP.xmark, mix(P.dim, P.text, hv), T.small)
+                local xx, xy = G.icon_spot(x + w - S(21), y + S(21), G.CP.xmark, T.small)
+                if hv > 0.01 then cdl:AddCircleFilled({ xx, xy }, S(12), u32(P.text, 0.1 * hv), 20) end
+                G.icon(cdl, xx, xy, G.CP.xmark, mix(P.dim, P.text, hv), T.small)
                 if closed then M.card_open = false end
                 local cy = y + S(62)
                 local ix, iw = x + S(16), w - S(32)
@@ -336,11 +376,11 @@ return function (C)
                     local changed, _, entered = G.field('##vm_pin_title', 'Title', M.card_title, iw, T.small, 40)
                     if changed then pin.title = M.card_title[1] C.save_pins() end
                     if entered then M.card_open = false end
-                    cy = cy + S(40)
+                    cy = cy + S(32)
                     imgui.SetCursorScreenPos({ ix, cy })
                     local nchanged = G.field('##vm_pin_note', 'A note for yourself', M.card_note, iw, T.small, 240, S(58))
                     if nchanged then pin.note = M.card_note[1] C.save_pins() end
-                    cy = cy + S(68)
+                    cy = cy + S(66)
                     -- the icons, eight to a row
                     local cell = iw / 8
                     for i, ic in ipairs(K.ICONS) do
@@ -354,6 +394,8 @@ return function (C)
                         end
                         local pressed, hovered, ihv = U.hit('##vm_ic' .. i, cell, cell, S(7))
                         local on = pin.icon == ic.id
+                        local mx, my = G.icon_spot(gx + cell / 2, gy + cell / 2, ic.cp, T.body)
+                        gx, gy = mx - cell / 2, my - cell / 2
                         if on then
                             cdl:AddRectFilled({ gx + S(2), gy + S(2) }, { gx + cell - S(2), gy + cell - S(2) }, u32(color, 0.24), S(7))
                             cdl:AddRect({ gx + S(2), gy + S(2) }, { gx + cell - S(2), gy + cell - S(2) }, u32(color, 0.95), S(7), 15, 1)
@@ -380,13 +422,12 @@ return function (C)
                     end
                     cy = cy + S(34)
                     local bw = (iw - S(8)) / 2
-                    if U.button(cdl, '##vm_pin_share', ix, cy, bw, S(32), 'Share', color, 'solid', 'paper-plane', F.semi, T.small) then
+                    if G.button(cdl, '##vm_pin_share', ix, cy, bw, S(26), 'Share', color, 'solid', G.CP.plane) then
                         imgui.OpenPopup('##vm_card_share')
                     end
                     -- Remove asks once more (a pin with a note is a click away from gone)
                     local sure = M.sure_pin == pin and clock() - (M.sure_at or 0) < 3
-                    if U.button(cdl, '##vm_pin_del', ix + bw + S(8), cy, bw, S(32), sure and 'Really?' or 'Remove', P.danger, sure and 'solid' or 'ghost', 'trash-can',
-                            F.semi, T.small) then
+                    if G.button(cdl, '##vm_pin_del', ix + bw + S(8), cy, bw, S(26), sure and 'Really?' or 'Remove', P.danger, sure and 'solid' or 'ghost', G.CP.trash) then
                         if sure then
                             M.sure_pin = nil
                             C.remove_pin(pin)
@@ -406,13 +447,13 @@ return function (C)
                         imgui.SetKeyboardFocusHere()
                         if M.seat_card <= 0 then M.seat_card = nil end
                     end
-                    if U.button(cdl, '##vm_pin_keep', ix, cy, bw, S(32), 'Save pin', color, 'solid', 'location-dot', F.semi, T.small) then
+                    if G.button(cdl, '##vm_pin_keep', ix, cy, bw, S(26), 'Save pin', color, 'solid', G.CP.pin) then
                         local kept = C.add_pin(pin.zone, pin.floor, pin.mx, pin.my, { icon = pin.icon, color = pin.color, title = pin.title or '',
                             note = (pin.from or '') ~= '' and ('From ' .. pin.from) or '' })
                         CV.select(kept)
                         return
                     end
-                    if U.button(cdl, '##vm_pin_share', ix + bw + S(8), cy, bw, S(32), 'Share', P.cyan, 'ghost', 'paper-plane', F.semi, T.small) then
+                    if G.button(cdl, '##vm_pin_share', ix + bw + S(8), cy, bw, S(26), 'Share', P.cyan, 'ghost', G.CP.plane) then
                         imgui.OpenPopup('##vm_card_share')
                     end
                 end
@@ -494,9 +535,11 @@ return function (C)
     -- The canvas
     ---------------------------------------------------------------------------
 
-    -- `bare`: the map alone (the bare map's window): no well round the picture, its buttons only while the pointer is on it
+    -- `bare`: the minimap: no well round the picture, its shape, border and turning its own (minimap.lua)
     function CV.draw(dl, x, y, w, h, t, dt, bare)
-        local radius = bare and 0 or S(12)
+        M.bare = bare == true
+        V.free = M.bare and MM.free()
+        local radius = bare and MM.radius(w) or S(10)
         local rect = { x = x, y = y, w = w, h = h, radius = radius }
         local resized = V.rect == nil or V.rect.w ~= w or V.rect.h ~= h
         V.rect = rect
@@ -510,7 +553,7 @@ return function (C)
         apply_want()
 
         -- the well the map lies in
-        if not bare then dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(P.well), radius) end
+        if bare then MM.backdrop(dl, rect) else dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(P.well), radius) end
         local zone = st.zone and DATA.zones[st.zone]
         local f = zone and DATA.floor(st.zone, st.floor)
         local entry, why = nil, nil
@@ -542,6 +585,16 @@ return function (C)
         end
         V.cx, V.cy = V.cx + (V.tx - V.cx) * k, V.cy + (V.ty - V.cy) * k
         V.z = V.z * (V.tz / V.z) ^ k
+        -- the turn, the short way round: the way you face is up (your heading is 0 to the map's right, clockwise)
+        local turning = M.bare and cfg.bare_turn == true and me_here
+        if M.bare then
+            local want = turning and -math.pi / 2 - me.heading or 0
+            local by = (want - V.a + math.pi) % (math.pi * 2) - math.pi
+            if math.abs(by) < 0.002 then V.a = turning and want or 0 else V.a = V.a + by * (1 - math.exp(-dt * 12)) end
+        else
+            V.a = 0
+        end
+        V.c, V.s = math.cos(V.a), math.sin(V.a)
 
         -- the picture, and the one before it fading out
         local born = math.min(1, (clock() - (M.shown_at or 0)) / 0.22)
@@ -566,10 +619,11 @@ return function (C)
         -- the canvas takes the mouse (so a drag moves the map, not the window); the controls drawn after it lie over it
         imgui.SetCursorScreenPos({ x, y })
         imgui.SetNextItemAllowOverlap()
-        imgui.InvisibleButton('##vm_canvas', { w, h }, 1 + 2) -- left and right buttons
-        local hovered = imgui.IsItemHovered() and not M.over_ui
+        imgui.InvisibleButton(key('##vm_canvas'), { w, h }, 1 + 2) -- left and right buttons
         local active = imgui.IsItemActive()
         local mx, my = imgui.GetMousePos()
+        local hovered = imgui.IsItemHovered() and not M.over_ui and (not bare or MM.inside(rect, mx, my))
+        local locked = M.bare and cfg.bare_lock == true
         local io = imgui.GetIO()
         local pad_cursor = nil
         if C.pad_on and st.pad_mode == 'map' and f then
@@ -634,13 +688,13 @@ return function (C)
         if hovered and not PAD.shown() then
             if io.MouseWheel ~= 0 then
                 if bare and io.KeyShift then
-                    cfg.bare_size = math.max(30, math.min(100, (cfg.bare_size or 82) + io.MouseWheel * 4))
+                    cfg.bare_size = math.max(MM.SMALLEST, math.min(MM.largest(), math.floor(MM.size() / 5 + 0.5) * 5 + (io.MouseWheel > 0 and 5 or -5)))
                     M.save_soon = clock() + 1
                 else
-                    zoom_about(1.22 ^ io.MouseWheel, mx, my)
+                    zoom(1.22 ^ io.MouseWheel, mx, my)
                 end
             end
-            if imgui.IsMouseDoubleClicked(0) and not over then
+            if imgui.IsMouseDoubleClicked(0) and not over and not locked then
                 local lo, hi = limits()
                 local nz = math.min(hi, V.tz * 1.8)
                 V.tx, V.ty, V.tz = hmx, hmy, nz
@@ -658,13 +712,15 @@ return function (C)
             if not M.drag then M.drag, M.moved = true, 0 end
             M.moved = M.moved + math.abs(dx) + math.abs(dy)
             if M.moved > S(4) and bare and (io.KeyShift or M.moving_window) then
-                -- Shift + drag: the bare map itself goes with the hand
+                -- Shift + drag: the minimap itself goes with the hand
                 local sw, sh = vana.ui.screen()
-                cfg.bare_x = math.max(0, math.min(1, (cfg.bare_x or 0.5) + dx / sw))
-                cfg.bare_y = math.max(0, math.min(1, (cfg.bare_y or 0.5) + dy / sh))
+                local lim = MM.lim or { x0 = 0, x1 = 1, y0 = 0, y1 = 1 }
+                cfg.bare_x = math.max(lim.x0, math.min(lim.x1, (cfg.bare_x or 0.5) + dx / sw))
+                cfg.bare_y = math.max(lim.y0, math.min(lim.y1, (cfg.bare_y or 0.5) + dy / sh))
                 M.moving_window, M.save_soon = true, clock() + 1
                 imgui.SetMouseCursor(2)
-            elseif M.moved > S(4) then
+            elseif M.moved > S(4) and not locked then
+                dx, dy = unturn(dx, dy)
                 V.tx, V.ty = V.tx - dx / V.z, V.ty - dy / V.z
                 clamp_target()
                 V.cx, V.cy = V.tx, V.ty -- the map under the hand, no glide
@@ -700,18 +756,27 @@ return function (C)
         -- with their marker they came out under whatever was drawn after it: a neighbouring signpost, a pin, your
         -- arrow), and are kept inside the map: over the marker where there's room, under it at the map's top edge.
         local labels = {}
+        -- (the grid's letters go along straight, upright edges)
+        local rulers = cfg.rulers and V.z > V.fit * 1.12 and (not bare or (cfg.bare_shape == 'square' and not cfg.bare_turn and V.a == 0))
         -- (what's on the map stays clear while the map itself is faded for walking)
         U.set_window_alpha(C.mark_alpha or 1)
+        -- (a round minimap cuts these to its edge: the clipping is a rectangle's)
+        local function disc(sx, sy, r, color)
+            if bare then MM.disc(dl, rect, sx, sy, r, color) else dl:AddCircleFilled({ sx, sy }, r, color, 48) end
+        end
+        local function ring(sx, sy, r, color, thick)
+            if bare then MM.ring(dl, rect, sx, sy, r, color, thick) else dl:AddCircle({ sx, sy }, r, color, 48, thick) end
+        end
         if f and M.tex then
             -- the ways into neighbouring zones
             for _, wy in ipairs(ways) do
                 if wy.floor == st.floor then
                     local wmx, wmy = DATA.to_map(f, wy.x, wy.y)
                     local sx, sy = to_screen(wmx, wmy)
-                    if sx > x - S(20) and sx < x + w + S(20) and sy > y - S(20) and sy < y + h + S(20) then
-                        local hv = U.A.hover['way' .. wy.id] or 0
+                    if (not bare or MM.inside(rect, sx, sy, S(4))) and sx > x - S(20) and sx < x + w + S(20) and sy > y - S(20) and sy < y + h + S(20) then
+                        local hv = U.A.hover[key('way' .. wy.id)] or 0
                         hv = U.lerp(hv, wy == over_way and 1 or 0, math.min(1, dt * 14))
-                        U.A.hover['way' .. wy.id] = hv
+                        U.A.hover[key('way' .. wy.id)] = hv
                         G.way(dl, sx, sy, S(10), hv, t, 1)
                         if hv > 0.05 then
                             labels[#labels + 1] = { cx = sx, above = sy - S(10) * (1 + 0.22 * hv) - S(6), below = sy + S(10) * (1 + 0.22 * hv) + S(6),
@@ -724,10 +789,11 @@ return function (C)
             local function draw_pin(p, sel)
                 local sx, sy = to_screen(p.mx, p.my)
                 if sx < x - pr * 3 or sx > x + w + pr * 3 or sy < y - pr or sy > y + h + pr * 4 then return end
-                local key = p.id or p.code
-                local hv = U.A.hover['pin' .. tostring(key)] or 0
+                if bare and not MM.inside(rect, sx, sy) then return end
+                local hkey = key('pin' .. tostring(p.id or p.code))
+                local hv = U.A.hover[hkey] or 0
                 hv = U.lerp(hv, (p == over or sel) and 1 or 0, math.min(1, dt * 14))
-                U.A.hover['pin' .. tostring(key)] = hv
+                U.A.hover[hkey] = hv
                 local lift, grow = 0, 1 + 0.22 * hv
                 if p.born then
                     local age = (clock() - p.born) / 0.45
@@ -762,8 +828,8 @@ return function (C)
                             local a = ((age * 0.9) + i / 3) % 1
                             -- (a dark ring under the gold one: gold alone is lost on a parchment map)
                             local fadeout = (1 - a) * math.min(1, 3.2 - age)
-                            dl:AddCircle({ sx, sy }, S(10) + a * S(70), u32('#000000', 0.45 * fadeout), 48, S(5))
-                            dl:AddCircle({ sx, sy }, S(10) + a * S(70), u32('#FFD166', 0.95 * fadeout), 48, S(2.5))
+                            ring(sx, sy, S(10) + a * S(70), u32('#000000', 0.45 * fadeout), S(5))
+                            ring(sx, sy, S(10) + a * S(70), u32('#FFD166', 0.95 * fadeout), S(2.5))
                         end
                     end
                 end
@@ -778,12 +844,11 @@ return function (C)
                 for _, ar in ipairs(mk.areas or {}) do
                     if ar.floor == nil or ar.floor == st.floor then
                         local sx, sy = to_screen(ar.mx, ar.my)
-                        local ex = to_screen(ar.mx + ar.r, ar.my)
-                        local r = math.max(S(14), ex - sx) * (0.85 + 0.15 * grow)
-                        dl:AddCircleFilled({ sx, sy }, r + S(10), u32(col, 0.05 * grow), 48)
-                        dl:AddCircleFilled({ sx, sy }, r, u32(col, 0.16 * grow), 48)
-                        dl:AddCircle({ sx, sy }, r, u32('#000000', 0.25 * grow), 48, S(3))
-                        dl:AddCircle({ sx, sy }, r, u32(col, 0.75 * grow), 48, S(1.5))
+                        local r = math.max(S(14), ar.r * V.z) * (0.85 + 0.15 * grow)
+                        disc(sx, sy, r + S(10), u32(col, 0.05 * grow))
+                        disc(sx, sy, r, u32(col, 0.16 * grow))
+                        ring(sx, sy, r, u32('#000000', 0.25 * grow), S(3))
+                        ring(sx, sy, r, u32(col, 0.75 * grow), S(1.5))
                     end
                 end
                 local sumx, sumy, n, top = 0, 0, 0, math.huge
@@ -791,14 +856,16 @@ return function (C)
                     if p.floor == nil or p.floor == st.floor then
                         local pmx, pmy = DATA.to_map(f, p.x, p.y)
                         local sx, sy = to_screen(pmx, pmy)
-                        local hot = p == over_mark
-                        local r = S(hot and 8 or 6)
-                        if hot then dl:AddCircleFilled({ sx, sy }, r + S(6), u32(col, 0.25), 24) end
-                        dl:AddCircleFilled({ sx, sy }, r + S(2), u32('#000000', 0.6), 20)
-                        dl:AddCircleFilled({ sx, sy }, r, u32(col, 0.95), 20)
-                        dl:AddCircleFilled({ sx - r * 0.3, sy - r * 0.3 }, r * 0.35, u32('#FFFFFF', 0.45), 12)
-                        sumx, sumy, n = sumx + sx, sumy + sy, n + 1
-                        top = math.min(top, sy)
+                        if not bare or MM.inside(rect, sx, sy, S(3)) then
+                            local hot = p == over_mark
+                            local r = S(hot and 8 or 6)
+                            if hot then dl:AddCircleFilled({ sx, sy }, r + S(6), u32(col, 0.25), 24) end
+                            dl:AddCircleFilled({ sx, sy }, r + S(2), u32('#000000', 0.6), 20)
+                            dl:AddCircleFilled({ sx, sy }, r, u32(col, 0.95), 20)
+                            dl:AddCircleFilled({ sx - r * 0.3, sy - r * 0.3 }, r * 0.35, u32('#FFFFFF', 0.45), 12)
+                            sumx, sumy, n = sumx + sx, sumy + sy, n + 1
+                            top = math.min(top, sy)
+                        end
                     end
                 end
                 if n > 0 and mk.title ~= '' then
@@ -817,15 +884,18 @@ return function (C)
                     local pmx, pmy = DATA.to_map(f, m.x, m.y)
                     local sx, sy = to_screen(pmx, pmy)
                     local col = GROUP_COLOR[m.group] or GROUP_COLOR[0]
-                    G.member(dl, sx, sy, S(10), col, U.JOBS[m.job], 1)
-                    if cfg.names then G.tag(dl, sx + S(13), sy, m.name, col, 0.95) end
+                    if not bare or MM.inside(rect, sx, sy, S(2)) then
+                        G.member(dl, sx, sy, S(10), col, U.JOBS[m.job], 1)
+                        if cfg.names then G.tag(dl, sx + S(13), sy, m.name, col, 0.95) end
+                    end
                 end
             end
             -- your target
             local tg = C.target
-            if tg and tg.floor == st.floor then
-                local tmx, tmy = DATA.to_map(f, tg.x, tg.y)
-                local sx, sy = to_screen(tmx, tmy)
+            local tsx, tsy
+            if tg and tg.floor == st.floor then tsx, tsy = to_screen(DATA.to_map(f, tg.x, tg.y)) end
+            if tsx and (not bare or MM.inside(rect, tsx, tsy, S(2))) then
+                local sx, sy = tsx, tsy
                 -- (a party member targeted has their own dot and name: the ring goes round it)
                 local member = false
                 for _, m in ipairs(C.party) do if m.name == tg.name then member = true end end
@@ -836,18 +906,31 @@ return function (C)
             if me_here then
                 local sx, sy = to_screen(mmx, mmy)
                 local inset = S(20)
-                if sx < x + inset or sx > x + w - inset or sy < y + inset or sy > y + h - inset then
+                local seen
+                if bare then seen = MM.inside(rect, sx, sy, inset)
+                else seen = sx >= x + inset and sx <= x + w - inset and sy >= y + inset and sy <= y + h - inset end
+                if not seen then
                     local ex, ey = math.max(x + inset, math.min(x + w - inset, sx)), math.max(y + inset, math.min(y + h - inset, sy))
+                    if bare and cfg.bare_shape == 'circle' then
+                        local dx, dy = sx - x - w / 2, sy - y - h / 2
+                        local reach = (w / 2 - inset) / math.max(1, math.sqrt(dx * dx + dy * dy))
+                        ex, ey = x + w / 2 + dx * reach, y + h / 2 + dy * reach
+                    end
+                    -- (beside the controls and the floors, not under them)
+                    local bar, fl = nil, nil
+                    if not bare and M.floats then bar, fl = M.floats[1], M.floats[2] end
+                    if bar and ex > bar[1] - S(16) and ey > bar[2] - S(16) then ey = bar[2] - S(18) end
+                    if fl and ex > fl[1] - S(16) and ey < fl[2] + fl[4] + S(16) then ex = fl[1] - S(18) end
                     local ang = math.atan2(sy - ey, sx - ex)
                     dl:AddCircleFilled({ ex, ey }, S(14), u32(P.bg, 0.8), 24)
                     G.arrow(dl, ex, ey, S(8), ang, P.cyan, t, 1)
                 else
-                    G.arrow(dl, sx, sy, S(11), me.heading, P.cyan, t, 1)
+                    G.arrow(dl, sx, sy, S(11), me.heading + V.a, P.cyan, t, 1)
                 end
             end
         end
         if #labels > 0 then
-            local top = y + S(4) + ((cfg.rulers and V.z > V.fit * 1.12) and S(26) or 0)
+            local top = y + S(4) + (rulers and S(26) or 0)
             for _, lb in ipairs(labels) do
                 local tw, th = U.measure(lb.text, F.semi, T.small)
                 local lw, lh = tw + S(12), th + S(6)
@@ -871,7 +954,7 @@ return function (C)
 
         U.set_window_alpha(C.win_alpha or 1)
         -- the grid's letters and numbers, along the edges while the map's own are out of view
-        if cfg.rulers and f and M.tex and V.z > V.fit * 1.12 then
+        if rulers and f and M.tex then
             local band = S(18)
             dl:AddRectFilledMultiColor({ x, y }, { x + w, y + band * 1.6 }, u32('#000000', 0.55), u32('#000000', 0.55), u32('#000000', 0), u32('#000000', 0))
             dl:AddRectFilledMultiColor({ x, y }, { x + band * 1.8, y + h }, u32('#000000', 0.55), u32('#000000', 0), u32('#000000', 0), u32('#000000', 0.55))
@@ -889,15 +972,18 @@ return function (C)
             end
         end
         dl:PopClipRect()
+        if bare then MM.frame(dl, rect, V.a, turning) end
 
         local over_ui = false
-        -- (the floors, the zoom buttons and the readout are drawn off the picture: CV.floor_control and CV.toolbar)
-        M.read = nil
+        -- (the floors, the zoom buttons and the readout: CV.floor_control, CV.floating and CV.toolbar)
+        M.read, M.read_pos = nil, nil
         if f and pointing and hmx >= 16 and hmx < SIZE - 16 and hmy >= 16 and hmy < SIZE - 16 then
             local wx, wy = DATA.to_world(f, hmx, hmy)
-            M.read = string.format('(%s)    X %.0f   Y %.0f', DATA.grid_of_map(hmx, hmy), wx, wy)
+            M.read_pos = '(' .. DATA.grid_of_map(hmx, hmy) .. ')' -- (all the minimap shows)
+            M.read = string.format('%s    X %.0f   Y %.0f', M.read_pos, wx, wy)
         end
-        M.entry, M.me_here = entry, me_here
+        M.me_here = me_here
+        M.me_pos = me_here and '(' .. DATA.grid_of_map(mmx, mmy) .. ')' or nil
         if M.save_soon and clock() > M.save_soon then M.save_soon = nil C.save() end
 
         draw_card(dl, t)
@@ -906,102 +992,181 @@ return function (C)
             if mx >= c[1] and mx <= c[1] + c[3] and my >= c[2] and my <= c[2] + c[4] then over_ui = true end
         end
         -- (the Monsters tab's page over the map's right side: the map leaves the pointer to it)
-        local pr = C.page_rect
+        local pr = not bare and C.page_rect
         if pr and mx >= pr[1] and mx <= pr[1] + pr[3] and my >= pr[2] and my <= pr[2] + pr[4] then over_ui = true end
+        -- (and so it does to the controls floating on it)
+        for _, b in ipairs(not bare and M.floats or {}) do
+            if mx >= b[1] and mx <= b[1] + b[3] and my >= b[2] and my <= b[2] + b[4] then over_ui = true end
+        end
         M.over_ui = over_ui
         context_menu()
     end
 
     ---------------------------------------------------------------------------
-    -- The map's controls, drawn off the picture: nothing sits on the map's art but what is on the map (you, your
-    -- party, your target, pins, signposts), so its title banner and corners stay clear
+    -- The map's controls, in small panels floating over it: the zone's floors down its right side, the rest at its
+    -- bottom right. The minimap's hang off its picture instead (minimap.lua).
     ---------------------------------------------------------------------------
 
-    -- How strongly the bare map's strips show: they come with the pointer (anywhere over the map or the strips) and go
+    -- How strongly the minimap's strips show: they come with the pointer (anywhere over the map or the strips) and go
     -- with it, and never show while the map lets the mouse through
     function CV.ui_alpha(x, y, w, h, dt)
         local mx, my = imgui.GetMousePos()
-        local inside = mx >= x and mx <= x + w and my >= y and my <= y + h and not C.pass
+        local inside = mx >= x and mx <= x + w and my >= y and my <= y + h and not C.pass and not MM.covered(mx, my)
         M.ui_f = U.lerp(M.ui_f or 0, inside and 1 or 0, math.min(1, dt * 10))
         return M.ui_f
     end
 
-    -- The floors of the zone shown, centred on cy from x: a button each up to six, a drop-down past that (some zones
-    -- have eighteen maps). Returns the width it took (0 for a zone of one map).
-    function CV.floor_control(dl, x, cy)
+    local FLOOR_W, FLOOR_H, FLOOR_GAP, FLOOR_LIST = 26, 22, 3, 170
+    local function floors()
         local zone = st.zone and DATA.zones[st.zone]
-        if zone == nil or #zone.floors < 2 then return 0 end
-        local me = C.me
-        local n = #zone.floors
-        if n > 6 then
-            local options = {}
-            for i, fl in ipairs(zone.floors) do
-                local mine = me.ok and me.zone == st.zone and me.floor == fl.floor
-                options[i] = { id = fl.floor, name = '  Map ' .. i .. ' of ' .. n .. (mine and '   ·   you are here' or '') } -- (the spaces: the list's rows have no inset of their own)
-            end
-            local w = S(190)
-            local pick = U.dropdown(dl, '##vm_floor_pick', x, cy, w, options, st.floor)
-            if pick ~= st.floor then C.show(st.zone, pick) end
-            return w
-        end
-        local bw, bh = S(30), S(24)
-        for i, fl in ipairs(zone.floors) do
-            local bx, by = x + (i - 1) * (bw + S(3)), cy - bh / 2
-            local on = fl.floor == st.floor
-            local mine = me.ok and me.zone == st.zone and me.floor == fl.floor
-            imgui.SetCursorScreenPos({ bx, by })
-            local pressed, hovered, hv = U.hit('##vm_floor' .. i, bw, bh, S(7))
-            if on then
-                dl:AddRectFilled({ bx, by }, { bx + bw, by + bh }, u32(P.accent, 0.32), S(7))
-                dl:AddRect({ bx, by }, { bx + bw, by + bh }, u32(P.accent, 0.95), S(7), 15, 1)
-            else
-                dl:AddRectFilled({ bx, by }, { bx + bw, by + bh }, u32(P.text, 0.05 + 0.1 * hv), S(7))
-                dl:AddRect({ bx, by }, { bx + bw, by + bh }, u32(P.line, 0.9 + 0.1 * hv), S(7), 15, 1)
-            end
-            U.text_center(dl, bx, cy, bw, tostring(i), on and P.text or mix(P.dim, P.text, hv), F.semi, T.small)
-            if mine then
-                dl:AddCircleFilled({ bx + bw - S(4), by + S(4) }, S(3.5), u32(P.cyan), 12)
-                dl:AddCircle({ bx + bw - S(4), by + S(4) }, S(3.5), u32(P.bg), 12, 1)
-            end
-            if hovered then G.tip('Map ' .. i .. ' of ' .. n .. (mine and ' (you are here)' or '')) end
-            if pressed and not on then C.show(st.zone, fl.floor) end
-        end
-        return n * (bw + S(3)) - S(3)
+        return zone and #zone.floors > 1 and zone.floors or nil
     end
 
-    -- The strip of the map's controls: at the left what the pointer is on; at the right find me, zoom and the whole
-    -- map, and which picture is shown.
-    function CV.toolbar(dl, x, y, w, h, bare)
-        local cy = y + h / 2
-        local bs = S(28)
-        local by = y + (h - bs) / 2
-        local bx = x + w - bs
-        if G.map_button(dl, '##vm_zfit', bx, by, bs, bs, G.CP.expand, nil, false, 'The whole map') then CV.fit() end
-        bx = bx - bs - S(4)
-        local r = V.rect
-        if G.map_button(dl, '##vm_zin', bx, by, bs, bs, G.CP.plus, nil, false, 'Zoom in') and r then zoom_about(1.5, r.x + r.w / 2, r.y + r.h / 2) end
-        local zw = S(48)
-        bx = bx - zw
-        U.text_center(dl, bx, cy, zw, string.format('%d%%', math.floor(V.tz / math.max(0.0001, V.fit) * 100 + 0.5)), P.dim, F.semi, T.tiny)
-        bx = bx - bs
-        if G.map_button(dl, '##vm_zout', bx, by, bs, bs, G.CP.minus, nil, false, 'Zoom out') and r then zoom_about(1 / 1.5, r.x + r.w / 2, r.y + r.h / 2) end
-        bx = bx - bs - S(12)
+    -- a floor picked: on the minimap your own is where you are, followed again
+    local function pick_floor(floor)
         local me = C.me
-        if G.map_button(dl, '##vm_findme', bx, by, bs, bs, G.CP.locate, nil, M.me_here and st.follow, me.ok and 'Find me' or nil) and me.ok then
+        if M.bare and me.ok and me.zone == st.zone and me.floor == floor then C.here(nil, true) else C.show(st.zone, floor) end
+    end
+
+    -- a floor's button
+    local function floor_button(dl, i, fl, n, bx, by)
+        local me = C.me
+        local bw, bh = S(FLOOR_W), S(FLOOR_H)
+        local on = fl.floor == st.floor
+        local mine = me.ok and me.zone == st.zone and me.floor == fl.floor
+        imgui.SetCursorScreenPos({ bx, by })
+        local pressed, hovered, hv = U.hit(key('##vm_floor' .. i), bw, bh, S(7))
+        if on then
+            dl:AddRectFilled({ bx, by }, { bx + bw, by + bh }, u32(P.accent, 0.32), S(7))
+            dl:AddRect({ bx, by }, { bx + bw, by + bh }, u32(P.accent, 0.95), S(7), 15, 1)
+        else
+            dl:AddRectFilled({ bx, by }, { bx + bw, by + bh }, u32(P.text, 0.05 + 0.1 * hv), S(7))
+            dl:AddRect({ bx, by }, { bx + bw, by + bh }, u32(P.line, 0.9 + 0.1 * hv), S(7), 15, 1)
+        end
+        U.text_center(dl, bx, by + bh / 2, bw, tostring(i), on and P.text or mix(P.dim, P.text, hv), F.semi, T.small)
+        if mine then
+            dl:AddCircleFilled({ bx + bw - S(4), by + S(4) }, S(3.5), u32(P.cyan), 12)
+            dl:AddCircle({ bx + bw - S(4), by + S(4) }, S(3.5), u32(P.bg), 12, 1)
+        end
+        if hovered then G.tip('Map ' .. i .. ' of ' .. n .. (mine and ' (you are here)' or '')) end
+        if pressed and (not on or (M.bare and mine and not st.follow)) then pick_floor(fl.floor) end
+    end
+
+    -- The minimap's floors, in a line: a button each up to six, a drop-down past that (some zones have eighteen maps).
+    -- How wide that is, 0 for a zone of one map.
+    function CV.floor_width()
+        local list = floors()
+        if list == nil then return 0 end
+        return #list <= 6 and #list * S(FLOOR_W + FLOOR_GAP) - S(FLOOR_GAP) or S(FLOOR_LIST)
+    end
+
+    -- draws them, centred on cy from x
+    function CV.floor_control(dl, x, cy)
+        local list, me = floors(), C.me
+        if list == nil then return end
+        if #list <= 6 then
+            for i, fl in ipairs(list) do floor_button(dl, i, fl, #list, x + (i - 1) * S(FLOOR_W + FLOOR_GAP), cy - S(FLOOR_H) / 2) end
+            return
+        end
+        local options = {}
+        for i, fl in ipairs(list) do
+            local mine = me.ok and me.zone == st.zone and me.floor == fl.floor
+            options[i] = { id = fl.floor, name = 'Map ' .. i .. ' of ' .. #list .. (mine and '  ·  you are here' or '') }
+        end
+        local pick = G.dropdown(dl, key('##vm_floor_pick'), x, cy, S(FLOOR_LIST), options, st.floor)
+        if pick ~= st.floor then pick_floor(pick) end
+    end
+
+    -- Find me, zoom and the whole map, in a line that ends at x1. Returns where it starts.
+    local BTN, ZOOM_W, BTN_GAP = 22, 36, 3
+    local function controls(dl, x1, cy, bare)
+        local bs = S(BTN)
+        local by = cy - bs / 2
+        local bx = x1 - bs
+        if G.map_button(dl, key('##vm_zfit'), bx, by, bs, bs, G.CP.expand, nil, false, 'The whole map') then CV.fit() end
+        bx = bx - bs - S(BTN_GAP)
+        local r = V.rect
+        if G.map_button(dl, key('##vm_zin'), bx, by, bs, bs, G.CP.plus, nil, false, 'Zoom in') and r then zoom(1.5, r.x + r.w / 2, r.y + r.h / 2) end
+        bx = bx - S(ZOOM_W)
+        U.text_center(dl, bx, cy, S(ZOOM_W), string.format('%d%%', math.floor(V.tz / math.max(0.0001, V.fit) * 100 + 0.5)), P.dim, F.semi, T.tiny)
+        bx = bx - bs
+        if G.map_button(dl, key('##vm_zout'), bx, by, bs, bs, G.CP.minus, nil, false, 'Zoom out') and r then zoom(1 / 1.5, r.x + r.w / 2, r.y + r.h / 2) end
+        bx = bx - bs - S(BTN_GAP)
+        local me = C.me
+        if G.map_button(dl, key('##vm_findme'), bx, by, bs, bs, G.CP.locate, nil, M.me_here and st.follow, me.ok and 'Find me' or nil) and me.ok then
             C.here(nil, bare == true)
         end
-        -- which picture this is
-        local entry = M.entry
-        if entry then
-            local label = entry.from == 'game' and "the game's map" or (entry.w .. ' px')
-            local tw = U.measure(label, F.semi, T.tiny)
-            bx = bx - tw - S(14)
-            U.text_mid(dl, bx, cy, label, entry.w >= 1024 and P.ok or P.faint, F.semi, T.tiny)
+        return bx
+    end
+
+    -- The minimap's status bar, under its picture: at the left the pointer's square, at the right the controls and, past a
+    -- line, the way back to the window (its header's minimize button came here).
+    function CV.toolbar(dl, x, y, w, h)
+        local cy, bs = y + h / 2, S(BTN)
+        if G.map_button(dl, key('##vm_max'), x + w - bs, cy - bs / 2, bs, bs, G.CP.maximize, nil, false, 'Maximize Map' .. C.KEYS.hint('key')) then
+            C.KEYS.fire = 'max'
         end
-        if M.read then
-            U.text_mid(dl, x + S(6), cy, M.read, P.text, F.semi, T.small)
+        local lx = x + w - bs - S(6)
+        dl:AddLine({ lx, cy - S(8) }, { lx, cy + S(8) }, u32(P.line, 0.9), 1)
+        local bx = controls(dl, lx - S(6), cy, true)
+        if M.read_pos then
+            U.text_mid(dl, x + S(6), cy, M.read_pos, P.text, F.semi, T.small)
+        elseif M.me_pos then -- (with the pointer elsewhere: yours)
+            U.text_mid(dl, x + S(6), cy, M.me_pos, P.cyan, F.semi, T.small)
         elseif bx - x > S(430) then
-            U.text_mid(dl, x + S(6), cy, 'Drag to move   ·   wheel to zoom   ·   right-click for a menu', P.faint, F.text, T.tiny)
+            U.text_mid(dl, x + S(6), cy, cfg.bare_lock and 'Locked   ·   wheel to zoom   ·   Shift + drag moves it'
+                or 'Drag to move   ·   wheel to zoom   ·   right-click for a menu', P.faint, F.text, T.tiny)
+        end
+    end
+
+    -- A panel floating over the map. With a key it keeps the mouse from the map under it (what's drawn after lies over
+    -- the panel), and the map knows it's there: M.floats.
+    local function float(dl, key, x, y, w, h)
+        if key then
+            imgui.SetCursorScreenPos({ x, y })
+            imgui.SetNextItemAllowOverlap()
+            imgui.InvisibleButton(key, { w, h })
+            M.floats[#M.floats + 1] = { x, y, w, h }
+        end
+        U.shadow(dl, x, y, w, h, S(10), 1)
+        U.panel(dl, x, y, w, h, P.glass, 0.92, S(10), P.line)
+    end
+
+    -- What floats over the window's map: the controls at its bottom right, the zone's floors down its right side, and
+    -- what the pointer is on at its bottom left.
+    function CV.floating(dl)
+        local r = V.rect
+        if r == nil then return end
+        M.floats = {}
+        local pad, edge, h = S(6), S(10), S(BTN + 8)
+        local w = S(BTN * 4 + BTN_GAP * 2 + ZOOM_W) + S(8)
+        local x, y = r.x + r.w - edge - w, r.y + r.h - edge - h
+        float(dl, '##vm_float', x, y, w, h)
+        controls(dl, x + w - S(4), y + h / 2, false)
+
+        -- (a column, or as many as the map's height asks for: a zone may have eighteen)
+        local list = floors()
+        if list then
+            local step_x, step_y = S(FLOOR_W + FLOOR_GAP), S(FLOOR_H + FLOOR_GAP)
+            local room = y - S(8) - (r.y + edge) - pad * 2 + S(FLOOR_GAP)
+            local rows = math.max(1, math.min(#list, math.floor(room / step_y)))
+            local cols = math.ceil(#list / rows)
+            rows = math.ceil(#list / cols)
+            local fw, fh = cols * step_x - S(FLOOR_GAP) + pad * 2, rows * step_y - S(FLOOR_GAP) + pad * 2
+            local fx, fy = r.x + r.w - edge - fw, r.y + edge
+            float(dl, '##vm_floors', fx, fy, fw, fh)
+            for i, fl in ipairs(list) do
+                floor_button(dl, i, fl, #list, fx + pad + math.floor((i - 1) / rows) * step_x, fy + pad + ((i - 1) % rows) * step_y)
+            end
+        end
+
+        if M.read then
+            local rh = S(26)
+            local rw = U.measure(M.read, F.semi, T.tiny) + S(20)
+            local rx, ry = r.x + edge, r.y + r.h - edge - rh
+            if rx + rw + S(8) > x then ry = y - S(6) - rh end -- (over the controls, where the map is narrow)
+            float(dl, nil, rx, ry, rw, rh)
+            U.text_mid(dl, rx + S(10), ry + rh / 2, M.read, P.text, F.semi, T.tiny)
         end
     end
 
