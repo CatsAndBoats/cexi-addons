@@ -2,7 +2,7 @@
 -- playing, and the keys that record and play while the free camera is on. No drawing: views.lua has the timeline.
 --
 -- Sequences are kept in settings\addons\vanacam\sequences.json: { current, sequences = { { name, mode, ends, loop,
--- spacing, keys = { { t, x, y, z, yaw, tilt }... }, tracks = { ... } }... } }, the angles in radians; tracks are the
+-- spacing, keys = { { t, x, y, z, yaw, tilt, roll }... }, tracks = { ... } }... } }, the angles in radians; tracks are the
 -- scene's (the field of view, the shadows, the weather, the hour, depth of field, the animation: tracks.lua). The freecam
 -- addon's file (settings\addons\freecam\sequences.json) is the same shape, and is taken over once, the first time
 -- VanaCam runs. An older sequence's Zoom keys (a field of view on each key, lens on) become its FOV track.
@@ -61,6 +61,8 @@ return function (C)
             if type(k) ~= 'table' or type(k.t) ~= 'number' or type(k.x) ~= 'number' or type(k.y) ~= 'number'
                 or type(k.z) ~= 'number' or type(k.yaw) ~= 'number' or type(k.tilt) ~= 'number' then
                 table.remove(seq.keys, i)
+            elseif type(k.roll) ~= 'number' then
+                k.roll = 0 -- (a key from before the camera rolled)
             end
         end
         return TR.fix(seq)
@@ -139,13 +141,13 @@ return function (C)
     end
 
     ---------------------------------------------------------------------------
-    -- The curve: x, y, z, yaw (unwrapped, so it turns the short way round) and tilt, each through the keys by time (the
-    -- field of view is a track of its own: tracks.lua)
+    -- The curve: x, y, z, yaw, tilt and roll (yaw and roll unwrapped, so they turn the short way round), each through the
+    -- keys by time (the field of view is a track of its own: tracks.lua)
     ---------------------------------------------------------------------------
 
-    local CHANNELS = 5
+    local CHANNELS = 6
     local curve = { seq = nil, version = -1, n = 0, t = {}, v = {}, m = {} }
-    local out = { 0, 0, 0, 0, 0 }
+    local out = { 0, 0, 0, 0, 0, 0 }
 
     local function build(seq)
         local list = {}
@@ -154,16 +156,17 @@ return function (C)
         local n = #list
         local t, v, m = {}, {}, {}
         for c = 1, CHANNELS do v[c], m[c] = {}, {} end
-        local yaw_before
+        local yaw_before, roll_before
         for i, k in ipairs(list) do
             local at = k.t
             if i > 1 and at < t[i - 1] + MIN_GAP then at = t[i - 1] + MIN_GAP end
             t[i] = at
             v[1][i], v[2][i], v[3][i], v[5][i] = k.x, k.y, k.z, k.tilt
-            local yaw = k.yaw
+            local yaw, roll = k.yaw, k.roll or 0
             if yaw_before ~= nil then yaw = yaw_before + wrap(yaw - yaw_before) end
-            v[4][i] = yaw
-            yaw_before = yaw
+            if roll_before ~= nil then roll = roll_before + wrap(roll - roll_before) end
+            v[4][i], v[6][i] = yaw, roll
+            yaw_before, roll_before = yaw, roll
         end
         -- a Catmull-Rom spline through the keys at their times (each key's slope the one between its neighbours'); the
         -- ends rest, or run straight on, as the sequence says. Straight lines need no slopes.
@@ -196,7 +199,7 @@ return function (C)
         return math.max(curve.n > 0 and curve.t[curve.n] or 0, TR.duration(seq))
     end
 
-    -- the camera's x, y, z, yaw and tilt at `at` seconds; nil without keys. Before the first key and after the last it
+    -- the camera's x, y, z, yaw, tilt and roll at `at` seconds; nil without keys. Before the first key and after the last it
     -- stays on them.
     function Q.sample(seq, at)
         ready(seq)
@@ -228,7 +231,7 @@ return function (C)
                 out[c] = v[c][i] + (v[c][i + 1] - v[c][i]) * s
             end
         end
-        return out[1], out[2], out[3], out[4], out[5]
+        return out[1], out[2], out[3], out[4], out[5], out[6]
     end
 
     ---------------------------------------------------------------------------
@@ -262,8 +265,8 @@ return function (C)
 
     -- the camera where the path has it at the playhead (and the scene as its tracks have it, unless `camera_only`)
     function Q.apply_head(seq, camera_only)
-        local x, y, z, yaw, tilt = Q.sample(seq, st.head)
-        if x ~= nil then camera.set_pose(x, y, z, yaw, tilt) end
+        local x, y, z, yaw, tilt, roll = Q.sample(seq, st.head)
+        if x ~= nil then camera.set_pose(x, y, z, yaw, tilt, roll) end
         if not camera_only then
             TR.reset()
             TR.apply(seq, st.head, false)
@@ -271,14 +274,14 @@ return function (C)
     end
 
     function Q.go_to(key)
-        return camera.set_pose(key.x, key.y, key.z, key.yaw, key.tilt)
+        return camera.set_pose(key.x, key.y, key.z, key.yaw, key.tilt, key.roll or 0)
     end
 
     -- a key's pose taken from the camera
     local function record(seq, key)
-        local x, y, z, yaw, tilt = camera.pose()
+        local x, y, z, yaw, tilt, roll = camera.pose()
         if x == nil then return false end
-        key.x, key.y, key.z, key.yaw, key.tilt = x, y, z, yaw, tilt
+        key.x, key.y, key.z, key.yaw, key.tilt, key.roll = x, y, z, yaw, tilt, roll or 0 -- (an older VanaCore has no roll)
         return true
     end
     Q.record = record

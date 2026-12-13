@@ -31,7 +31,7 @@ Settings: settings\addons\vanacam\settings.json, and sequences.json beside it.
 
 addon.name    = 'vanacam'
 addon.author  = 'vekien'
-addon.version = '1.1.1'
+addon.version = '1.2.0'
 addon.desc    = 'VanaCam: the free camera as a photo studio. Lens, weather, time, looks, poses and camera paths.'
 
 local imgui = vana.imgui
@@ -62,7 +62,7 @@ local DEFAULTS = {
     fold = {},           -- the parts of a page that are folded: id -> true
     looks = {},          -- your own looks: { name, v = { key -> text } }
     favs = {},           -- starred animation clips: { race, cat, entry, stem, name }
-    spots = {},          -- camera spots by zone: zone -> { { name, x, y, z, yaw, tilt, fov } }
+    spots = {},          -- camera spots by zone: zone -> { { name, x, y, z, yaw, tilt, roll, fov } }
     seeded = false,      -- the freecam addon's keys taken over, once
 }
 local config = vana.settings.register({ defaults = DEFAULTS })
