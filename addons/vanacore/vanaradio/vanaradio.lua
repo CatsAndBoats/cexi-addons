@@ -374,7 +374,7 @@ function C.open(on)
     if on == st.open then return end
     st.open = on
     if on then
-        st.focus_frames = 2
+        st.focus_frames, st.settings_open = 2, false
         cfg.mini.on = false
         C.scan()
     else
@@ -558,7 +558,7 @@ end
 -- (in the kit's units; pad: from the window's edge to what's in it)
 local W = { min_w = 660, min_h = 420, pad = 12, radius = 14 }
 local V = nil
-local PAGES = { { 'songs', 'Songs', G.CP.music }, { 'swaps', 'Swaps', G.CP.swap }, { 'custom', 'Custom', G.CP.folder }, { 'settings', 'Settings', G.CP.gear } }
+local PAGES = { { 'songs', 'Songs', G.CP.music }, { 'swaps', 'Swaps', G.CP.swap }, { 'custom', 'Custom', G.CP.folder } }
 C.PAGES = PAGES
 
 local function auto_scale()
@@ -569,6 +569,7 @@ function C.scale_now() return (cfg.scale and cfg.scale > 0) and cfg.scale or aut
 
 local function back()
     if st.dd then V.close_dd()
+    elseif st.settings_open then st.settings_open = false
     else C.open(false) end
 end
 
@@ -576,7 +577,8 @@ local function pad_buttons()
     if PAD.pressed('cancel') then back() return end
     if st.dd then return end
     local turn = (PAD.pressed('r1') and 1 or 0) - (PAD.pressed('l1') and 1 or 0)
-    if turn ~= 0 then
+    if turn ~= 0 and st.settings_open then st.settings_open = false
+    elseif turn ~= 0 then
         local i = 1
         for n, page in ipairs(PAGES) do if page[1] == cfg.page then i = n end end
         cfg.page = PAGES[(i - 1 + turn) % #PAGES + 1][1]
@@ -585,15 +587,17 @@ local function pad_buttons()
         if cfg.radio.on and cfg.enabled then C.toggle_pause() else C.play(cfg.radio.song, cfg.radio.list) end
     end
     if PAD.pressed('x') then C.step(1) end
+    if PAD.pressed('start') then st.settings_open = not st.settings_open end
     -- the triggers: the volume
     local louder = (PAD.repeating('r2') and 5 or 0) - (PAD.repeating('l2') and 5 or 0)
     if louder ~= 0 and C.volume() then C.set_volume(C.volume() + louder) end
 end
 
 local function draw_legend(dl, x, y, w)
-    local items = { { 'confirm', 'Select' }, { 'cancel', st.dd and 'Back' or 'Close' } }
+    local items = { { 'confirm', 'Select' }, { 'cancel', (st.dd or st.settings_open) and 'Back' or 'Close' } }
     if not st.dd then
         items[#items + 1] = { 'l1 r1', 'Pages' }
+        items[#items + 1] = { 'start', 'Settings' }
         items[#items + 1] = { 'y', cfg.radio.on and 'Stop' or 'Play' }
         items[#items + 1] = { 'x', 'Next' }
         if C.volume() then items[#items + 1] = { 'l2 r2', 'Volume' } end
@@ -896,7 +900,7 @@ vana.events.on('command', function (e)
         C.UP.command(rest)
     elseif what == 'settings' or what == 'config' then
         C.open(true)
-        cfg.page = 'settings'
+        st.settings_open = true
     elseif what == 'scale' or what == 'size' then
         local n = tonumber((rest:gsub('%%', '')))
         if rest:lower() == 'auto' then cfg.scale = 0
@@ -961,6 +965,7 @@ vana.events.on('load', function ()
     C.scan()
     C.M = require('mini')(C)
     E.migrate(cfg)
+    if cfg.page == 'settings' then cfg.page = 'songs' end -- (a page no more: it's behind the header's gear)
     if cfg.page == 'zones' then cfg.page = 'swaps' end -- (the Zones page is gone: its rows are in the Swaps table)
     C.UP = require('updater')(C)
     V = require('views')(C)
