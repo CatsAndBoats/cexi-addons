@@ -428,9 +428,10 @@ function C.open(on)
         st.pad_mode = 'map'
         if not was then
             st.opened_at = clock()
-            if not C.here(1) then
+            -- (at the zoom it was left at; the whole map the first time)
+            if not C.here() then
                 local z = DATA.zones[cfg.last.zone] and cfg.last.zone or DATA.order[1]
-                C.show(z, cfg.last.floor)
+                C.show(z, cfg.last.floor, { at = { DATA.SIZE / 2, DATA.SIZE / 2 }, keep_zoom = true })
             end
         end
     else
