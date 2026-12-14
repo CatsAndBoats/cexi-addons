@@ -28,7 +28,7 @@ Settings: settings\addons\vanasort\settings.json.
 
 addon.name    = 'vanasort'
 addon.author  = 'vekien'
-addon.version = '1.0.0'
+addon.version = '1.0.1'
 addon.desc    = "VanaSort: the game's lists in your order. Bags, magic, trusts, abilities and the main menu."
 
 if vana.imgui == nil then
@@ -385,6 +385,39 @@ local function job_changed()
 end
 for _, event in ipairs({ 'job_change', 'subjob_change', 'login' }) do vana.events.on(event, job_changed) end
 
+-- The player's own items, as their game has them (items.lua's I.learn): those in the bags when the index is made, and each
+-- that comes in after
+local function learn_bags()
+    local ids = {}
+    for _, view in ipairs(ITEMS.views) do
+        local bag = vana.game.container(view.id)
+        for i = 1, type(bag) == 'table' and (bag.capacity or 1) - 1 or 0 do
+            if bag[i] ~= nil and bag[i].id ~= nil then ids[bag[i].id] = true end
+        end
+    end
+    return I.learn(ids)
+end
+
+local new = nil -- { [id] = true } while a look at them is on its way: a zone's worth come together, and make one new order
+local function learn_new()
+    local ids = new
+    new = nil
+    if I.learn(ids) then apply(ITEMS) end
+end
+local ITEM_AT = { [0x01F] = 9, [0x020] = 13 } -- the packets that put an item in a bag, and where its id is in them
+vana.events.on('packet_in', function (e)
+    local at = ITEM_AT[e.id]
+    if at == nil or #e.data < at + 1 then return end
+    local low, high = e.data:byte(at, at + 1)
+    local id = low + high * 256
+    if not I.unasked(id) then return end
+    if new == nil then
+        new = {}
+        vana.tasks.once(1, learn_new)
+    end
+    new[id] = true
+end)
+
 vana.events.on('load', function ()
     check_settings()
     U.apply_theme(cfg.theme)
@@ -394,7 +427,11 @@ vana.events.on('load', function ()
         hand_page(PAGE.magic) -- (and trusts with it)
         hand_page(PAGE.abilities)
     end)
-    vana.tasks.once(0, I.load, function () apply(ITEMS) end)
+    vana.tasks.once(0, I.load, function ()
+        local ok, err = pcall(learn_bags)
+        if not ok then V.fail('bags', err) end
+        apply(ITEMS)
+    end)
 end)
 
 vana.events.on('unload', function ()
