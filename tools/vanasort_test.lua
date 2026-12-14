@@ -102,6 +102,7 @@ if gamedata ~= nil then
         for i = 1, size do bytes[i] = string.char(bytes[i]) end
         return table.concat(bytes)
     end
+    local item_rows = dofile(gamedata .. '/manifest.lua').tables.items.rows
     local events, chat, logs, files, tasks = {}, {}, {}, {}, {}
     local saved = {}
     local bag = { capacity = 81 }
@@ -156,6 +157,7 @@ if gamedata ~= nil then
         },
         gamedata = setmetatable({ tables = function () return dofile(gamedata .. '/manifest.lua').tables end }, {
             __index = function (t, name)
+                if dofile(gamedata .. '/manifest.lua').tables[name] == nil then return nil end
                 t[name] = dofile(gamedata .. '/' .. name .. '.lua')
                 return t[name]
             end,
@@ -217,7 +219,7 @@ if gamedata ~= nil then
         lowest, highest = math.min(lowest, rank), math.max(highest, rank)
         if id < 0 or id > 65535 or rank % 1 ~= 0 then check('an id and rank VanaCore takes', id .. '=' .. rank, '') end
     end
-    check('every item ranked', count, 25258)
+    check('every item ranked', count, item_rows)
     check('from 1', lowest, 1)
     check('no rank past 65535', highest <= 65535, true)
     frames(10)
@@ -248,7 +250,94 @@ if gamedata ~= nil then
     run_tasks()
     count = 0
     for _ in pairs(given) do count = count + 1 end
-    check('a file cut short is made again', count, 25258)
+    check('a file cut short is made again', count, item_rows)
+
+    -- a VanaCore with retail's data: vana.gamedata.part is asked, and the file made from the other data isn't used
+    local tables_of = vana.gamedata.tables
+    rawset(vana.gamedata, 'tables', function ()
+        local tables = tables_of()
+        tables.items.data = 'retail'
+        return tables
+    end)
+    rawset(vana.gamedata, 'part', function (_, part)
+        local part_rows = dofile(gamedata .. '/items_' .. part .. '.lua')
+        if part == 1 then part_rows[4112].name = 'Retail Potion' end
+        return part_rows
+    end)
+    start()
+    run_tasks()
+    check('retail\'s data', require('items').names[4112], 'Retail Potion')
+    rawset(vana.gamedata, 'tables', tables_of)
+    rawset(vana.gamedata, 'part', nil)
+    start()
+    run_tasks()
+    check('and back', require('items').names[4112], 'Potion')
+
+    -- the player's own game's records: for each item in a bag as it loads, and for one that comes in. Ids nothing has, and
+    -- some the server has under another name or at another level
+    local client = {
+        [64000] = { name = 'Telopanos Grip', type = 4, slots = 2, flags = 63552, level = 99, item_level = 0 },
+        [64001] = { name = 'Telopanos Knuckles', type = 4, slots = 1, flags = 63552, level = 99, item_level = 119 },
+        [4112] = { name = 'Not a Potion', type = 5, slots = 0x10, flags = 0, level = 50, item_level = 0 },
+        [13000] = { name = 'x', type = 5, slots = 0x10, flags = 0, level = 61, item_level = 0 }, -- (its own name, put in below)
+        [64002] = { name = '.', type = 0, slots = 0, flags = 0, level = 0, item_level = 0 },
+    }
+    local lookups = 0
+    local function with_client()
+        start()
+        require('items').client_row = function (id) lookups = lookups + 1 return client[id] end
+    end
+    local function arrives(packet, id)
+        local word = string.char(id % 256, math.floor(id / 256))
+        events.packet_in({ id = packet, data = (packet == 0x01F and ('\0'):rep(8) or ('\0'):rep(12)) .. word .. ('\0'):rep(8) })
+    end
+    local index_file = files['items.txt']
+    local last = bag[9]
+    bag[9] = { id = 64000, count = 1 }
+    client[13000].name = require('items').names[13000]
+    local category = require('items').items[13000].ah
+    with_client()
+    arrives(0x020, 64000)
+    check('nothing is asked before the index is there', #tasks, 2)
+    run_tasks()
+    check('a new item in a bag is known', require('items').names[64000], 'Telopanos Grip')
+    check('each in the bag is asked for once', lookups, 9)
+    check('another item under the id: its name', require('items').names[4112], 'Not a Potion')
+    check('its type', O.heading(require('items').items[4112], 'type'), 'Armor')
+    check('and no category of the other\'s', require('items').items[4112].ah, 0)
+    check('the same item at another level', require('items').items[13000].level, 61)
+    check('keeps its category', require('items').items[13000].ah, category)
+    check('under weapons', O.heading(require('items').items[64000], 'type'), 'Weapons')
+    check('and ranked', given[64000] ~= nil and given[64000] < given[512], true)
+    check('not written to the file', files['items.txt'], index_file)
+    arrives(0x01F, 64001)
+    arrives(0x020, 64001)
+    arrives(0x020, 64002)
+    arrives(0x020, 64000)
+    arrives(0x020, 4096)
+    arrives(0x020, 4112)
+    events.packet_in({ id = 0x020, data = 'short' })
+    events.packet_in({ id = 0x00E, data = ('x'):rep(40) })
+    check('what comes in together is looked up together', #tasks, 1)
+    at = os.clock()
+    run_tasks()
+    print(('a new item ranked in %.3f s'):format(os.clock() - at))
+    check('one that comes in is known', require('items').names[64001], 'Telopanos Knuckles')
+    check('its item level', require('items').items[64001].level, 119)
+    check('and ranked by it, before the grip', given[64001] < given[64000], true)
+    check('a blank record is not an item', given[64002], nil)
+    arrives(0x020, 64002)
+    check('and is not asked for again', #tasks, 0)
+    require('items').client_row = function () error('no resources') end
+    arrives(0x020, 64003)
+    run_tasks()
+    check('a lookup that fails is logged', #logs, 1)
+    arrives(0x020, 64003)
+    check('once', #tasks, 0)
+    logs = {}
+    bag[9] = last
+    start()
+    run_tasks()
 
     -- the window: an arrow, a drag
     command('/vanasort')

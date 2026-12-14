@@ -48,9 +48,11 @@ job on CatsEyeXI's server (`trusts.lua`, written by `tools/make_vanasort_trusts.
 under its job's role.
 
 Item types, levels and the rest come from VanaCore's game data. The first load reads all of the items, over a couple of
-seconds, and keeps what it needs in `settings\addons\vanasort\items.txt`; after that it's read from there, until VanaCore
-brings newer data. The types lean on the client's own item data; some (food, scrolls, materials, ninja tools) go by
-CatsEyeXI's auction house categories, so another server's own items may be under *Everything else*.
+seconds, and keeps what it needs in `settings\addons\vanasort\items.txt`; after that it's read from there, until
+VanaCore brings newer data. That data is CatsEyeXI's, or retail's when you play there. Each item you have is looked up in
+your own game's files too, and what they say goes first, so names, levels and slots are right on any server. The types lean on the
+client's own item data; some (food, scrolls, materials, ninja tools) go by CatsEyeXI's auction house categories, so
+another server's own items may be under *Everything else*.
 
 ## Files
 
