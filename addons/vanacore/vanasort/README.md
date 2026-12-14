@@ -15,6 +15,7 @@ with the game's own Rearrange. That order is kept, and is back when you switch t
 
 - **Then by** any other of the page's orders, for what ties, and last A to Z or the game's own order.
 - **Your own order of types.** Item types, magic skills and trust roles: drag them, or use the arrows.
+- **Your own categories.** Any items you pick, together under a name of yours (Items page, below).
 - **Preview.** Your own bags, magic, trusts and abilities in the order you've picked, before you open them in the game.
 
 A list takes a new order the next time you open it, or with the **Sort now** button beside the X while it's open. Only how
@@ -22,6 +23,20 @@ the lists are shown changes: nothing is sent to the server and no item moves fro
 
 While the Main Menu page is on, the game's two pages are one list, as with VanaCore's Single Main Menu. One button at
 least has to stay. While the Items page is on, its order goes before VanaCore's own *Inventory sort order*.
+
+## Your own categories
+
+On the Items page, **New category** makes one. Name it, then put items in it: search for them on its page, or right-click
+an item in the preview and pick the category. The same menu takes an item out again, or starts a new category with it.
+
+An item is in one category at most, and in it it's out of its own type. Its pen opens a category again, and the bin there
+deletes it, which puts its items back in their own types.
+
+- **Sorted by item type,** a category has its own place among the types: drag it, or use its arrows.
+- **Sorted by anything else,** your categories come first, in the order you put them, and the rest after them.
+- **In a category,** items go by the page's other orders.
+
+Categories are shared by all your characters. There can be 50.
 
 ## Commands
 
@@ -57,8 +72,8 @@ another server's own items may be under *Everything else*.
 ## Files
 
 `vanasort.lua` is the settings, what's handed to VanaCore, and the commands; `views.lua` the window. `order.lua` and
-`items.lua` are the bags' orders and index, `lists.lua` and `trusts.lua` magic, trusts and abilities, `mainmenu.lua` the
-main menu. `ui.lua` is the family's drawing kit and `gfx.lua` the Vana addons' window and controls (both written by
+`items.lua` are the bags' orders and index, `categories.lua` and `catviews.lua` the player's own categories and their
+page, `lists.lua` and `trusts.lua` magic, trusts and abilities, `mainmenu.lua` the main menu. `ui.lua` is the family's drawing kit and `gfx.lua` the Vana addons' window and controls (both written by
 `tools/make_ui.py`). `tools/vanasort_test.lua` runs it all outside the game:
 
 ```

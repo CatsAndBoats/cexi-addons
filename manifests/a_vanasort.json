@@ -5,6 +5,14 @@
  "ref": "main",
  "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/vanacore/vanasort/",
  "files": {
+  "categories.lua": {
+   "h": "7c7029",
+   "s": 4646
+  },
+  "catviews.lua": {
+   "h": "1f0059",
+   "s": 11551
+  },
   "fonts/Inter-Bold.ttf": {
    "h": "9461e7",
    "s": 420428
@@ -50,8 +58,8 @@
    "s": 2520
   },
   "order.lua": {
-   "h": "fc7d8d",
-   "s": 8258
+   "h": "36abca",
+   "s": 9610
   },
   "trusts.lua": {
    "h": "bfd4ee",
@@ -62,12 +70,12 @@
    "s": 43683
   },
   "vanasort.lua": {
-   "h": "9aeecd",
-   "s": 18884
+   "h": "c08dc4",
+   "s": 20739
   },
   "views.lua": {
-   "h": "76bc0e",
-   "s": 17392
+   "h": "9612b5",
+   "s": 24334
   }
  }
 }

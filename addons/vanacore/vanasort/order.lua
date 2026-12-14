@@ -141,19 +141,52 @@ local function key_function(id, places)
     return function () return 0 end -- name, none: every item the same, so what comes after decides
 end
 
--- choice: { first, second (a key's id, or 'none'), groups }. -> { [item id] = rank }, 1 the first; items that tie share one.
+-- `full` with the ids of `part` in part's order, in the places they had between them; the rest stay where they are
+function O.merged(full, part)
+    local mine, out, at = {}, {}, 0
+    for _, id in ipairs(part) do mine[id] = true end
+    for i, id in ipairs(full) do
+        if mine[id] then
+            at = at + 1
+            out[i] = part[at]
+        else
+            out[i] = id
+        end
+    end
+    return out
+end
+
+-- An item that's in a category but not in the index
+local UNKNOWN = O.classify({})
+
+-- choice: { first, second (a key's id, or 'none'), groups, own, of }. -> { [item id] = rank }, 1 the first; items that tie
+-- share one. own: the player's categories, { [item id] = category } (categories.lua), and `of` the groups with those in it.
+-- By type, a category has its place among the types; by anything else, the categories come first. In one, its items go by
+-- what's left of the choice.
 function O.ranks(items, choice)
-    local places = {}
-    for place, id in ipairs(O.group_list(choice.groups)) do places[O.GROUP[id]] = place end
+    local places, own_places, own = {}, {}, choice.own or {}
+    for place, id in ipairs(O.group_list(choice.groups, choice.of)) do
+        if O.GROUP[id] ~= nil then places[O.GROUP[id]] = place else own_places[id] = place end
+    end
     local first, second = key_function(choice.first, places), key_function(choice.second, places)
+    local by_type, step = choice.first == 'type', LAST + 1
     local value, rank_of, distinct = {}, {}, {}
-    for id, item in pairs(items) do
-        local v = first(item) * (LAST + 1) + second(item)
+    local function add(id, item)
+        local category, v = own[id], nil
+        if by_type then
+            v = (category ~= nil and own_places[category.id] or first(item)) * step + second(item)
+        else
+            v = ((category ~= nil and own_places[category.id] or LAST) * step + first(item)) * step + second(item)
+        end
         value[id] = v
         if not rank_of[v] then
             rank_of[v] = true
             distinct[#distinct + 1] = v
         end
+    end
+    for id, item in pairs(items) do add(id, item) end
+    for id in pairs(own) do
+        if items[id] == nil then add(id, UNKNOWN) end
     end
     table.sort(distinct)
     for rank, v in ipairs(distinct) do rank_of[v] = rank end

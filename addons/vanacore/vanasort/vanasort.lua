@@ -2,7 +2,7 @@
 vanasort (VanaSort): the order the game's own lists are in. Bags, magic, trusts, abilities and the main menu.
 
 Each has its own page in the window, and its own switch. The bags go by item type, equipment slot, rarity, level, auction
-house category or name; magic by skill, element, level or MP; trusts by role or job; abilities by job, level or recast; and
+house category or name, with categories of the player's own among them; magic by skill, element, level or MP; trusts by role or job; abilities by job, level or recast; and
 the main menu's buttons in any order, with the ones the player has no use for put away.
 
 Only how the lists are shown changes: nothing is sent to the server, no item moves, and the order made with the game's own
@@ -19,8 +19,8 @@ In game:
   /vanasort help                    this list
 
 How: vana.sort gives VanaCore a rank for every item, spell and ability, and the buttons' order, and the game's own lists go
-by them. order.lua and items.lua do the bags, lists.lua magic, trusts and abilities, mainmenu.lua the main menu, views.lua
-the window; this file is the settings, what's handed to VanaCore, and the commands. On a VanaCore without vana.sort the
+by them. order.lua and items.lua do the bags, categories.lua the player's own categories in them, lists.lua magic, trusts
+and abilities, mainmenu.lua the main menu, views.lua and catviews.lua the window; this file is the settings, what's handed to VanaCore, and the commands. On a VanaCore without vana.sort the
 window and its previews work and the lists stay as they are.
 
 Settings: settings\addons\vanasort\settings.json.
@@ -28,7 +28,7 @@ Settings: settings\addons\vanasort\settings.json.
 
 addon.name    = 'vanasort'
 addon.author  = 'vekien'
-addon.version = '1.0.1'
+addon.version = '1.1.0'
 addon.desc    = "VanaSort: the game's lists in your order. Bags, magic, trusts, abilities and the main menu."
 
 if vana.imgui == nil then
@@ -41,13 +41,14 @@ local O = require('order')
 local I = require('items')
 local L = require('lists')
 local M = require('mainmenu')
+local C = require('categories')
 local P = U.P
 
 -- Only the bags are sorted until the player says so: the other lists may be in an order made with Rearrange
 local config = vana.settings.register({
     defaults = {
         page = 'items',
-        items = { on = true, first = 'type', second = 'level', by_name = true, groups = {}, view = 0 },
+        items = { on = true, first = 'type', second = 'level', by_name = true, groups = {}, own = {}, view = 0 },
         magic = { on = false, first = 'skill', second = 'level', by_name = true, groups = {}, view = 'all' },
         trusts = { on = false, first = 'role', second = 'job', by_name = true, groups = {} },
         abilities = { on = false, first = 'job', second = 'level', by_name = true, groups = {}, view = 'ability' },
@@ -90,6 +91,7 @@ local V = {
     ranks = {},  -- by page id: { [id] = rank }, made whether or not the page is on (the preview's)
     groups = {}, -- by page id: the groups' ids in the player's order
     lists = {},  -- by vana.sort's name: { state = 'on', 'off', 'held' (by holder) or 'old' (no vana.sort for it), holder }
+    own = {},    -- the player's categories: { [item id] = category } (the settings' items.own is the list)
     made = 0,    -- goes up with each new order: a preview made before it is made again
     open = false, anim = 0, errors = 0, failed = {},
 }
@@ -99,6 +101,13 @@ function V.fail(where, err)
     if V.failed[where] then return end -- (once each: a frame's failure would fill the log)
     V.failed[where] = true
     vana.log('vanasort ' .. where .. ': ' .. tostring(err))
+end
+
+-- The item types with the player's categories among them, after a change to what categories there are or what's in them
+local function regroup(saved)
+    ITEMS.groups, ITEMS.GROUP = C.with_types(cfg.items.own, O.GROUPS)
+    V.own = C.by_item(cfg.items.own)
+    V.groups.items = O.group_list(saved or V.groups.items, ITEMS)
 end
 
 -- Settings edited by hand, or from another version
@@ -117,7 +126,12 @@ local function check_settings()
         else
             if type(set.by_name) ~= 'boolean' then set.by_name = true end
             if page.KEY[set.second] == nil or set.second == 'name' or set.second == set.first then set.second = 'none' end
-            V.groups[page.id] = O.group_list(set.groups, page)
+            if page == ITEMS then
+                set.own = C.clean(set.own)
+                regroup(set.groups)
+            else
+                V.groups[page.id] = O.group_list(set.groups, page)
+            end
             local known = page.views == nil
             for _, view in ipairs(page.views or {}) do known = known or view.id == set.view end
             if not known then set.view = defaults.view end
@@ -148,6 +162,7 @@ local function make_ranks(page)
     local choice = {
         first = set.first, second = set.first ~= 'name' and set.second or 'none', groups = V.groups[page.id], by_name = set.by_name,
     }
+    if page == ITEMS then choice.own, choice.of = V.own, ITEMS end
     V.ranks[page.id] = page == ITEMS and O.ranks(I.items, choice) or L.ranks(page, choice, (V.jobs()))
     V.made = V.made + 1
 end
@@ -224,9 +239,36 @@ function V.set_by_name(page, on)
     V.changed(page)
 end
 function V.set_groups(page, list)
-    cfg[page.id].groups = {}
+    V.groups[page.id], cfg[page.id].groups = list, {}
     for i, id in ipairs(list) do cfg[page.id].groups[i] = id end
     V.changed(page)
+end
+
+-- The player's own categories (categories.lua). A new one is first until it's moved; nil when there's no room for another.
+function V.new_category(item)
+    local category = C.add(cfg.items.own)
+    if category == nil then return nil end
+    if item ~= nil then C.put(cfg.items.own, item, category) end
+    local list = { category.id }
+    for _, id in ipairs(V.groups.items) do list[#list + 1] = id end
+    regroup(list)
+    V.set_groups(ITEMS, V.groups.items)
+    return category
+end
+function V.delete_category(category)
+    C.remove(cfg.items.own, category)
+    regroup()
+    V.set_groups(ITEMS, V.groups.items)
+end
+-- (as it's typed: V.config:save() once it's done)
+function V.rename_category(category, name)
+    if C.rename(category, name) then V.made = V.made + 1 end
+end
+-- category nil: out of the one it's in
+function V.put(item, category)
+    if not C.put(cfg.items.own, item, category) then return end
+    regroup()
+    V.changed(ITEMS)
 end
 
 -- The main menu's order as it's shown, top to bottom, and the hidden ones as a set
@@ -385,10 +427,11 @@ local function job_changed()
 end
 for _, event in ipairs({ 'job_change', 'subjob_change', 'login' }) do vana.events.on(event, job_changed) end
 
--- The player's own items, as their game has them (items.lua's I.learn): those in the bags when the index is made, and each
--- that comes in after
+-- The player's own items, as their game has them (items.lua's I.learn): those in the bags or a category when the index is
+-- made, and each that comes in after
 local function learn_bags()
     local ids = {}
+    for id in pairs(V.own) do ids[id] = true end
     for _, view in ipairs(ITEMS.views) do
         local bag = vana.game.container(view.id)
         for i = 1, type(bag) == 'table' and (bag.capacity or 1) - 1 or 0 do

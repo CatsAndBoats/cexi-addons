@@ -16,7 +16,7 @@ local P, F, T, S = U.P, U.fonts(), U.sizes(), U.S
 local CP = G.CP
 
 local W = { w = 640, h = 660, pad = 12, left = 310, tabs = 30, foot = 30, row = 25, button = 21.5 }
-local SORT_ICON = 0xF160
+local SORT_ICON, PEN = 0xF160, 0xF304
 local TAB_ICONS = { items = 0xF290, magic = 0xF0D0, trusts = 0xF0C0, abilities = 0xF0E7, menu = 0xF0C9 }
 local MENU_NOTES = {
     "While this is on, the game's two pages are one list, as with VanaCore's Single Main Menu.",
@@ -25,6 +25,7 @@ local MENU_NOTES = {
 
 return function (V)
     local cfg = V.cfg
+    local E = require('catviews')(V) -- the player's own categories of items
     local st = { said = nil, drag = nil, step = nil, preview = {}, preview_of = nil, preview_at = nil }
 
     ---------------------------------------------------------------------------
@@ -52,29 +53,41 @@ return function (V)
     end
 
     -- `list` (ids) from the top, each dragged to its place or moved a step by its arrows; list is changed as they move.
-    -- name_of(id) -> its name, whether it's greyed; extra(id, right x, middle y) draws at a row's end, `room` units wide.
-    -- True when the player has put one somewhere else (a dragged one once it's let go).
-    local function draw_order(dl, key, x, y, w, row_h, list, name_of, room, extra)
-        local rh, arrows, done = S(row_h), x + w - S(room or 0), false
+    -- o: name_of(id) -> its name, whether it's greyed; extra(id, right x, middle y) draws at a row's end, `room` units wide;
+    -- count_of(id) -> how many are in it, for a row with a pen to edit it by, or nil.
+    -- True when the player has put one somewhere else (a dragged one once it's let go), and the id whose pen was pressed.
+    local function draw_order(dl, key, x, y, w, row_h, list, o)
+        local rh, arrows, done, edited = S(row_h), x + w - S(o.room or 0), false, nil
         for i, id in ipairs(list) do
             local ry, h = y + (i - 1) * rh, rh - S(3)
+            local count = o.count_of ~= nil and o.count_of(id) or nil
+            local grip = arrows - S(count ~= nil and 72 or 50)
             imgui.SetCursorScreenPos({ x, ry })
-            local _, _, hv = U.hit(key .. id, arrows - x - S(50), h, S(6)) -- (by its id: the row stays held as it moves)
+            local _, _, hv = U.hit(key .. id, grip - x, h, S(6)) -- (by its id: the row stays held as it moves)
             if imgui.IsItemActive() and imgui.IsMouseDragging(0, 3) and st.drag == nil then st.drag = { key = key, id = id, was = i } end
             local lit = st.drag ~= nil and st.drag.key == key and st.drag.id == id and 1 or hv
-            local name, grey = name_of(id)
+            local name, grey = o.name_of(id)
             dl:AddRectFilled({ x, ry }, { x + w, ry + h }, U.u32(U.mix(P.card, P.card_hi, lit), grey and 0.45 or 1), S(6))
             dl:AddRect({ x, ry }, { x + w, ry + h }, U.u32(U.mix(P.line, P.accent, lit)), S(6), 15, 1)
             local cy, size = math.floor(ry + h / 2 + 0.5), math.floor(S(math.min(18, row_h - 4)) + 0.5)
             U.text_mid(dl, x + S(9), cy, tostring(i), P.dim, F.semi, T.tiny)
-            U.text_mid(dl, x + S(30), cy, name, grey and P.faint or P.text, F.text, T.small)
+            if count ~= nil then
+                local said = tostring(count)
+                local said_w = U.measure(said, F.text, T.tiny)
+                G.icon(dl, x + S(36), cy, E.TAG, P.accent2, T.tiny)
+                U.text_mid(dl, x + S(47), cy, U.fit(name, F.text, T.small, grip - x - said_w - S(57)), P.text, F.text, T.small)
+                U.text_mid(dl, grip - said_w - S(4), cy, said, P.dim, F.text, T.tiny)
+                if G.icon_button(dl, key .. 'edit_' .. id, arrows - S(69), cy - size / 2, size, PEN, P.accent, "Its name and what's in it") then edited = id end
+            else
+                U.text_mid(dl, x + S(30), cy, name, grey and P.faint or P.text, F.text, T.small)
+            end
             if G.icon_button(dl, key .. 'up_' .. id, arrows - S(46), cy - size / 2, size, CP.caret_up, i > 1 and P.text or P.faint) then
                 st.step = { i, i - 1 }
             end
             if G.icon_button(dl, key .. 'down_' .. id, arrows - S(24), cy - size / 2, size, CP.caret_down, i < #list and P.text or P.faint) then
                 st.step = { i, i + 1 }
             end
-            if extra ~= nil then extra(id, x + w, cy) end
+            if o.extra ~= nil then o.extra(id, x + w, cy) end
         end
         -- (moved once the rows are drawn, not under the loop)
         if st.step ~= nil then
@@ -82,7 +95,7 @@ return function (V)
             st.step = nil
         end
         if st.drag ~= nil and st.drag.key == key then done = follow_drag(list, y, rh) or done end
-        return done
+        return done, edited
     end
 
     ---------------------------------------------------------------------------
@@ -93,10 +106,91 @@ return function (V)
         local top = G.section(dl, x, y, w, page.group_title .. ': drag to reorder', CP.layers)
         local list = V.groups[page.id]
         local function name_of(id) return page.groups[page.GROUP[id]].name end
-        if draw_order(dl, '##vs_' .. page.id .. '_group_', x, top + S(4), w, W.row, list, name_of) then V.set_groups(page, list) end
+        if draw_order(dl, '##vs_' .. page.id .. '_group_', x, top + S(4), w, W.row, list, { name_of = name_of }) then V.set_groups(page, list) end
     end
 
-    local function draw_choices(dl, page, x, y, w)
+    -- A drag held at the list's top or bottom scrolls it
+    local function scroll_drag(top, h)
+        if st.drag == nil then return end
+        local _, my = imgui.GetMousePos()
+        local step = my < top + S(12) and -S(4) or my > top + h - S(12) and S(4) or 0
+        if step ~= 0 then imgui.SetScrollY(math.max(0, imgui.GetScrollY() + step)) end
+    end
+
+    -- The item types and the player's categories. By type they're one list; by anything else the categories come first, and
+    -- the types are under them when they're the second order. (Both are kept in the one order: O.merged.)
+    local function type_lists(page)
+        local set, all = cfg.items, V.groups.items
+        if set.first == 'type' then return { { key = '##vs_items_group_', list = all } } end
+        local own, types = {}, {}
+        for _, id in ipairs(all) do
+            local into = O.GROUP[id] == nil and own or types
+            into[#into + 1] = id
+        end
+        local lists = { { key = '##vs_items_own_', list = own } }
+        if set.first ~= 'name' and set.second == 'type' then lists[2] = { key = '##vs_items_group_', list = types, title = 'Item types' } end
+        return lists
+    end
+
+    local function draw_type_lists(page, lists, w)
+        local dl = imgui.GetWindowDrawList()
+        local ox, oy = imgui.GetCursorScreenPos()
+        local at, edit = 0, nil
+        local o = {
+            name_of = function (id) return page.groups[page.GROUP[id]].name end,
+            count_of = function (id) return O.GROUP[id] == nil and #page.groups[page.GROUP[id]].items or nil end,
+        }
+        for _, each in ipairs(lists) do
+            if each.title ~= nil then
+                U.text_mid(dl, ox + S(4), oy + at + S(12), each.title, P.accent2, F.disp, T.small)
+                at = at + S(24)
+            end
+            local list = each.list
+            if st.drag ~= nil and st.drag.key == each.key and st.drag.list ~= nil then list = st.drag.list end
+            local done, edited = draw_order(dl, each.key, ox, oy + at, w, W.row, list, o)
+            if st.drag ~= nil and st.drag.key == each.key then st.drag.list = list end -- (as it's being dragged)
+            if done then V.set_groups(page, O.merged(V.groups.items, list)) end
+            edit = edited or edit
+            at = at + #list * S(W.row)
+        end
+        imgui.SetCursorScreenPos({ ox, oy })
+        imgui.Dummy({ 1, at })
+        if edit ~= nil then E.edit(page.groups[page.GROUP[edit]]) end
+    end
+
+    local function draw_types(dl, page, x, y, w, bottom)
+        if E.editing() then
+            E.draw(dl, x, y, w, bottom)
+            return
+        end
+        local by_type = cfg.items.first == 'type'
+        local new_w = G.button_w('New category', E.TAG)
+        local top = G.section(dl, x, y, w - new_w - S(8), by_type and 'Item types: drag to reorder' or 'My categories: always first', CP.layers) + S(6)
+        if G.button(dl, '##vs_items_new', x + w - new_w, y + S(13), 'New category', E.TAG, 'ghost', P.accent, E.room(), 'Items you pick, together in their own place') then
+            E.create()
+            return
+        end
+        local lists, tall = type_lists(page), 0
+        for _, each in ipairs(lists) do tall = tall + #each.list * S(W.row) + (each.title ~= nil and S(24) or 0) end
+        if tall == 0 then
+            for i, line in ipairs(U.wrap('Make a category, put the items you want in it, and they stay together above everything else.', F.text, T.small, w)) do
+                U.text_mid(dl, x, top + S(18) * i - S(6), line, P.dim, F.text, T.small)
+            end
+            return
+        end
+        local h = bottom - top
+        imgui.SetCursorScreenPos({ x, top })
+        if imgui.BeginChild('##vs_items_types', { w, h }, 0, 0) then
+            local drew, err = pcall(function ()
+                draw_type_lists(page, lists, tall > h and w - S(12) or w)
+                scroll_drag(top, h)
+            end)
+            if not drew then V.fail('item types', err) end
+        end
+        imgui.EndChild()
+    end
+
+    local function draw_choices(dl, page, x, y, w, bottom)
         local set, key = cfg[page.id], '##vs_' .. page.id .. '_'
         local label_w, cy = S(62), y + S(12)
         local on = G.switch(dl, key .. 'on', x, cy, 'Sort my ' .. page.what, set.on)
@@ -107,7 +201,8 @@ return function (V)
         if first ~= set.first then V.set_first(page, first) end
         cy = cy + S(30)
         if set.first == 'name' then
-            U.text_mid(dl, x, cy, 'A to Z, and nothing else.', P.dim, F.text, T.small)
+            U.text_mid(dl, x, cy, page.id == 'items' and #set.own > 0 and 'A to Z, after your categories.' or 'A to Z, and nothing else.', P.dim, F.text, T.small)
+            if page.id == 'items' then draw_types(dl, page, x, cy + S(18), w, bottom) end
             return
         end
         local options = { { id = 'none', name = 'Nothing else' } }
@@ -121,10 +216,14 @@ return function (V)
         U.text_mid(dl, x, cy, 'And last', P.dim, F.text, T.small)
         local last = G.chips(dl, key .. 'last', x + label_w, cy, w - label_w, { { 'az', 'A to Z' }, { 'game', "Game's order" } }, set.by_name and 'az' or 'game')
         if last ~= nil and (last == 'az') ~= set.by_name then V.set_by_name(page, last == 'az') end
-        if page.group_key ~= nil and (set.first == page.group_key or set.second == page.group_key) then draw_groups(dl, page, x, cy + S(18), w) end
+        if page.id == 'items' then
+            draw_types(dl, page, x, cy + S(18), w, bottom)
+        elseif page.group_key ~= nil and (set.first == page.group_key or set.second == page.group_key) then
+            draw_groups(dl, page, x, cy + S(18), w)
+        end
     end
 
-    -- What the preview lists: { name, count, heading }, in the page's order
+    -- What the preview lists: { name, count, heading, id (an item's) }, in the page's order
     local function bag_rows(page)
         local slots, rows = {}, {}
         local bag = vana.game.container(cfg.items.view)
@@ -132,8 +231,15 @@ return function (V)
             local slot = bag[i]
             if slot ~= nil and (slot.id or 0) > 0 then slots[#slots + 1] = { id = slot.id, count = slot.count or 1 } end
         end
+        local any = false -- one of the player's categories is in it
         for i, slot in ipairs(O.sorted(slots, V.ranks.items, I.names, V.by_name(page))) do
-            rows[i] = { name = I.names[slot.id] or ('Item ' .. slot.id), count = slot.count, heading = O.heading(I.items[slot.id], cfg.items.first) }
+            local category = V.own[slot.id]
+            any = any or category ~= nil
+            rows[i] = {
+                id = slot.id, name = I.names[slot.id] or ('Item ' .. slot.id), count = slot.count,
+                heading = category ~= nil and category.name or O.heading(I.items[slot.id], cfg.items.first) or any and 'The rest' or nil,
+                group = category ~= nil and category.id or nil,
+            }
         end
         return rows
     end
@@ -162,14 +268,22 @@ return function (V)
         local dl = imgui.GetWindowDrawList()
         local ox, oy = imgui.GetCursorScreenPos()
         local rh, at, last = S(19), 0, nil
-        for _, row in ipairs(st.preview) do
-            if row.heading ~= nil and row.heading ~= last then
+        for i, row in ipairs(st.preview) do
+            local heading = row.heading ~= nil and (row.group or '') .. row.heading or nil -- (two categories can have one name)
+            if heading ~= nil and heading ~= last then
                 at = at + (last ~= nil and S(5) or 0)
                 U.text_mid(dl, ox + S(4), oy + at + rh / 2, row.heading, P.accent2, F.semi, T.tiny)
                 at = at + rh
             end
-            last = row.heading
+            last = heading
             local cy = oy + at + rh / 2
+            if row.id ~= nil then
+                imgui.SetCursorScreenPos({ ox, oy + at })
+                local pressed, hovered, hv = U.hit('##vs_item_' .. i, w, rh, S(5))
+                if hv > 0.01 then dl:AddRectFilled({ ox, oy + at }, { ox + w, oy + at + rh }, U.u32(P.text, 0.07 * hv), S(5)) end
+                -- (the right button on its release: a press would have ImGui shut the menu again)
+                if pressed or hovered and imgui.IsMouseReleased(1) then E.open_menu(row.id) end
+            end
             U.text_mid(dl, ox + S(10), cy, U.fit(row.name, F.text, T.small, w - S(44)), P.text, F.text, T.small)
             if row.count > 1 then
                 local count = tostring(row.count)
@@ -190,6 +304,10 @@ return function (V)
                 V.config:save()
             end
             y, h = y + S(32), h - S(32)
+        end
+        if page.id == 'items' then
+            h = h - S(22)
+            U.text_center(dl, x, y + h + S(13), w, 'Right-click an item to put it in a category', P.dim, F.text, T.tiny)
         end
         U.panel(dl, x, y, w, h, P.well, 1, S(9))
         local ready = V.ready(page)
@@ -238,7 +356,7 @@ return function (V)
             local _, pressed = G.switch(dl, '##vs_menu_show_' .. id, right - S(room), cy, nil, not hidden[id])
             if pressed then flip = id end
         end
-        local done = draw_order(dl, '##vs_menu_', x, y, w, W.button, list, name_of, room, draw_switch)
+        local done = draw_order(dl, '##vs_menu_', x, y, w, W.button, list, { name_of = name_of, room = room, extra = draw_switch })
         if st.drag ~= nil then st.drag.list = list end -- (as it's being dragged: the settings' changes once it's let go)
         if done then V.set_buttons(list) end
         if flip ~= nil then V.hide_button(flip, not hidden[flip]) end
@@ -283,7 +401,7 @@ return function (V)
             draw_menu_choices(dl, page, x + pad, top, S(W.left) - S(10))
             draw_buttons(dl, px, top, x + w - pad - px)
         else
-            draw_choices(dl, page, x + pad, top, S(W.left))
+            draw_choices(dl, page, x + pad, top, S(W.left), y + h - foot)
             draw_preview(dl, page, px, top, x + w - pad - px, y + h - foot - top)
         end
         local line, color = V.status(page)
@@ -292,6 +410,18 @@ return function (V)
         end
         G.icon(dl, x + pad + S(7), y + h - foot / 2, CP.info, color, T.tiny)
         U.text_mid(dl, x + pad + S(20), y + h - foot / 2, U.fit(line, F.text, T.small, w - pad * 2 - S(20)), P.text, F.text, T.small)
+        E.draw_menu()
+    end
+
+    -- Escape goes back from a category's page, else shuts the window where the player's setting has it so. (With a list or an
+    -- item's menu open it's theirs.)
+    local function escape(in_menu)
+        if not imgui.IsWindowFocused(3) or not imgui.IsKeyPressed(U.KEY_ESCAPE) or G.typing() or G.picking() or in_menu then return end
+        if cfg.page == 'items' and E.editing() then
+            E.leave()
+        elseif G.esc_closes() then
+            V.open = false
+        end
     end
 
     local function auto_scale()
@@ -315,9 +445,9 @@ return function (V)
                 local x, y = imgui.GetWindowPos()
                 local kx, ky = math.max(0, math.min(x, sw - w)), math.max(0, math.min(y, sh - h)) -- kept on the screen
                 if (kx ~= x or ky ~= y) and not imgui.IsMouseDown(0) then imgui.SetWindowPos({ kx, ky }) end
+                local in_menu = E.in_menu()
                 draw_body(x, y + (1 - fade) * S(14), w, h, t, fade)
-                -- (Escape with a list open is the list's: G.draw_picker)
-                if imgui.IsWindowFocused(3) and imgui.IsKeyPressed(U.KEY_ESCAPE) and not G.typing() and not G.picking() and G.esc_closes() then V.open = false end
+                escape(in_menu)
             end)
             if not drew then
                 V.fail('window', err)
@@ -337,6 +467,7 @@ return function (V)
         local dt = math.max(0.001, math.min(0.1, imgui.GetIO().DeltaTime or 0.016))
         V.anim = U.lerp(V.anim, V.open and 1 or 0, math.min(1, dt * 12))
         if V.anim < 0.02 and not V.open then
+            if V.anim > 0 then E.closed() end
             V.anim, st.drag = 0, nil
             return
         end
