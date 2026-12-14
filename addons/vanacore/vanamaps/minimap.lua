@@ -251,7 +251,9 @@ return function (C)
     -- a colour of the player's own, or the theme's
     local function theme_color(field)
         if field == 'arrow_color' or field == 'bare_arrow_color' then return P.cyan end
-        if field == 'bare_north_color' then return P.text end
+        if field == 'bare_north_color' or field == 'bare_pos_color' then return P.text end
+        if field == 'bare_pos_label_color' then return P.dim end
+        if field == 'bare_pos_bg_color' then return P.bg end
         return field == 'bare_ground_color' and P.well or mix(P.accent, P.text, 0.2)
     end
     local function own_color(field)
@@ -431,6 +433,183 @@ return function (C)
     end
 
     ---------------------------------------------------------------------------
+    -- Your position: your square and where you stand, in one of eight places round its edge
+    ---------------------------------------------------------------------------
+
+    -- each place: how far across and down it is (0 the left or top, 1 the right or bottom), and its name
+    MM.PLACES = {
+        tl = { 0, 0, 'Top left' }, t = { 0.5, 0, 'Top' }, tr = { 1, 0, 'Top right' },
+        l = { 0, 0.5, 'Left' }, r = { 1, 0.5, 'Right' },
+        bl = { 0, 1, 'Bottom left' }, b = { 0.5, 1, 'Bottom' }, br = { 1, 1, 'Bottom right' },
+    }
+    local GRID = { 'tl', 't', 'tr', 'l', false, 'r', 'bl', 'b', 'br' } -- (as the settings lay them out; its middle is you)
+    local POS_SIZE = 16
+    local function pos_place() return MM.PLACES[cfg.bare_pos_at] and cfg.bare_pos_at or 'br' end
+    local function pos_scale() return held_to(cfg.bare_pos_size, 50, 250, 100) / 100 end
+
+    -- what it says, in parts { text, kind }: kind 'sq' (your square), 'axis' (X, Y, Z) or 'num'; nil when there's nothing
+    local function pos_parts()
+        local me = C.me
+        if not me.ok then return nil end
+        local show, parts = cfg.bare_pos_show, {}
+        if show ~= 'xy' then
+            local f = DATA.zones[me.zone] and DATA.floor(me.zone, me.floor)
+            local sq = f and DATA.grid(f, me.x, me.y)
+            if sq and sq ~= '?-?' then parts[#parts + 1] = { sq, 'sq' } end
+        end
+        if show ~= 'square' then
+            local axes = { { 'X', me.x }, { 'Y', me.y } }
+            if cfg.bare_pos_z then axes[3] = { 'Z', me.z } end
+            for _, a in ipairs(axes) do
+                parts[#parts + 1] = { a[1], 'axis' }
+                parts[#parts + 1] = { string.format('%d', math.floor((tonumber(a[2]) or 0) + 0.5)), 'num' }
+            end
+        end
+        return #parts > 0 and parts or nil
+    end
+
+    -- the measures of its font at a size: the widest digit (each digit is drawn in a cell that wide, so the numbers hold
+    -- still as they change), the minus, room for a square, and the top and bottom of its capitals
+    local metrics, held = {}, 0
+    local function pos_metrics(font, size)
+        local key = tostring(font) .. '@' .. size .. '@' .. U.scale()
+        if metrics[key] then return metrics[key] end
+        if held >= 16 then metrics, held = {}, 0 end -- (sizes come and go as it's sized)
+        local m = { dw = 0, minus = (U.measure('-', font, size)) }
+        for d = 0, 9 do m.dw = math.max(m.dw, (U.measure(tostring(d), font, size))) end
+        m.sq = U.measure('M-', font, size) + m.dw * 2
+        local _, h = U.measure('X0', font, size)
+        m.top, m.bottom = 0, h
+        pcall(function ()
+            local baked = font:GetFontBaked(S(size))
+            local top, bottom
+            for _, c in ipairs({ 48, 88 }) do -- ('0' and 'X')
+                local g = baked:FindGlyph(c)
+                if g and g.Y1 > g.Y0 then top, bottom = math.min(top or g.Y0, g.Y0), math.max(bottom or g.Y1, g.Y1) end
+            end
+            if top then m.top, m.bottom = top, bottom end
+        end)
+        metrics[key], held = m, held + 1
+        return m
+    end
+
+    -- Lays the parts out from 0, each number in a field of a minus and three digits at least (left aligned) and the
+    -- square in one of a wide letter and two digits, so it keeps its width as you walk. put(text, x, kind) draws a piece
+    -- (when given). Returns the width.
+    local function pos_layout(parts, font, size, k, put)
+        local m = pos_metrics(font, size)
+        local w = 0
+        for i, p in ipairs(parts) do
+            local text, kind = p[1], p[2]
+            if i > 1 then w = w + S(kind == 'num' and 4 or 10) * k end
+            if kind == 'num' then
+                local cx, digits = w, #text:gsub('%D', '')
+                if text:sub(1, 1) == '-' then
+                    if put then put('-', cx, kind) end
+                    cx = cx + m.minus
+                end
+                for ch in text:gmatch('%d') do
+                    if put then put(ch, cx + (m.dw - U.measure(ch, font, size)) / 2, kind) end
+                    cx = cx + m.dw
+                end
+                w = w + m.minus + m.dw * math.max(3, digits)
+            else
+                local tw = U.measure(text, font, size)
+                if put then put(text, w, kind) end
+                w = w + (kind == 'sq' and math.max(m.sq, tw) or tw)
+            end
+        end
+        return w, m
+    end
+
+    -- whether a place on the screen is on it, `inset` in from its edge (a rounded one's corners too)
+    local function within(r, px, py, inset)
+        if round_map() then return MM.inside(r, px, py, inset) end
+        if px < r.x + inset or px > r.x + r.w - inset or py < r.y + inset or py > r.y + r.h - inset then return false end
+        local rad = MM.radius(r.w)
+        if rad <= inset then return true end
+        local cx = math.max(r.x + rad, math.min(r.x + r.w - rad, px))
+        local cy = math.max(r.y + rad, math.min(r.y + r.h - rad, py))
+        return (px - cx) ^ 2 + (py - cy) ^ 2 <= (rad - inset) ^ 2
+    end
+
+    -- Drawn over the map and its frame, at `r`: in its place, moved in until it's all on the map (a round one's, or a
+    -- rounded one's corners), clear of the compass letters, and made smaller where the map is too narrow for it.
+    function MM.position(dl, r)
+        if not cfg.bare_pos then return end
+        local parts = pos_parts()
+        if parts == nil then return end
+        local font = MM.letter_font(cfg.bare_pos_font)
+        local place = MM.PLACES[pos_place()]
+        local ax, ay = place[1], place[2]
+        -- how far in from each edge (left, top, right, bottom): the middle of an edge where a compass letter can be is
+        -- in past it
+        local margin = S(8)
+        local inset = { margin, margin, margin, margin }
+        if lettered() and (ax == 0.5) ~= (ay == 0.5) and (pos_place() == 't' or cfg.bare_letters == 'all' or cfg.bare_turn) then
+            local side = ax == 0 and 1 or ay == 0 and 2 or ax == 1 and 3 or 4
+            inset[side] = inset[side] + letter_reach() + (MM.soft() and r.w / 2 * 0.3 * soft_width() or 0)
+        end
+        local room_w, room_h = r.w - inset[1] - inset[3], r.h - inset[2] - inset[4]
+
+        local k = pos_scale()
+        local function measure_at(scale)
+            local size = math.floor(POS_SIZE * scale * 2 + 0.5) / 2
+            local w, m = pos_layout(parts, font, size, scale)
+            return size, w, m, S(7) * scale, S(4) * scale
+        end
+        local size, w, m, px, py = measure_at(k)
+        if w + px * 2 > room_w and room_w > S(20) then
+            k = math.max(0.3, k * room_w / (w + px * 2))
+            size, w, m, px, py = measure_at(k)
+        end
+        local bw, bh = math.ceil(w + px * 2), math.ceil(m.bottom - m.top + py * 2)
+        local bx = r.x + inset[1] + ax * (room_w - bw)
+        local by = r.y + inset[2] + ay * (room_h - bh)
+        -- (one too big for its room still starts on the map)
+        bx = math.max(r.x, math.min(r.x + r.w - bw, bx))
+        by = math.max(r.y, math.min(r.y + r.h - bh, by))
+        if cfg.bare_shape ~= 'square' then
+            -- toward its middle, as little as fits it
+            local tx, ty, keep = r.x + (r.w - bw) / 2, r.y + (r.h - bh) / 2, S(4)
+            local function fits(f)
+                local x0, y0 = bx + (tx - bx) * f, by + (ty - by) * f
+                return within(r, x0, y0, keep) and within(r, x0 + bw, y0, keep) and within(r, x0, y0 + bh, keep) and within(r, x0 + bw, y0 + bh, keep)
+            end
+            if not fits(0) then
+                local lo, hi = 0, 1
+                for _ = 1, 12 do
+                    local mid = (lo + hi) / 2
+                    if fits(mid) then hi = mid else lo = mid end
+                end
+                bx, by = bx + (tx - bx) * hi, by + (ty - by) * hi
+            end
+        end
+        bx, by = math.floor(bx + 0.5), math.floor(by + 0.5)
+
+        local plate = cfg.bare_pos_bg ~= false
+        if plate then
+            local bg, a = own_color('bare_pos_bg_color'), held_to(cfg.bare_pos_bg_alpha, 10, 100, 75) / 100
+            local round = math.min(S(6) * k, bh / 2)
+            dl:AddRectFilled({ bx, by }, { bx + bw, by + bh }, u32(bg, a), round)
+            dl:AddRect({ bx, by }, { bx + bw, by + bh }, u32(mix(bg, '#FFFFFF', 0.18), a * 0.8), round, 15, 1)
+        end
+        local color, label = own_color('bare_pos_color'), own_color('bare_pos_label_color')
+        local ty = by + py - m.top
+        local ring = math.max(1, S(1))
+        pos_layout(parts, font, size, k, function (text, x, kind)
+            x = math.floor(bx + px + x + 0.5)
+            if not plate then -- (no plate under it: a soft dark edge, so it reads over anything)
+                for i = 0, 7 do
+                    local a = i / 8 * math.pi * 2
+                    U.text(dl, x + math.cos(a) * ring, ty + S(0.5) + math.sin(a) * ring, text, '#000000', font, size, 0.45)
+                end
+            end
+            U.text(dl, x, ty, text, kind == 'axis' and label or color, font, size)
+        end)
+    end
+
+    ---------------------------------------------------------------------------
     -- On the screen
     ---------------------------------------------------------------------------
 
@@ -531,7 +710,8 @@ return function (C)
             imgui.SetCursorScreenPos({ dx - dot / 2, cy - S(10) })
             local tapped, over, hv = U.hit('##vm_' .. field .. i, dot, S(20), S(10))
             dl:AddCircleFilled({ dx, cy }, S(6.5) + S(1) * hv, u32(i == 0 and theme_color(field) or id), 24)
-            if i == 0 then G.icon(dl, dx, cy, G.CP.palette or G.CP.sliders, field == 'bare_ground_color' and P.text or P.ink, T.tiny - 2) end
+            local dark = field == 'bare_ground_color' or field == 'bare_pos_bg_color'
+            if i == 0 then G.icon(dl, dx, cy, G.CP.palette or G.CP.sliders, dark and P.text or P.ink, T.tiny - 2) end
             if now == id then dl:AddCircle({ dx, cy }, S(9), u32(P.text), 28, S(1.5)) end
             if over then G.tip(i == 0 and 'The theme\'s' or C.K.COLOR_NAMES[i]) end
             if tapped then cfg[field] = id changed = true end
@@ -583,6 +763,32 @@ return function (C)
             local v = G.switch(dl, '##vm_' .. field, px, py + S(ROW) / 2, text, cfg[field] == true)
             if v ~= (cfg[field] == true) then cfg[field] = v changed = true end
             return py + S(ROW)
+        end
+        -- where your position goes: the eight places round the minimap's edge, laid out as they are on it
+        local function places(px, py)
+            local cell, gap = S(16), S(4)
+            local span = cell * 3 + gap * 2
+            local gx, gy = px + S(LBL), py + S(6)
+            kit.label(dl, px, gy + span / 2 - S(ROW) / 2, 'Where')
+            local now = pos_place()
+            dl:AddRectFilled({ gx - S(4), gy - S(4) }, { gx + span + S(4), gy + span + S(4) }, u32(P.well), S(7))
+            dl:AddRect({ gx - S(4), gy - S(4) }, { gx + span + S(4), gy + span + S(4) }, u32(P.line), S(7), 15, 1)
+            for i, id in ipairs(GRID) do
+                local cx, cy = gx + ((i - 1) % 3) * (cell + gap), gy + math.floor((i - 1) / 3) * (cell + gap)
+                if not id then
+                    G.icon(dl, cx + cell / 2, cy + cell / 2, G.CP.locate, P.faint, T.tiny - 2) -- (you, at its middle)
+                else
+                    imgui.SetCursorScreenPos({ cx, cy })
+                    local tapped, over, hv = U.hit('##vm_pos_at_' .. id, cell, cell, S(4))
+                    local on = now == id
+                    dl:AddRectFilled({ cx, cy }, { cx + cell, cy + cell }, u32(on and P.accent or P.text, on and 0.8 or 0.07 + 0.13 * hv), S(4))
+                    dl:AddRect({ cx, cy }, { cx + cell, cy + cell }, u32(on and P.accent or P.line, 0.95), S(4), 15, 1)
+                    if over then G.tip(MM.PLACES[id][3]) end
+                    if tapped and not on then cfg.bare_pos_at = id changed = true end
+                end
+            end
+            U.text_mid(dl, gx + span + S(14), gy + span / 2, MM.PLACES[now][3], P.dim, F.text, T.small)
+            return gy + span + S(10)
         end
 
         -- left: how it looks (the minimap itself is on the screen while this page is up, and shows it)
@@ -651,6 +857,24 @@ return function (C)
         ry = G.section(dl, rx, ry + S(8), col, 'YOUR ARROW', G.CP.locate)
         ry = colors(rx, ry, 'bare_arrow_color')
         ry = slider(rx, ry, 'Size', 'bare_arrow_size', cfg.bare_arrow_size or 100, 50, 250)
+        ry = G.section(dl, rx, ry + S(8), col, 'YOUR POSITION', G.CP.crosshairs)
+        ry = switch(rx, ry, 'Show where I am on the minimap', 'bare_pos')
+        if cfg.bare_pos then
+            ry = chips(rx, ry, 'Show', 'bare_pos_show', { { 'square', 'Square' }, { 'xy', 'X and Y' }, { 'both', 'Both' } })
+            if cfg.bare_pos_show ~= 'square' then ry = switch(rx, ry, 'Height (Z) too', 'bare_pos_z') end
+            ry = places(rx, ry)
+            kit.label(dl, rx, ry, 'Font')
+            local face = G.dropdown(dl, '##vm_bare_pos_font', rx + S(LBL), ry + S(ROW) / 2, cw, letter_fonts(), cfg.bare_pos_font or 'rajdhani')
+            if face ~= (cfg.bare_pos_font or 'rajdhani') then cfg.bare_pos_font = face changed = true end
+            ry = slider(rx, ry + S(ROW), 'Size', 'bare_pos_size', cfg.bare_pos_size or 100, 50, 250)
+            ry = colors(rx, ry, 'bare_pos_color', 'Text')
+            ry = colors(rx, ry, 'bare_pos_label_color', 'X, Y and Z')
+            ry = switch(rx, ry, 'Background', 'bare_pos_bg')
+            if cfg.bare_pos_bg then
+                ry = colors(rx, ry, 'bare_pos_bg_color')
+                ry = slider(rx, ry, 'Opacity', 'bare_pos_bg_alpha', cfg.bare_pos_bg_alpha or 75, 10, 100)
+            end
+        end
         ry = G.section(dl, rx, ry + S(8), col, 'AROUND THE MAP', G.CP.layers)
         ry = chips(rx, ry, 'Status bar', 'bare_bar', SHOWN)
         ry = kit.small(dl, rx, ry, 'Your square (or the pointer\'s), find me, zoom and Maximize Map, under the map.', col) + S(4)

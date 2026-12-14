@@ -1071,7 +1071,13 @@ return function (C)
             end
         end
         dl:PopClipRect()
-        if bare then MM.frame(dl, rect, V.a, turning) end
+        if bare then
+            MM.frame(dl, rect, V.a, turning)
+            -- (your position: as clear as your arrow while the map fades as you move)
+            U.set_window_alpha(C.mark_alpha or C.win_alpha or 1)
+            MM.position(dl, rect)
+            U.set_window_alpha(C.win_alpha or 1)
+        end
 
         local over_ui = false
         -- (the floors, the zoom buttons and the readout: CV.floor_control, CV.floating and CV.toolbar)
