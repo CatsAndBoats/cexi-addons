@@ -87,6 +87,67 @@ check('every group in it once', #O.group_list({ 'other', 'food', 'other', 'nonse
 check('a saved order that is not a table', #O.group_list('x'), #O.GROUPS)
 
 -------------------------------------------------------------------------------
+-- The player's own categories
+-------------------------------------------------------------------------------
+
+local C = require('categories')
+do
+    local list = C.clean({
+        { id = 'own_3', name = '  Raid\tgear ', items = { 1, 4, 'x', 1, 2.5, 70000, 9 } }, { id = 'own_3', name = 'twice', items = { 5 } },
+        { id = 'weapons', name = 'a type', items = {} }, 'x', { id = 'own_7', items = { 4, 3 } }, { id = 'own_8', name = 'bare' },
+    })
+    check('only those that are categories', #list, 3)
+    check('a name trimmed', list[1].name, 'Raid gear')
+    check('its items, once each', table.concat(list[1].items, ' '), '1 4 9')
+    check('one in two is the first\'s', table.concat(list[2].items, ' '), '3')
+    check('one with no name', list[2].name, 'My category')
+    check('and no items', #list[3].items, 0)
+    check('settings that are not a list', #C.clean('x'), 0)
+    table.remove(list, 3)
+    local new = C.add(list)
+    check('a new one\'s id is its own', new.id, 'own_8')
+    check('and its name', new.name, 'My category 2')
+    check('a blank name is not taken', C.rename(new, '  ') or new.name, 'My category 2')
+    check('a name is', C.rename(new, ' Junk ') and new.name, 'Junk')
+    check('an item put in', C.put(list, 6, new), true)
+    check('again', C.put(list, 6, new), false)
+    check('moved from another', C.put(list, 1, new) and table.concat(list[1].items, ' ') .. ', ' .. table.concat(new.items, ' '), '4 9, 6 1')
+    check('taken out', C.put(list, 6, nil) and table.concat(new.items, ' '), '1')
+    check('one in none taken out', C.put(list, 6, nil), false)
+    C.remove(list, new)
+    check('removed', #list, 2)
+    while C.add(list) ~= nil do end
+    check('no more than there can be', #list, C.MOST)
+
+    -- the ranks: 1 the low sword, 4 the potion, 9 isn't in the index
+    local own = C.clean({ { id = 'own_1', name = 'A', items = { 1, 4, 9 } }, { id = 'own_2', name = 'B', items = { 3 } } })
+    local page = {}
+    page.groups, page.GROUP = C.with_types(own, O.GROUPS)
+    check('the types with the categories', #page.groups, #O.GROUPS + 2)
+    local function own_order(choice)
+        choice.own, choice.of = C.by_item(own), page
+        local ranks, slots, out = O.ranks(items, choice), {}, {}
+        for i, id in ipairs({ 1, 2, 3, 4, 5, 6, 9 }) do slots[i] = { id = id, count = 1 } end
+        for i, slot in ipairs(O.sorted(slots, ranks, names, true)) do out[i] = slot.id end
+        return table.concat(out, ' ')
+    end
+    check('a category not placed yet goes after the types', own_order({ first = 'type', second = 'level' }), '6 5 2 1 9 4 3')
+    check('first, by what is left of the choice', own_order({ first = 'type', second = 'level', groups = { 'own_1' } }), '1 9 4 6 5 2 3')
+    check('between two types', own_order({ first = 'type', second = 'level', groups = { 'slips', 'own_2', 'usable', 'own_1' } }), '6 3 5 1 9 4 2')
+    check('by anything else they come first', own_order({ first = 'level', second = 'none' }), '1 9 4 3 2 5 6')
+    check('in their own order', own_order({ first = 'level', second = 'none', groups = { 'own_2', 'food', 'own_1' } }), '3 1 9 4 2 5 6')
+    check('by name too', own_order({ first = 'name', second = 'none' }), '9 4 1 3 5 2 6')
+    check('some of an order put in another', table.concat(O.merged({ 'a', 'b', 'c', 'd', 'e' }, { 'e', 'b' }), ' '), 'a e c d b')
+
+    local found = { [1] = 'Fire Crystal', [2] = 'Crystal Ring', [3] = 'crystal ring', [4] = 'Potion', [5] = 'Crystal Bow' }
+    check('a search: what starts with it first', table.concat(C.find(found, ' CRYSTAL', 10), ' '), '5 2 3 1')
+    check('no more than asked', #C.find(found, 'crystal', 2), 2)
+    check('but how many there are', select(2, C.find(found, 'crystal', 2)), 4)
+    check('not by a pattern', #C.find(found, 'c.y', 10), 0)
+    check('nor by one letter', #C.find(found, 'c', 10), 0)
+end
+
+-------------------------------------------------------------------------------
 -- The whole addon, on a made-up vana and ImGui
 -------------------------------------------------------------------------------
 
@@ -122,6 +183,7 @@ if gamedata ~= nil then
     local mouse, held, down, pressed = { 0, 0 }, nil, false, nil
     local cursor, item = { 0, 0 }, nil
     local frame, key_down = 0, nil
+    local popup, right, typed = nil, nil, {} -- the popup that's open, the item the right button is let go on, and what's typed by field
     local drawlist = setmetatable({}, { __index = function () return function () end end })
     local font = { GetFontBaked = function () return nil end }
     local imgui = setmetatable({
@@ -133,11 +195,18 @@ if gamedata ~= nil then
         IsMouseDragging = function () return down end, SetCursorScreenPos = function (p) cursor = p end,
         GetCursorScreenPos = function () return cursor[1], cursor[2] end, GetItemRectMin = function () return 0, 0 end,
         InvisibleButton = function (key) item = { key = key, x = cursor[1], y = cursor[2] } return key == pressed end,
-        IsItemHovered = function () return false end, IsItemActive = function () return item ~= nil and item.key == held end,
+        IsItemHovered = function () return right ~= nil and item ~= nil and item.key == right end,
+        IsMouseReleased = function (button) return button == 1 and right ~= nil end,
+        OpenPopup = function (id) popup = id end, CloseCurrentPopup = function () popup = nil end,
+        InputTextWithHint = function (id, _, buf)
+            item = { key = id, x = 0, y = 0 }
+            if typed[id] ~= nil then buf[1], typed[id] = typed[id], nil end
+            return false
+        end, IsItemActive = function () return item ~= nil and item.key == held end,
         GetFrameCount = function () return frame end, GetScrollY = function () return 0 end, GetItemRectSize = function () return 100, 24 end,
         IsWindowFocused = function () return true end, IsKeyPressed = function (key) return key == key_down end,
         IsItemFocused = function () return false end, IsItemDeactivated = function () return false end,
-        Begin = function () return true end, BeginChild = function () return true end, BeginPopup = function () return false end,
+        Begin = function () return true end, BeginChild = function () return true end, BeginPopup = function (id) return popup == id end,
     }, { __index = function () return function () end end })
     local function noop() end
     _G.addon = {}
@@ -198,7 +267,7 @@ if gamedata ~= nil then
         tasks = {}
     end
     local function start()
-        for _, name in ipairs({ 'ui', 'gfx', 'order', 'items', 'lists', 'trusts', 'mainmenu', 'views' }) do package.loaded[name] = nil end
+        for _, name in ipairs({ 'ui', 'gfx', 'order', 'items', 'lists', 'trusts', 'mainmenu', 'categories', 'catviews', 'views' }) do package.loaded[name] = nil end
         dofile(dir .. 'vanasort.lua')
         events.load()
     end
@@ -412,6 +481,140 @@ if gamedata ~= nil then
     check('and so does Escape', G.picking(), false)
     command('/vanasort')
     frames(3)
+
+    -- the player's own categories. The bag: Potion, Praeda Sabatons, Silk Mitts +1, ..., its preview as listed() has it
+    local function row_of(name) -- an item's row in the preview
+        local at = 0
+        for each in (listed() .. ', '):gmatch('(.-), ') do
+            at = at + 1
+            if each == name then return '##vs_item_' .. at end
+        end
+    end
+    local function right_click(key)
+        right = key
+        frames(1)
+        right = nil
+        frames(1)
+    end
+    local function settle() frames(12) end -- (the preview is made again)
+    command('/vanasort items by type')
+    command('/vanasort items then level')
+    settle()
+    local types_before = #saved.data.items.groups
+    right_click(row_of('Potion'))
+    check('the right button opens an item\'s menu', popup, '##vs_menu')
+    key_down = 526
+    frames(1)
+    key_down = nil
+    frames(1)
+    check('Escape shuts it', popup, nil)
+    frames(60)
+    check('and not the window', select(2, pcall(function () press('##vs_items_view') return G.picking() end)), true)
+    G.close_picker()
+    right_click(row_of('Potion'))
+    press('##vs_menu_new')
+    check('the menu shuts with its pick', popup, nil)
+    local own = saved.data.items.own
+    check('a new category', #own, 1)
+    check('with the item in it', own[1].items[1], 4112)
+    check('first of the types', saved.data.items.groups[1], own[1].id)
+    check('and the types are all still there', #saved.data.items.groups, types_before + 1)
+    check('so the bag starts with it', listed():match('^[^,]+'), 'Potion')
+    frames(2)
+    typed['##vs_own_name_' .. own[1].id] = 'Raid gear'
+    frames(2)
+    check('its name is typed', own[1].name, 'Raid gear')
+    typed['##vs_own_name_' .. own[1].id] = '   '
+    frames(2)
+    check('a blank one is not taken', own[1].name, 'Raid gear')
+    typed['##vs_own_find_' .. own[1].id] = 'silk mitts +1'
+    frames(2)
+    press('##vs_own_found_14000')
+    check('a search adds one', table.concat(own[1].items, ' '), '4112 14000')
+    press('##vs_own_found_14000')
+    check('and takes it out', table.concat(own[1].items, ' '), '4112')
+    press('##vs_own_found_14000')
+    typed['##vs_own_find_' .. own[1].id] = 'zzzzzz'
+    frames(2)
+    typed['##vs_own_find_' .. own[1].id] = ''
+    frames(2)
+    check('the bag follows', listed():match('^[^,]+, [^,]+'), 'Silk Mitts +1, Potion')
+    press('##vs_own_out_4112')
+    check('one taken out in the list', table.concat(own[1].items, ' '), '14000')
+    key_down = 526
+    frames(1)
+    key_down = nil
+    frames(60)
+    press('##vs_items_new')
+    check('Escape goes back to the list, and a second is made', #own, 2)
+    check('an empty one has a name', own[2].name, 'My category')
+    press('##vs_own_back')
+    settle()
+    check('newest first', table.concat(saved.data.items.groups, ' ', 1, 2), own[2].id .. ' ' .. own[1].id)
+    press('##vs_items_group_down_' .. own[2].id)
+    check('an arrow moves one', table.concat(saved.data.items.groups, ' ', 1, 2), own[1].id .. ' ' .. own[2].id)
+    press(row_of('Potion'))
+    frames(1)
+    press('##vs_menu_' .. own[2].id)
+    check('the left button opens the menu too, and a category takes the item', table.concat(own[2].items, ' '), '4112')
+    frames(1)
+    held, down, mouse = '##vs_items_group_' .. own[1].id, true, { 200, 5000 }
+    frames(2)
+    held, down = nil, false
+    frames(1)
+    check('dragged to the end', saved.data.items.groups[#saved.data.items.groups], own[1].id)
+    check('its items go with it', listed():match('[^,]+$'), ' Silk Mitts +1')
+
+    -- by anything but type: above everything, in their own order
+    command('/vanasort items by name')
+    settle()
+    check('by name, the categories first', listed():match('^[^,]+, [^,]+, [^,]+'), 'Potion, Silk Mitts +1, Astragalos')
+    press('##vs_items_own_down_' .. own[2].id)
+    check('put in order there', listed():match('^[^,]+, [^,]+, [^,]+'), 'Silk Mitts +1, Potion, Astragalos')
+    check('the types keep their places', #saved.data.items.groups, types_before + 2)
+    command('/vanasort items by rarity')
+    command('/vanasort items then type')
+    settle()
+    local slips = saved.data.items.groups
+    held, down, mouse = '##vs_items_own_' .. own[2].id, true, { 200, 0 }
+    frames(2)
+    held, down = nil, false
+    frames(1)
+    check('a drag there', listed():match('^[^,]+, [^,]+'), 'Potion, Silk Mitts +1')
+    check('moves no type', #saved.data.items.groups, #slips)
+
+    -- edited, emptied, deleted; and the same after a load
+    press('##vs_items_own_edit_' .. own[2].id)
+    frames(1)
+    press('##vs_own_delete')
+    check('a full one is asked about first', #own, 2)
+    press('##vs_own_delete')
+    check('and deleted by the second press', #own, 1)
+    check('it leaves the types\' order', #saved.data.items.groups, types_before + 1)
+    command('/vanasort items by type')
+    settle()
+    check('its item is back in its type', listed():match('Storage Slip 01, Potion, Knight') ~= nil, true) -- (the types as moved above)
+    local before = listed()
+    start()
+    run_tasks()
+    check('the same after a load', listed(), before)
+    own = saved.data.items.own
+    check('with the category', own[1].name, 'Raid gear')
+    command('/vanasort')
+    settle()
+    G = require('gfx')
+    right_click(row_of('Silk Mitts +1'))
+    press('##vs_menu_out')
+    check('the menu takes one out', #own[1].items, 0)
+    press('##vs_items_group_edit_' .. own[1].id)
+    frames(1)
+    press('##vs_own_delete')
+    check('an empty one goes at once', #own, 0)
+    frames(2)
+    check('nothing went wrong in any of it', #logs, 0)
+    for _, line in ipairs(logs) do print(line) end
+    command('/vanasort items then type')
+    command('/vanasort items by rarity')
 
     -- the commands
     command('/vanasort items by level')

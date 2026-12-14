@@ -735,7 +735,7 @@
       "launcher": {
         "n": "vanasort",
         "a": "vekien",
-        "v": "1.0.1",
+        "v": "1.1.0",
         "d": "VanaSort: the game's lists in your order. Bags, magic, trusts, abilities and the main menu.",
         "l": "",
         "sd": "-",
@@ -762,7 +762,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-14T12:08:01Z",
+      "updated": "2026-12-14T13:17:35Z",
       "manifest": "manifests/a_vanasort.json"
     },
     "a_vanastore": {
