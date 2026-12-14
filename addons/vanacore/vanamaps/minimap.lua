@@ -252,7 +252,6 @@ return function (C)
     local function theme_color(field)
         if field == 'arrow_color' or field == 'bare_arrow_color' then return P.cyan end
         if field == 'bare_north_color' or field == 'bare_pos_color' then return P.text end
-        if field == 'bare_pos_label_color' then return P.dim end
         if field == 'bare_pos_bg_color' then return P.bg end
         return field == 'bare_ground_color' and P.well or mix(P.accent, P.text, 0.2)
     end
@@ -433,7 +432,7 @@ return function (C)
     end
 
     ---------------------------------------------------------------------------
-    -- Your position: your square and where you stand, in one of eight places round its edge
+    -- Your position: your square, in one of eight places round its edge
     ---------------------------------------------------------------------------
 
     -- each place: how far across and down it is (0 the left or top, 1 the right or bottom), and its name
@@ -447,79 +446,70 @@ return function (C)
     local function pos_place() return MM.PLACES[cfg.bare_pos_at] and cfg.bare_pos_at or 'br' end
     local function pos_scale() return held_to(cfg.bare_pos_size, 50, 250, 100) / 100 end
 
-    -- what it says, in parts { text, kind }: kind 'sq' (your square), 'axis' (X, Y, Z) or 'num'; nil when there's nothing
-    local function pos_parts()
+    -- what it says: your square, as <pos> gives it; nil where the map has none
+    local function pos_text()
         local me = C.me
         if not me.ok then return nil end
-        local show, parts = cfg.bare_pos_show, {}
-        if show ~= 'xy' then
-            local f = DATA.zones[me.zone] and DATA.floor(me.zone, me.floor)
-            local sq = f and DATA.grid(f, me.x, me.y)
-            if sq and sq ~= '?-?' then parts[#parts + 1] = { sq, 'sq' } end
-        end
-        if show ~= 'square' then
-            local axes = { { 'X', me.x }, { 'Y', me.y } }
-            if cfg.bare_pos_z then axes[3] = { 'Z', me.z } end
-            for _, a in ipairs(axes) do
-                parts[#parts + 1] = { a[1], 'axis' }
-                parts[#parts + 1] = { string.format('%d', math.floor((tonumber(a[2]) or 0) + 0.5)), 'num' }
-            end
-        end
-        return #parts > 0 and parts or nil
+        local f = DATA.zones[me.zone] and DATA.floor(me.zone, me.floor)
+        local sq = f and DATA.grid(f, me.x, me.y)
+        return sq and sq ~= '?-?' and sq or nil
     end
 
-    -- the measures of its font at a size: the widest digit (each digit is drawn in a cell that wide, so the numbers hold
-    -- still as they change), the minus, room for a square, and the top and bottom of its capitals
-    local metrics, held = {}, 0
-    local function pos_metrics(font, size)
-        local key = tostring(font) .. '@' .. size .. '@' .. U.scale()
-        if metrics[key] then return metrics[key] end
-        if held >= 16 then metrics, held = {}, 0 end -- (sizes come and go as it's sized)
-        local m = { dw = 0, minus = (U.measure('-', font, size)) }
-        for d = 0, 9 do m.dw = math.max(m.dw, (U.measure(tostring(d), font, size))) end
-        m.sq = U.measure('M-', font, size) + m.dw * 2
-        local _, h = U.measure('X0', font, size)
-        m.top, m.bottom = 0, h
-        pcall(function ()
-            local baked = font:GetFontBaked(S(size))
-            local top, bottom
-            for _, c in ipairs({ 48, 88 }) do -- ('0' and 'X')
-                local g = baked:FindGlyph(c)
-                if g and g.Y1 > g.Y0 then top, bottom = math.min(top or g.Y0, g.Y0), math.max(bottom or g.Y1, g.Y1) end
+    -- where the letters themselves are, from where the text is drawn (left, top, right, bottom), `px` pixels high: fonts
+    -- leave different room round their letters, and the box is as far from them on every side whichever it is. A small
+    -- letter's own measures take in a pixel it barely touches, so its edges come from a big one's.
+    local BIG = 128
+    local function pos_ink(text, font, px)
+        local x0, y0, x1, y1
+        local ok = pcall(function ()
+            local baked, big, x = font:GetFontBaked(px), font:GetFontBaked(BIG), 0
+            local k = px / big.Size
+            for i = 1, #text do
+                local g = big:FindGlyph(text:byte(i))
+                if g.X1 > g.X0 then
+                    local top, bottom = baked.Ascent + (g.Y0 - big.Ascent) * k, baked.Ascent + (g.Y1 - big.Ascent) * k
+                    x0, y0 = math.min(x0 or math.huge, x + g.X0 * k), math.min(y0 or math.huge, top)
+                    x1, y1 = math.max(x1 or -math.huge, x + g.X1 * k), math.max(y1 or -math.huge, bottom)
+                end
+                x = x + baked:FindGlyph(text:byte(i)).AdvanceX
             end
-            if top then m.top, m.bottom = top, bottom end
         end)
-        metrics[key], held = m, held + 1
-        return m
-    end
-
-    -- Lays the parts out from 0, each number in a field of a minus and three digits at least (left aligned) and the
-    -- square in one of a wide letter and two digits, so it keeps its width as you walk. put(text, x, kind) draws a piece
-    -- (when given). Returns the width.
-    local function pos_layout(parts, font, size, k, put)
-        local m = pos_metrics(font, size)
-        local w = 0
-        for i, p in ipairs(parts) do
-            local text, kind = p[1], p[2]
-            if i > 1 then w = w + S(kind == 'num' and 4 or 10) * k end
-            if kind == 'num' then
-                local cx, digits = w, #text:gsub('%D', '')
-                if text:sub(1, 1) == '-' then
-                    if put then put('-', cx, kind) end
-                    cx = cx + m.minus
-                end
-                for ch in text:gmatch('%d') do
-                    if put then put(ch, cx + (m.dw - U.measure(ch, font, size)) / 2, kind) end
-                    cx = cx + m.dw
-                end
-                w = w + m.minus + m.dw * math.max(3, digits)
-            else
-                local tw = U.measure(text, font, size)
-                if put then put(text, w, kind) end
-                w = w + (kind == 'sq' and math.max(m.sq, tw) or tw)
-            end
+        if not ok or x0 == nil then
+            local w, h = U.measure(text, font, px / U.scale())
+            return 0, 0, math.ceil(w), math.ceil(h)
         end
-        return w, m
+        return math.floor(x0 + 0.5), math.floor(y0 + 0.5), math.floor(x1 + 0.5), math.floor(y1 + 0.5)
+    end
+    -- Its box, in the screen's own pixels: a line round it, then the same room on every side of the letters (bare_pos_pad,
+    -- which grows with them, so it looks the same at any size). Its corners (bare_pos_shape) are 'rounded', 'pill' or
+    -- 'square'; where there's too little room for a corner to clear the letters, a rounded one is made tighter, and a
+    -- pill's ends go further out.
+    local POS_LINE, POS_ROUND = 1, 6
+    local function pos_box(text, font, scale)
+        local px = math.max(6, math.floor(S(POS_SIZE) * scale + 0.5)) -- (whole pixels: the letters are drawn as they were made)
+        local x0, y0, x1, y1 = pos_ink(text, font, px)
+        local pad = POS_LINE + math.floor(S(held_to(cfg.bare_pos_pad, 0, 12, 3)) * scale + 0.5)
+        local h = y1 - y0 + pad * 2
+        -- how far in the letters have to start for their corners to clear a corner this round
+        local function clear(round)
+            if round <= pad then return 0 end
+            return round - math.sqrt((round - math.min(pad, POS_LINE + 1)) ^ 2 - (round - pad) ^ 2)
+        end
+        local round, side = 0, pad
+        if cfg.bare_pos_shape == 'pill' then
+            round = h / 2
+            side = math.max(pad, math.ceil(clear(round)))
+        elseif cfg.bare_pos_shape ~= 'square' then
+            round = math.min(S(POS_ROUND) * scale, h / 2)
+            while clear(round) > pad do round = round - 0.5 end
+        end
+        -- (a 7 at the end only reaches the right with its top, and the room beside its stem looks like more padding: the
+        -- edge comes in a tenth of its height, as far as its tip still clears the line and the corner)
+        if text:sub(-1) == '7' then
+            local tuck = math.min(math.floor((y1 - y0) * 0.1 + 0.5), pad - POS_LINE - 1, side - math.ceil(clear(round)))
+            x1 = x1 - math.max(0, tuck)
+        end
+        return { size = px / U.scale(), w = x1 - x0 + side * 2, h = h, round = round, dx = side - x0, dy = pad - y0 }
     end
 
     -- whether a place on the screen is on it, `inset` in from its edge (a rounded one's corners too)
@@ -537,8 +527,8 @@ return function (C)
     -- rounded one's corners), clear of the compass letters, and made smaller where the map is too narrow for it.
     function MM.position(dl, r)
         if not cfg.bare_pos then return end
-        local parts = pos_parts()
-        if parts == nil then return end
+        local text = pos_text()
+        if text == nil then return end
         local font = MM.letter_font(cfg.bare_pos_font)
         local place = MM.PLACES[pos_place()]
         local ax, ay = place[1], place[2]
@@ -553,17 +543,11 @@ return function (C)
         local room_w, room_h = r.w - inset[1] - inset[3], r.h - inset[2] - inset[4]
 
         local k = pos_scale()
-        local function measure_at(scale)
-            local size = math.floor(POS_SIZE * scale * 2 + 0.5) / 2
-            local w, m = pos_layout(parts, font, size, scale)
-            return size, w, m, S(7) * scale, S(4) * scale
+        local box = pos_box(text, font, k)
+        if box.w > room_w and room_w > S(20) then
+            box = pos_box(text, font, math.max(0.3, k * room_w / box.w))
         end
-        local size, w, m, px, py = measure_at(k)
-        if w + px * 2 > room_w and room_w > S(20) then
-            k = math.max(0.3, k * room_w / (w + px * 2))
-            size, w, m, px, py = measure_at(k)
-        end
-        local bw, bh = math.ceil(w + px * 2), math.ceil(m.bottom - m.top + py * 2)
+        local bw, bh = box.w, box.h
         local bx = r.x + inset[1] + ax * (room_w - bw)
         local by = r.y + inset[2] + ay * (room_h - bh)
         -- (one too big for its room still starts on the map)
@@ -590,23 +574,18 @@ return function (C)
         local plate = cfg.bare_pos_bg ~= false
         if plate then
             local bg, a = own_color('bare_pos_bg_color'), held_to(cfg.bare_pos_bg_alpha, 10, 100, 75) / 100
-            local round = math.min(S(6) * k, bh / 2)
-            dl:AddRectFilled({ bx, by }, { bx + bw, by + bh }, u32(bg, a), round)
-            dl:AddRect({ bx, by }, { bx + bw, by + bh }, u32(mix(bg, '#FFFFFF', 0.18), a * 0.8), round, 15, 1)
+            dl:AddRectFilled({ bx, by }, { bx + bw, by + bh }, u32(bg, a), box.round)
+            dl:AddRect({ bx, by }, { bx + bw, by + bh }, u32(mix(bg, '#FFFFFF', 0.18), a * 0.8), box.round, 15, POS_LINE)
         end
-        local color, label = own_color('bare_pos_color'), own_color('bare_pos_label_color')
-        local ty = by + py - m.top
-        local ring = math.max(1, S(1))
-        pos_layout(parts, font, size, k, function (text, x, kind)
-            x = math.floor(bx + px + x + 0.5)
-            if not plate then -- (no plate under it: a soft dark edge, so it reads over anything)
-                for i = 0, 7 do
-                    local a = i / 8 * math.pi * 2
-                    U.text(dl, x + math.cos(a) * ring, ty + S(0.5) + math.sin(a) * ring, text, '#000000', font, size, 0.45)
-                end
+        local tx, ty, size = bx + box.dx, by + box.dy, box.size
+        if not plate then -- (no plate under it: a soft dark edge, so it reads over anything)
+            local ring = math.max(1, S(1))
+            for i = 0, 7 do
+                local a = i / 8 * math.pi * 2
+                U.text(dl, tx + math.cos(a) * ring, ty + S(0.5) + math.sin(a) * ring, text, '#000000', font, size, 0.45)
             end
-            U.text(dl, x, ty, text, kind == 'axis' and label or color, font, size)
-        end)
+        end
+        U.text(dl, tx, ty, text, own_color('bare_pos_color'), font, size)
     end
 
     ---------------------------------------------------------------------------
@@ -858,19 +837,18 @@ return function (C)
         ry = colors(rx, ry, 'bare_arrow_color')
         ry = slider(rx, ry, 'Size', 'bare_arrow_size', cfg.bare_arrow_size or 100, 50, 250)
         ry = G.section(dl, rx, ry + S(8), col, 'YOUR POSITION', G.CP.crosshairs)
-        ry = switch(rx, ry, 'Show where I am on the minimap', 'bare_pos')
+        ry = switch(rx, ry, 'Show my square on the minimap', 'bare_pos')
         if cfg.bare_pos then
-            ry = chips(rx, ry, 'Show', 'bare_pos_show', { { 'square', 'Square' }, { 'xy', 'X and Y' }, { 'both', 'Both' } })
-            if cfg.bare_pos_show ~= 'square' then ry = switch(rx, ry, 'Height (Z) too', 'bare_pos_z') end
             ry = places(rx, ry)
             kit.label(dl, rx, ry, 'Font')
             local face = G.dropdown(dl, '##vm_bare_pos_font', rx + S(LBL), ry + S(ROW) / 2, cw, letter_fonts(), cfg.bare_pos_font or 'rajdhani')
             if face ~= (cfg.bare_pos_font or 'rajdhani') then cfg.bare_pos_font = face changed = true end
             ry = slider(rx, ry + S(ROW), 'Size', 'bare_pos_size', cfg.bare_pos_size or 100, 50, 250)
             ry = colors(rx, ry, 'bare_pos_color', 'Text')
-            ry = colors(rx, ry, 'bare_pos_label_color', 'X, Y and Z')
             ry = switch(rx, ry, 'Background', 'bare_pos_bg')
             if cfg.bare_pos_bg then
+                ry = chips(rx, ry, 'Corners', 'bare_pos_shape', { { 'rounded', 'Rounded' }, { 'pill', 'Pill' }, { 'square', 'Square' } })
+                ry = slider(rx, ry, 'Padding', 'bare_pos_pad', cfg.bare_pos_pad or 3, 0, 12, '%.0f px', 1)
                 ry = colors(rx, ry, 'bare_pos_bg_color')
                 ry = slider(rx, ry, 'Opacity', 'bare_pos_bg_alpha', cfg.bare_pos_bg_alpha or 75, 10, 100)
             end

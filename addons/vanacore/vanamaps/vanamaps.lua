@@ -43,7 +43,7 @@ Settings: settings\addons\vanamaps\settings.json; pins: settings\addons\vanamaps
 
 addon.name    = 'vanamaps'
 addon.author  = 'Carver'
-addon.version = '1.3.1'
+addon.version = '1.4.0'
 addon.desc    = 'VanaMaps: interactive maps of every zone, with pins you can share in chat; on CatsEyeXI, every zone\'s monsters and a card for the one you target.'
 
 local imgui = vana.imgui
@@ -86,11 +86,10 @@ local DEFAULTS = {
     bare_glow = false, bare_glow_size = 12, bare_glow_color = 'theme', bare_glow_alpha = 100, bare_shadow = false, bare_hide = false, -- (bare_hide: put away while the window is open)
     bare_fade = false, bare_move_alpha = 40, bare_move_pass = true,
     bare_start = true, mini_rev = 0, -- (bare_start: it comes up as a character enters the game)
-    -- your position on it: your square, your X and Y ('square', 'xy' or 'both'), Z too, in one of eight places round its
-    -- edge (bare_pos_at: 'tl', 't', 'tr', 'l', 'r', 'bl', 'b', 'br'), on a background or none
-    bare_pos = false, bare_pos_show = 'both', bare_pos_z = false, bare_pos_at = 'br',
-    bare_pos_font = 'rajdhani', bare_pos_size = 100, bare_pos_color = 'theme', bare_pos_label_color = 'theme',
-    bare_pos_bg = true, bare_pos_bg_color = 'theme', bare_pos_bg_alpha = 75,
+    -- your position on it: your square, in one of eight places round its edge (bare_pos_at: 'tl', 't', 'tr', 'l', 'r',
+    -- 'bl', 'b', 'br'), on a background (bare_pos_shape, its corners: 'rounded', 'pill' or 'square') or none
+    bare_pos = false, bare_pos_at = 'br', bare_pos_font = 'rajdhani', bare_pos_size = 100, bare_pos_color = 'theme',
+    bare_pos_bg = true, bare_pos_shape = 'rounded', bare_pos_pad = 3, bare_pos_bg_color = 'theme', bare_pos_bg_alpha = 75,
 }
 local config = vana.settings.register({ defaults = DEFAULTS })
 local pins_store = vana.settings.register({ name = 'pins', scope = 'character', defaults = { pins = {}, shared = {}, next_id = 1 } })

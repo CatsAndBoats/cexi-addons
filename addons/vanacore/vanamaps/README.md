@@ -33,9 +33,9 @@ anywhere, drop pins with notes, and share a pin in chat.
   shadow, each on its own switch (the line and the glow with their own colour, size and opacity);
   an edge that fades out, as far in as you like; a background in any colour, or none; your arrow's size and colour (the window's has its own);
   its size (100% is 614 pixels square, whatever your screen's) and opacity; north up, or turning with you or with the camera; N, or all of N, E, S and W, on its edge, in the font and size you pick (fonts in VanaCore's `fonts` folder are offered too), N in any colour;
-  your position on it (off unless you want it): your square, your X and Y (and Z, your height, if you like) or both, in
-  any of its four corners or the middle of an edge, in the font, size and colours you pick, on a background of any colour
-  and opacity or none, kept clear of the compass letters and inside a round map; a lock (it stays on you, and only Shift + drag moves it); its
+  your position on it (off unless you want it): your square, in any of its four corners or the middle of an edge,
+  in the font, size and colour you pick, on a background of any colour and opacity (its corners
+  rounded, square or a pill, with as much room round the letters as you like) or none, kept clear of the compass letters and inside a round map; a lock (it stays on you, and only Shift + drag moves it); its
   status bar and the zone's map buttons off, on hover or always; and a fade of its own while you move, off unless you
   want it.
 - **Teleport crystals.** Home Points and Telepoints, from CatsEyeXI's own server data, each named under the pointer.
