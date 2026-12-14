@@ -89,7 +89,8 @@ Nothing is sent to the server: the weather, the hour, the animations and the cam
 
 ## Files
 
-`vanacam.lua` the camera's lifecycle, the window and the commands; `views.lua` the pages; `gfx.lua` the controls;
+`vanacam.lua` the camera's lifecycle, the window and the commands; `views.lua` the pages; `gfx.lua` the Vana addons'
+shared controls (`tools/gfx.lua`), `controls.lua` its own;
 `seq.lua` the paths; `tracks.lua` their scene tracks; `fx.lua` the picture's settings (the sun and the falling snow too)
 and the looks; `tools.lua` Orbit, the spots, the guides, the shutter and the timelapse; `weather.lua`, `daytime.lua`, `anim.lua` and `animdata.lua` the weather, the hour and the animations
 (VanaCore's, from its `freecam` addon); `ui.lua` the family's kit (`tools/make_ui.py`).

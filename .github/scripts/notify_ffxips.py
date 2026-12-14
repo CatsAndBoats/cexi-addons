@@ -37,6 +37,7 @@ SLUGS = {
     "vanacam": "vanacam",
     "vanamaps": "vanamaps",
     "vanaradio": "vanaradio",
+    "vanasort": "vanasort",
 }
 
 

@@ -565,7 +565,7 @@
       "launcher": {
         "n": "auctionhouse-vanacore",
         "a": "Carver",
-        "v": "1.3.4",
+        "v": "1.3.5",
         "d": "CatsEyeXI's Auction House for VanaCore: browse, buy, sell and watch your sales from one window.",
         "l": "",
         "sd": "-",
@@ -592,7 +592,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-13T22:29:39Z",
+      "updated": "2026-12-13T23:12:47Z",
       "manifest": "manifests/a_auctionhouse-vanacore.json"
     },
     "a_clawmark-vanacore": {
@@ -633,7 +633,7 @@
       "launcher": {
         "n": "vanacam",
         "a": "vekien",
-        "v": "1.2.1",
+        "v": "1.2.2",
         "d": "VanaCam: the free camera as a photo studio. Lens, weather, time, looks, poses and camera paths.",
         "l": "",
         "sd": "-",
@@ -660,14 +660,14 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-13T22:29:40Z",
+      "updated": "2026-12-13T23:12:48Z",
       "manifest": "manifests/a_vanacam.json"
     },
     "a_vanamaps": {
       "launcher": {
         "n": "vanamaps",
         "a": "Carver",
-        "v": "1.3.0",
+        "v": "1.3.1",
         "d": "VanaMaps: interactive maps of every zone, with pins you can share in chat; on CatsEyeXI, every zone's monsters and a card for the one you target.",
         "l": "",
         "sd": "-",
@@ -694,14 +694,14 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-13T22:29:40Z",
+      "updated": "2026-12-13T23:12:48Z",
       "manifest": "manifests/a_vanamaps.json"
     },
     "a_vanaradio": {
       "launcher": {
         "n": "vanaradio",
         "a": "vekien",
-        "v": "1.4.1",
+        "v": "1.4.2",
         "d": "VanaRadio: play any of the game's songs, swap its music, and give music to silent zones.",
         "l": "",
         "sd": "-",
@@ -728,14 +728,48 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-13T22:33:03Z",
+      "updated": "2026-12-13T23:12:48Z",
       "manifest": "manifests/a_vanaradio.json"
+    },
+    "a_vanasort": {
+      "launcher": {
+        "n": "vanasort",
+        "a": "vekien",
+        "v": "1.0.0",
+        "d": "VanaSort: the game's lists in your order. Bags, magic, trusts, abilities and the main menu.",
+        "l": "",
+        "sd": "-",
+        "p": false
+      },
+      "source": {
+        "repo": "CatsAndBoats/cexi-addons",
+        "track": "branch",
+        "ref": "main",
+        "sha": null,
+        "path": "addons/vanacore/vanasort"
+      },
+      "install": "vanasort",
+      "targets": [
+        "vanacore"
+      ],
+      "exclude": [],
+      "flags": {
+        "is_plugin": false,
+        "auto_win": false,
+        "auto_sd": false,
+        "locked": false,
+        "hide_on_vanacore": false
+      },
+      "inc": true,
+      "deps": [],
+      "updated": "2026-12-13T23:12:48Z",
+      "manifest": "manifests/a_vanasort.json"
     },
     "a_vanastore": {
       "launcher": {
         "n": "vanastore",
         "a": "Carver",
-        "v": "0.4.2",
+        "v": "0.4.3",
         "d": "VanaStore: browse, install and update VanaCore addons from ffxiprivateservers.com.",
         "l": "https://ffxiprivateservers.com/addons",
         "sd": "-",
@@ -762,7 +796,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-13T22:29:40Z",
+      "updated": "2026-12-13T23:12:48Z",
       "manifest": "manifests/a_vanastore.json"
     },
     "a_autojoin": {
@@ -2733,7 +2767,7 @@
       "launcher": {
         "n": "partyfinder-vanacore",
         "a": "Carver",
-        "v": "2.2.2",
+        "v": "2.2.3",
         "d": "CatsEyeXI's Party Finder for VanaCore: listings, join requests, Duty Roulette and Mission Help.",
         "l": "",
         "sd": "-",
@@ -2760,7 +2794,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-13T22:29:44Z",
+      "updated": "2026-12-13T23:12:51Z",
       "manifest": "manifests/a_partyfinder-vanacore.json"
     },
     "a_petinfo": {

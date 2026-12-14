@@ -162,7 +162,7 @@ after the folder is removed and added again. Up to 1023 songs a folder, eight fo
 | `custom.lua`, `vorbis.lua` | Your own folders of music, and Ogg Vorbis decoded (above) |
 | `mini.lua` | The mini player |
 | `songs.lua`, `zones.lua` | Titles, lengths, and the server's own songs by zone: `tools/make_vanaradio_data.py` |
-| `ui.lua`, `pad.lua` | The family's drawing kit and controller: `tools/make_ui.py` |
+| `ui.lua`, `gfx.lua`, `pad.lua` | The family's drawing kit, window and controls, and controller: `tools/make_ui.py` |
 | `settings\addons\vanaradio\<Character>\settings.json` | Everything chosen |
 | `settings\addons\vanaradio\update.json` | Updating itself: on or off, and a version not to try again, for every character |
 | `settings\addons\vanaradio\packs.json` | Each Pivot folder's number, so a choice of its song stays that song |

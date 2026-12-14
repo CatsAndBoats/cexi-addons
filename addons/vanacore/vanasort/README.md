@@ -1,0 +1,64 @@
+# VanaSort
+
+The game's own lists in your order, in a window opened with `/vanasort` or `/sort`.
+
+Each tab is a page with its own switch. Only Items is on to begin with, since the other lists may be in an order you made
+with the game's own Rearrange. That order is kept, and is back when you switch the page off.
+
+| Page | Sorted by |
+|---|---|
+| **Items** | Item type, equipment slot, rarity, level, auction house category or name |
+| **Magic** | Magic skill, element, level, MP cost or name |
+| **Trusts** | Role, job, newest or oldest first, or name |
+| **Abilities** | Your main job's first, level, recast or name. Weapon skills, job abilities, pet commands and traits |
+| **Main Menu** | The game's order, A to Z, or your own, and a switch for each button that hides it |
+
+- **Then by** any other of the page's orders, for what ties, and last A to Z or the game's own order.
+- **Your own order of types.** Item types, magic skills and trust roles: drag them, or use the arrows.
+- **Preview.** Your own bags, magic, trusts and abilities in the order you've picked, before you open them in the game.
+
+A list takes a new order the next time you open it, or with the **Sort now** button beside the X while it's open. Only how
+the lists are shown changes: nothing is sent to the server and no item moves from its slot.
+
+While the Main Menu page is on, the game's two pages are one list, as with VanaCore's Single Main Menu. One button at
+least has to stay. While the Items page is on, its order goes before VanaCore's own *Inventory sort order*.
+
+## Commands
+
+`<page>` is `items`, `magic`, `trusts`, `abilities` or `menu`.
+
+| | |
+|---|---|
+| `/vanasort`, or `/sort` | The window on or off. `/sort` works for all of these |
+| `/vanasort now` | Sorts the bag, Magic or Abilities list that's open, as the button beside the X does |
+| `/vanasort <page>` | The window at that page |
+| `/vanasort <page> on`, `off` | Your order for it, or the game's |
+| `/vanasort <page> by <order>` | What it's sorted by; `/vanasort <page> orders` lists them |
+| `/vanasort <page> then <order>` | The same but `name`, for what ties; or `none` |
+| `/vanasort menu hide <button>`, `show <button>` | One main menu button; `/vanasort menu buttons` lists them |
+| `/vanasort status` | What each is sorted by now |
+
+## What it needs
+
+A VanaCore newer than 0.9.55, the first with `vana.sort`. On an older one the window and the previews work, and the game's
+lists stay as they are. It needs nothing from the server.
+
+**Rarity** is the game's two flags: Rare/Ex first, then Rare, then Ex, then the rest. **A trust's role** goes by its main
+job on CatsEyeXI's server (`trusts.lua`, written by `tools/make_vanasort_trusts.py`), so one that fights unlike its job is
+under its job's role.
+
+Item types, levels and the rest come from VanaCore's game data. The first load reads all of the items, over a couple of
+seconds, and keeps what it needs in `settings\addons\vanasort\items.txt`; after that it's read from there, until VanaCore
+brings newer data. The types lean on the client's own item data; some (food, scrolls, materials, ninja tools) go by
+CatsEyeXI's auction house categories, so another server's own items may be under *Everything else*.
+
+## Files
+
+`vanasort.lua` is the settings, what's handed to VanaCore, and the commands; `views.lua` the window. `order.lua` and
+`items.lua` are the bags' orders and index, `lists.lua` and `trusts.lua` magic, trusts and abilities, `mainmenu.lua` the
+main menu. `ui.lua` is the family's drawing kit and `gfx.lua` the Vana addons' window and controls (both written by
+`tools/make_ui.py`). `tools/vanasort_test.lua` runs it all outside the game:
+
+```
+luajit tools/vanasort_test.lua <VanaCore>\addons\vanacore\libs\gamedata
+```

@@ -107,6 +107,17 @@ function PAD.set_enabled(on)
     st.enabled_cached, st.enabled_at = on == true, U and U.clock() or 0
 end
 
+-- Whether the keyboard's Escape closes a window: /vana > Game Options > Settings > Close Vana Addons with ESCAPE
+-- ([addons] close.escape, off by default; looked at once a second). Off, it still goes back from a sheet or the settings.
+function PAD.esc_closes()
+    local now = vana.time.clock()
+    if st.esc_at == nil or now - st.esc_at > 1 or now < st.esc_at then
+        local ok, v = pcall(vana.config.get, 'addons', 'close.escape')
+        st.esc_at, st.esc_on = now, ok and (tonumber(v or '') or 0) ~= 0
+    end
+    return st.esc_on
+end
+
 -- what the windows want, together
 local function capturing_now()
     if not PAD.enabled() then return false end

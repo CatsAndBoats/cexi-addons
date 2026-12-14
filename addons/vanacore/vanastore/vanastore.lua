@@ -33,7 +33,7 @@ cache\vanastore\ in VanaCore's folder.
 
 addon.name    = 'vanastore'
 addon.author  = 'Carver'
-addon.version = '0.4.2'
+addon.version = '0.4.3'
 addon.desc    = 'VanaStore: browse, install and update VanaCore addons from ffxiprivateservers.com.'
 addon.link    = 'https://ffxiprivateservers.com/addons'
 
@@ -190,7 +190,7 @@ local function draw_header(dl, x, y, w, t)
 
     local size = S(32)
     local ix, iy = x + w - S(22) - size, y + S(24)
-    if L.icon_button(dl, '##vs_close', ix, iy, size, L.CP.xmark, K.dim, 'Close (Esc)') then C.open(false) end
+    if L.icon_button(dl, '##vs_close', ix, iy, size, L.CP.xmark, K.dim, L.close_hint()) then C.open(false) end
     ix = ix - size - S(4)
     if L.icon_button(dl, '##vs_settings', ix, iy, size, L.CP.gear, st.settings_open and K.gold or K.dim, 'Settings', st.settings_open) then
         st.settings_open = not st.settings_open
@@ -333,7 +333,7 @@ local function draw_main(t, dt)
             if imgui.IsWindowFocused(3) and imgui.IsKeyPressed(U.KEY_ESCAPE) and not L.typing() and not st.confirm and not menu_up then
                 if st.settings_open then st.settings_open = false
                 elseif st.detail then C.close_detail()
-                else C.open(false) end
+                elseif L.esc_closes() then C.open(false) end
             end
         end)
         if not drew then

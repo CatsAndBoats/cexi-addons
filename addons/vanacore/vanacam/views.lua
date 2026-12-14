@@ -44,7 +44,7 @@ return function (C)
     -- heading's middle (for a switch at its right, `right_w` wide)
     local function part(dl, id, x, y, w, label, right_w)
         local folded = cfg.fold[id] == true
-        local ny, pressed = G.section(dl, '##vc_part_' .. id, x, y + S(4), w, label, folded, right_w)
+        local ny, pressed = G.fold(dl, '##vc_part_' .. id, x, y + S(4), w, label, folded, right_w)
         if pressed then
             cfg.fold[id] = (not folded) and true or nil
             C.keep()
@@ -66,14 +66,14 @@ return function (C)
     -- a name and its switch, in a cell `cw` wide (two to a row)
     local function cell(dl, key, x, cy, cw, cp, label, on, enabled, tip)
         G.label(dl, x, cy, cp, label, on and enabled ~= false, enabled, tip, cw - S(G.SWITCH_W) - S(8))
-        return G.switch(dl, key, x + cw - S(G.SWITCH_W) - S(6), cy, on, enabled)
+        return G.switch(dl, key, x + cw - S(G.SWITCH_W) - S(6), cy, nil, on, enabled)
     end
 
     -- a page's own switch, on the row at its top
     local function switch_row(dl, key, x, y, cp, label, on, enabled, tip)
         local cy = y + S(ROW) / 2
         G.label(dl, x, cy, cp, label, on, enabled, tip, S(LBL))
-        local value, flipped = G.switch(dl, key, x + S(LBL), cy, on, enabled, tip)
+        local value, flipped = G.switch(dl, key, x + S(LBL), cy, nil, on, enabled, tip)
         return y + S(ROW), value, flipped
     end
 
@@ -165,7 +165,7 @@ return function (C)
         -- Floaty, and how long its glide takes (the slider's value while it's held, saved when it's let go)
         cy = y + S(ROW) / 2
         G.label(dl, x, cy, CP.wind, 'Floaty', cs.float, true, 'It glides to a stop and turns with some lag, as though on a spring.', S(LBL))
-        local float, flipped = G.switch(dl, '##vc_float', cx, cy, cs.float == true)
+        local float, flipped = G.switch(dl, '##vc_float', cx, cy, nil, cs.float == true)
         if flipped then camera.float(float) end
         local lx = cx + S(G.SWITCH_W) + S(12)
         local lag = st.lag_value or cs.lag or LAG_DEFAULT
@@ -359,7 +359,7 @@ return function (C)
             end
         end
         local sel_w = math.min(S(160), cw)
-        local picked, moved = G.select(dl, '##vc_weather', cx, cy, sel_w, st.weather_options or { { -1, "Zone's own" } }, held or -1, enabled)
+        local picked, moved = G.dropdown(dl, '##vc_weather', cx, cy, sel_w, st.weather_options or { { -1, "Zone's own" } }, held or -1, enabled)
         if moved then C.set_weather(picked, true) end
         if W ~= nil then
             -- beside it: Changing: 3, 2, 1 while the game fades into it, else what the zone itself has
@@ -385,7 +385,7 @@ return function (C)
         cy = y + S(ROW) / 2
         local snowing = FX.snow_forced()
         G.label(dl, x, cy, CP.snowflake, 'Falling snow', snowing, true, SNOW_TIP, S(LBL))
-        local snow, flipped = G.switch(dl, '##vc_snow', cx, cy, snowing, true, SNOW_TIP)
+        local snow, flipped = G.switch(dl, '##vc_snow', cx, cy, nil, snowing, true, SNOW_TIP)
         if flipped then FX.force_snow(snow) end
         local shown = held or (W ~= nil and W.now()) or nil
         if snowing and shown ~= nil and not FX.SNOW_WEATHERS[shown] and shown ~= 12 and shown ~= 13 then
@@ -442,7 +442,7 @@ return function (C)
         cy = y + S(ROW) / 2
         local lapsing = TL.lapsing()
         G.label(dl, x, cy, CP.stopwatch, 'Timelapse', lapsing, can, "Runs the day through from the hour shown, on your screen only.", S(LBL))
-        local lapse, flipped = G.switch(dl, '##vc_lapse', cx, cy, lapsing, can)
+        local lapse, flipped = G.switch(dl, '##vc_lapse', cx, cy, nil, lapsing, can)
         if flipped then TL.lapse(lapse) end
         local lx = cx + S(G.SWITCH_W) + S(12)
         local rate = tonumber(cfg.lapse_rate) or 30
@@ -574,7 +574,7 @@ return function (C)
         local on = FX.switched(row)
         G.label(dl, x, cy, row.icon, row.label, usable and on, usable, usable and row.tip or (enabled and 'Needs the Direct3D 12 renderer.' or FX_OFF), S(LBL))
         local sx = x + S(LBL)
-        local turned, switched = G.switch(dl, '##vc_gsw_' .. row.key, sx, cy, on, usable)
+        local turned, switched = G.switch(dl, '##vc_gsw_' .. row.key, sx, cy, nil, on, usable)
         if switched then FX.turn(row, turned) end
         local value = FX.number(row.key, row.default)
         local saved = FX.saved(row.key)
@@ -749,7 +749,7 @@ return function (C)
             st.anim_cats, st.anim_cats_for, st.anim_entries_for = options, list, nil
         end
         if usable and st.anim_cat > #list then anim_pick(list, 0, 0) end
-        local picked, moved = G.select(dl, '##vc_an_cat', cx, cy, cw, st.anim_cats, st.anim_cat, usable)
+        local picked, moved = G.dropdown(dl, '##vc_an_cat', cx, cy, cw, st.anim_cats, st.anim_cat, usable)
         if moved and usable then anim_pick(list, picked, picked > 0 and 1 or 0) end
         y = y + S(ROW)
 
@@ -766,7 +766,7 @@ return function (C)
             end
             st.anim_entries, st.anim_entries_for = options, st.anim_cat
         end
-        picked, moved = G.select(dl, '##vc_an_entry', cx, cy, cw, st.anim_entries, st.anim_entry, usable and st.anim_cat > 0)
+        picked, moved = G.dropdown(dl, '##vc_an_entry', cx, cy, cw, st.anim_entries, st.anim_entry, usable and st.anim_cat > 0)
         if moved and usable then anim_pick(list, st.anim_cat, picked) end
         y = y + S(ROW)
 
@@ -775,7 +775,7 @@ return function (C)
         G.label(dl, x, cy, CP.person, 'Clip', now ~= nil, usable, "The clip to play. Game's own puts your character back as the game has it.", S(LBL))
         local tools_w = S(G.TOOL_W) * 4 + S(6)
         local clips = usable and clip_options(ctx.now) or { { '', "Game's own" } }
-        picked, moved = G.select(dl, '##vc_an_clip', cx, cy, cw - tools_w, clips, now ~= nil and now.stem or st.anim_stem, usable and st.anim_loaded)
+        picked, moved = G.dropdown(dl, '##vc_an_clip', cx, cy, cw - tools_w, clips, now ~= nil and now.stem or st.anim_stem, usable and st.anim_loaded)
         if moved and usable then
             st.anim_stem, st.anim_clips_for = picked, nil
             if picked == '' then A.stop() else A.play(picked, st.anim_loop, st.anim_speed) end
@@ -1442,7 +1442,7 @@ return function (C)
             else
                 local options = {}
                 for i, s in ipairs(list) do options[i] = { i, SQ.name(s, i) } end
-                local picked, moved = G.select(dl, '##vc_seq', x, cy, w - tw * 4 - S(6), options, index)
+                local picked, moved = G.dropdown(dl, '##vc_seq', x, cy, w - tw * 4 - S(6), options, index)
                 if moved then SQ.pick(picked) end
             end
             local pen = G.tool(dl, '##vc_seq_rename', x + w - tw * 4, cy, renaming and CP.check or CP.pen, renaming, true, renaming and 'Done' or 'Rename this sequence')
@@ -1540,7 +1540,7 @@ return function (C)
         G.label(dl, x, cy, CP.palette, 'Theme', true, true, nil, S(LBL))
         local options = {}
         for i, theme in ipairs(U.THEMES) do options[i] = { theme.id, theme.name } end
-        local picked, moved = G.select(dl, '##vc_theme', cx, cy, math.min(S(160), cw), options, cfg.theme)
+        local picked, moved = G.dropdown(dl, '##vc_theme', cx, cy, math.min(S(160), cw), options, cfg.theme)
         if moved then
             cfg.theme = picked
             U.apply_theme(picked)

@@ -342,7 +342,7 @@ return function (C)
             end }
         else
             rows[#rows + 1] = { h = S(34), draw = function (rdl, rx, ry, rw)
-                if G.button(rdl, '##vm_shared_clear', rx + rw / 2 - S(55), ry + S(5), S(110), S(24), 'Clear the list', P.dim, 'ghost') then
+                if G.box_button(rdl, '##vm_shared_clear', rx + rw / 2 - S(55), ry + S(5), S(110), S(24), 'Clear the list', P.dim, 'ghost') then
                     for k = #shared, 1, -1 do shared[k] = nil end
                     if st.sel and st.sel.code then st.sel = nil end
                     C.save_pins()
