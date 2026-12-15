@@ -6,7 +6,10 @@ run-name: "Release ${{ inputs.addon }}${{ inputs.force && ' (replace)' || '' }}$
 # its .vcaddon as the one asset: what players double-click, install with /vana > Addons > Install from file, or open from
 # a web page as vanacore://install/<the asset's address>. Run by hand only (Actions > Release .vcaddon): it releases
 # each addon whose addon.version is new and passes over one released already. See .github/scripts/release_vcaddon.py.
-# Then ffxiprivateservers.com is told, so the addon's listing there is updated at once (notify_ffxips.py).
+# Then ffxiprivateservers.com is told, so the addon's listing there is updated at once (notify_ffxips.py), and the same
+# commit of each released addon is published to the VanaCore build on R2 (publish_r2.py, as Publish to R2 does), so the
+# launcher ships the version VanaStore offers and never puts an older one back over it. That job runs in the "release"
+# environment: its R2 secrets are only handed over once a reviewer approves it.
 #
 # Nothing outlives the run but the releases: packages are built in the runner's temp folder, uploaded and deleted, no
 # workflow artifact is ever uploaded, and the last step deletes every workflow artifact in the repo, from any workflow.
@@ -75,6 +78,8 @@ jobs:
     needs: versions
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      released: ${{ steps.release.outputs.released }}
 
     steps:
       - name: Checkout
@@ -133,3 +138,49 @@ jobs:
             fi
           done <<< "$ids"
           exit $failed
+
+  # The released addons, from the commit they were released from, into the launcher's VanaCore build. For what did go up
+  # even if another addon's release failed; nothing on a dry run.
+  publish-r2:
+    name: Publish to R2
+    needs: release
+    if: ${{ !cancelled() && !inputs.dry_run && needs.release.outputs.released != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: release
+    # One R2 writer at a time from this repository, with Publish to R2 and the Addon Updater
+    concurrency:
+      group: r2-publish
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: The commit is on main
+        env:
+          COMMIT: ${{ github.sha }}
+        run: |
+          git merge-base --is-ancestor "$COMMIT" origin/main || { echo "::error::$COMMIT isn't on main"; exit 1; }
+
+      - name: Self-check
+        run: python3 .github/scripts/test_publish_r2.py
+
+      - name: Publish
+        env:
+          R2_S3_ENDPOINT: ${{ secrets.R2_S3_ENDPOINT }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          RELEASED: ${{ needs.release.outputs.released }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          # The tags are <name>-v<version>: the addons' folder names
+          only=$(for tag in $RELEASED; do echo "${tag%-v*}"; done | sort -u | paste -sd, -)
+          echo "Publishing $only from $COMMIT"
+          python3 .github/scripts/publish_r2.py --only "$only" --commit "$COMMIT"

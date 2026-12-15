@@ -16,8 +16,14 @@ build (.github/scripts/push_build.py) and the Ashita addons in its addons.json (
   4. uploads new and changed files to <build folder>/addons/vanacore/<addon>/..., each verified on R2
   5. reads launcher.json and the state again and applies the same changes to them, so whatever another writer
      (the Manager, the launcher's workflows) put there while the files went up is kept
-  6. uploads launcher.json (recent_updates, recent_deletes, the build's updated), then the state, then purges both from
-     Cloudflare's cache: a launcher that sees the new state must already have the build's new ?v= cache-buster
+  6. uploads launcher.json (recent_updates, recent_deletes, the build's updated, each addon's su), then the state, then
+     purges both from Cloudflare's cache: a launcher that sees the new state must already have the build's new ?v=
+     cache-buster
+
+Each addon's launcher.json entry (addons.a_<addon>) carries su, the addon.version published. VanaStore installs and
+updates these addons in game, so a player can be ahead of the build; the launcher leaves an installed copy whose
+addon.version is newer than su alone (Cloudflare.IsSelfUpdatedAddonFile) instead of putting the build's older files back
+over it on every check. An older or equal copy is updated as usual.
 
 Only these addons' folders are touched: the rest of the build, VanaCore's own addons included, is left as it is. A file
 taken out of an addon is dropped from the state and listed in recent_deletes, so the launcher deletes it from players'
@@ -102,6 +108,7 @@ class Addon:
         self.folder = folder
         self.files = {}     # path in the addon, with backslashes: full path
         self.hashes = {}    # path in the addon: hash
+        self.version = None  # <addon>.lua's addon.version, None when it has none
 
 
 def hash_file(path):
@@ -112,11 +119,15 @@ def hash_file(path):
     return h.hexdigest()[:6]
 
 
-def lua_addon_name(path):
+def lua_addon_field(path, field):
     with open(path, "rb") as f:
         head = f.read(64 * 1024).decode("utf-8", "replace")
-    m = re.search(r"^\s*addon\.name\s*=\s*['\"]([^'\"]+)['\"]", head, re.M)
+    m = re.search(r"^\s*addon\." + field + r"\s*=\s*['\"]([^'\"]+)['\"]", head, re.M)
     return m.group(1) if m else None
+
+
+def lua_addon_name(path):
+    return lua_addon_field(path, "name")
 
 
 def check(addon):
@@ -164,6 +175,7 @@ def check(addon):
         named = lua_addon_name(entry)
         if named != addon.name:
             problems.append(f"{addon.name}\\{addon.name}.lua: addon.name is {named!r}, not the folder's name")
+        addon.version = lua_addon_field(entry, "version")
     return problems
 
 
@@ -311,6 +323,25 @@ def apply(state, launcher, tag, addons, now):
     # Every file in the build is fetched as <folder>/<file>?v=<updated>: this is what gets players past the CDN's copy
     build["updated"] = float(now)
     return changes
+
+
+def mark_shipped(launcher, addons):
+    """Sets su, the version published, on each addon's launcher.json entry (made when there's none), in place. True
+    when anything changed. An addon without an addon.version gets none, and the launcher updates it as usual."""
+    entries = launcher.setdefault("addons", {})
+    changed = False
+    for a in addons:
+        if not a.version:
+            continue
+        key = f"a_{a.name.lower()}"
+        entry = entries.get(key)
+        if entry is None:
+            entries[key] = {"n": a.name, "su": a.version}
+            changed = True
+        elif entry.get("su") != a.version:
+            entry["su"] = a.version
+            changed = True
+    return changed
 
 
 # ---- R2 (S3 API, SigV4, path-style; the same PutObject the Manager sends with payload signing off)
@@ -548,8 +579,11 @@ def publish(r2, cfg, addons, tags, dry_run=False, summary=None, now=None, commit
     launcher, builds = read_remote(r2, tags)
     now = int(time.time()) if now is None else now
     plans = {tag: apply(state, launcher, tag, addons, now) for tag, (_, state) in builds.items()}
+    shipped = mark_shipped(launcher, addons)
     report(plans, dry_run, summary)
-    if all(c.empty for changes in plans.values() for c in changes):
+    if shipped:
+        log("launcher.json: " + ", ".join(f"{a.name} su {a.version}" for a in addons if a.version))
+    if all(c.empty for changes in plans.values() for c in changes) and not shipped:
         log("Nothing to publish: R2 already has these files.")
         if not dry_run:
             record_published(r2, addons, commit)
@@ -568,8 +602,9 @@ def publish(r2, cfg, addons, tags, dry_run=False, summary=None, now=None, commit
     late = {k: v for k, v in plan_uploads(builds, plans).items() if k not in uploads}
     if late:
         upload(r2, late)
+    shipped = mark_shipped(launcher, addons)
     changed = [tag for tag, changes in plans.items() if not all(c.empty for c in changes)]
-    if not changed:
+    if not changed and not shipped:
         log("Nothing left to publish: R2 had these files by the time they were up.")
         record_published(r2, addons, commit)
         return 0
@@ -585,7 +620,7 @@ def publish(r2, cfg, addons, tags, dry_run=False, summary=None, now=None, commit
     purged = purge(cfg, keys)
     record_published(r2, addons, commit)
 
-    log(f"Published to {', '.join(f'{t}/{BUILD_NAME}' for t in changed)}.")
+    log(f"Published to {', '.join(f'{t}/{BUILD_NAME}' for t in changed) or 'launcher.json alone'}.")
     if not purged:
         # Survivable, as for the addon updater: the launcher fetches both with a random cache-buster
         log("::warning::Cloudflare's cache was not purged (see above): launchers may read the old launcher.json / "

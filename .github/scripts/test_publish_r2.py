@@ -262,5 +262,50 @@ class Publish(Base):
         self.assertTrue(text.startswith("VanaCore.exe=aaaaaa\n"))
 
 
+class Shipped(Base):
+    """su on each addon's launcher.json entry: what the launcher keeps a newer VanaStore install against"""
+
+    def version(self, v):
+        self.write("partyfinder-vanacore/partyfinder-vanacore.lua",
+                   f"addon.name    = 'partyfinder-vanacore'\naddon.version = '{v}'\n")
+
+    def test_su_written_with_the_files(self):
+        self.version("1.3.1")
+        self.run_publish()
+        addons = self.r2.launcher()["addons"]
+        self.assertEqual(addons["a_partyfinder-vanacore"], {"n": "partyfinder-vanacore", "su": "1.3.1"})
+        self.assertNotIn("a_auctionhouse-vanacore", addons)    # no addon.version, no su
+
+    def test_su_alone_still_uploads_launcher_json(self):
+        # Files already live from before su existed: launcher.json alone goes up, the state untouched
+        self.run_publish()
+        self.version("1.3.1")
+        self.run_publish(now=50)    # puts the new lua up
+        self.r2.puts.clear()
+        launcher = self.r2.launcher()
+        del launcher["addons"]
+        self.r2.set_launcher(launcher)
+        self.assertEqual(self.run_publish(now=200), 0)
+        self.assertEqual(self.r2.puts, [p.KEY_LAUNCHER])
+        self.assertEqual(self.r2.launcher()["addons"]["a_partyfinder-vanacore"]["su"], "1.3.1")
+        self.assertEqual(self.r2.launcher()["builds"][1]["updated"], 50.0)
+
+    def test_su_follows_the_version_and_keeps_the_entry(self):
+        launcher = self.r2.launcher()
+        launcher["addons"] = {"a_partyfinder-vanacore": {"n": "partyfinder-vanacore", "d": "kept", "su": "1.0.0"},
+                              "a_yunagearopt": {"n": "yunagearopt", "su": "1.1.99"}}
+        self.r2.set_launcher(launcher)
+        self.version("1.4.0")
+        self.run_publish()
+        addons = self.r2.launcher()["addons"]
+        self.assertEqual(addons["a_partyfinder-vanacore"], {"n": "partyfinder-vanacore", "d": "kept", "su": "1.4.0"})
+        self.assertEqual(addons["a_yunagearopt"]["su"], "1.1.99")
+
+    def test_dry_run_writes_no_su(self):
+        self.version("1.3.1")
+        self.run_publish(dry_run=True)
+        self.assertEqual(self.r2.puts, [])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
