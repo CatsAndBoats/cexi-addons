@@ -1844,6 +1844,13 @@ vana.events.on('present', function ()
         local moving = any and me.ok and me.moving
         st.move_f = U.lerp(st.move_f or 0, moving and 1 or 0, math.min(1, dt * (moving and 6 or 4)))
         if st.move_f < 0.01 then st.move_f = 0 end
+        -- the game's own windows (the main menu, shops, an NPC's choices) go over the minimap, as over the rest of the HUD;
+        -- not while the window is up, which is the map you're looking at
+        local under = ns.anim > 0 and st.anim <= 0
+        if under ~= st.game_on_top and vana.ui and vana.ui.game_on_top then
+            st.game_on_top = under
+            pcall(vana.ui.game_on_top, under)
+        end
         -- (the minimap lies under the window)
         if ns.anim > 0 then C.MM.draw(t, dt) end
         if st.anim > 0 then draw_main(t, dt) else C.window_rect = nil end
