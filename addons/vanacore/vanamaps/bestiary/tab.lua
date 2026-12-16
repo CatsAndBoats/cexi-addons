@@ -583,7 +583,8 @@ return function (C)
         local pressed, hovered, hv = U.hit('##vm_bpull', pw + S(8), ph, S(8))
         dl:AddRectFilled({ hx, hy }, { hx + pw, hy + ph }, u32(P.card_hi, 0.8 + 0.2 * hv), S(8))
         dl:AddRect({ hx, hy }, { hx + pw, hy + ph }, u32(hv > 0.01 and P.accent or P.line, 0.6 + 0.4 * hv), S(8), 15, 1)
-        glyph(dl, hx + pw / 2, hy + ph / 2, open and G.right or G.left, mix(P.dim, P.text, hv), T.tiny)
+        -- (folded it points out, the way the pane comes; open, back in)
+        glyph(dl, hx + pw / 2, hy + ph / 2, open and G.left or G.right, mix(P.dim, P.text, hv), T.tiny)
         if hovered then tip(open and 'Fold the monster pane' or 'The monster pane') end
         if pressed then cfg.monsters_pane = not open C.save() end
         if L.pane < 0.35 then return end

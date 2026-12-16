@@ -288,7 +288,7 @@ return function (C)
         if m == nil then return end
         if m.open then imgui.OpenPopup('##vm_ctx') m.open = false end
         local on_pin = m.pin ~= nil
-        local rows = (on_pin and 4 or 3) + (M.bare and 2 or 0)
+        local rows = (on_pin and 5 or 4) + (M.bare and 2 or 0)
         local alive = false
         imgui.SetNextWindowSize({ S(230), S(14) + rows * S(28) }, U.ALWAYS)
         if imgui.BeginPopup('##vm_ctx', 8 + 16) then
@@ -315,6 +315,9 @@ return function (C)
                 end
                 pressed, ry = menu_row(dl, '##cx_centre', x + S(6), ry, S(218), G.CP.crosshairs, 'Centre the map here', P.dim)
                 if pressed then centre_on(m.mx, m.my) st.follow = false imgui.CloseCurrentPopup() end
+                -- back on you, your own map and floor, following you again (at the zoom it's at)
+                pressed, ry = menu_row(dl, '##cx_me', x + S(6), ry, S(218), G.CP.locate, 'Center Player', P.dim)
+                if pressed then C.here(nil, true) imgui.CloseCurrentPopup() end
                 if M.bare then
                     pressed, ry = menu_row(dl, '##cx_main', x + S(6), ry, S(218), G.CP.maximize, 'Open Main Viewer', P.dim)
                     if pressed then C.KEYS.fire = 'max' imgui.CloseCurrentPopup() end
@@ -628,7 +631,6 @@ return function (C)
         local active = imgui.IsItemActive()
         local mx, my = imgui.GetMousePos()
         local hovered = imgui.IsItemHovered() and not M.over_ui and (not bare or MM.inside(rect, mx, my))
-        local locked = M.bare and cfg.bare_lock == true
         local io = imgui.GetIO()
         local pad_cursor = nil
         if C.pad_on and st.pad_mode == 'map' and f then
@@ -712,7 +714,7 @@ return function (C)
                     zoom(1.22 ^ io.MouseWheel, mx, my)
                 end
             end
-            if imgui.IsMouseDoubleClicked(0) and not over and not locked then
+            if imgui.IsMouseDoubleClicked(0) and not over then
                 local lo, hi = limits()
                 local nz = math.min(hi, V.tz * 1.8)
                 V.tx, V.ty, V.tz = hmx, hmy, nz
@@ -738,7 +740,7 @@ return function (C)
                 cfg.bare_y = math.max(lim.y0, math.min(lim.y1, (cfg.bare_y or 0.5) + dy / sh))
                 M.moving_window, M.save_soon = true, clock() + 1
                 imgui.SetMouseCursor(2)
-            elseif M.moved > S(4) and not locked then
+            elseif M.moved > S(4) then
                 dx, dy = unturn(dx, dy)
                 V.tx, V.ty = V.tx - dx / V.z, V.ty - dy / V.z
                 clamp_target()
@@ -1129,7 +1131,7 @@ return function (C)
         local pr = not bare and C.page_rect
         if pr and mx >= pr[1] and mx <= pr[1] + pr[3] and my >= pr[2] and my <= pr[2] + pr[4] then over_ui = true end
         -- (and so it does to the controls floating on it)
-        for _, b in ipairs(not bare and M.floats or {}) do
+        for _, b in ipairs((bare and M.bare_floats) or (not bare and M.floats) or {}) do
             if mx >= b[1] and mx <= b[1] + b[3] and my >= b[2] and my <= b[2] + b[4] then over_ui = true end
         end
         M.over_ui = over_ui
@@ -1150,48 +1152,102 @@ return function (C)
         return M.ui_f
     end
 
+    -- the window's floors: buttons down its right side (CV.floating); the minimap's: small pills, a number each, on its
+    -- picture (CV.floor_control)
     local FLOOR_W, FLOOR_H, FLOOR_GAP, FLOOR_LIST = 26, 22, 3, 170
     local function floors()
         local zone = st.zone and DATA.zones[st.zone]
         return zone and #zone.floors > 1 and zone.floors or nil
     end
 
-    -- a floor picked: on the minimap your own is where you are, followed again
+    -- a floor picked: on the minimap your own is where you are, followed again; another is shown where it was last
+    -- looked at (its middle the first time), at the zoom it was at (a floor is the same zone: its zoom isn't put back
+    -- to the whole map). Where each floor was looked at is kept while the game runs.
+    M.floor_at = M.floor_at or {}
     local function pick_floor(floor)
         local me = C.me
-        if M.bare and me.ok and me.zone == st.zone and me.floor == floor then C.here(nil, true) else C.show(st.zone, floor) end
+        if st.zone and st.floor then M.floor_at[st.zone .. ':' .. st.floor] = { V.tx, V.ty } end
+        if M.bare and me.ok and me.zone == st.zone and me.floor == floor then C.here(nil, true) return end
+        local was = M.floor_at[st.zone .. ':' .. floor]
+        C.show(st.zone, floor, { at = was and { was[1], was[2] } or { SIZE / 2, SIZE / 2 }, keep_zoom = true })
     end
 
-    -- a floor's button
-    local function floor_button(dl, i, fl, n, bx, by)
+    -- The minimap's pill: its number with the same room on every side of the ink (3 px), on black at 90%, corners of 2 px,
+    -- each as wide as the widest number, 2 px apart. Measured again only when the size it's drawn at changes.
+    local PILL_PAD, PILL_ROUND, PILL_GAP = 3, 2, 2
+    local function pill()
+        local px = math.max(6, math.floor(S(T.small) + 0.5))
+        local p = M.pill
+        if p and p.px == px then return p end
+        local function whole(n) return math.max(1, math.floor(S(n) + 0.5)) end
+        local pad = whole(PILL_PAD)
+        local ink, iw, y0, y1 = {}, 0, math.huge, -math.huge
+        for d = 1, 9 do
+            local a, b, c, e = MM.ink(tostring(d), F.semi, px)
+            ink[d] = { a, c }
+            iw = math.max(iw, c - a)
+            y0, y1 = math.min(y0, b), math.max(y1, e)
+        end
+        p = { px = px, pad = pad, ink = ink, y0 = y0, w = iw + pad * 2, h = (y1 - y0) + pad * 2, gap = whole(PILL_GAP), round = whole(PILL_ROUND) }
+        M.pill = p
+        return p
+    end
+    function CV.pill_h() return pill().h end
+
+    -- a floor's button: the window's, or (small) the minimap's pill
+    local function floor_button(dl, i, fl, n, bx, by, small)
         local me = C.me
-        local bw, bh = S(FLOOR_W), S(FLOOR_H)
         local on = fl.floor == st.floor
         local mine = me.ok and me.zone == st.zone and me.floor == fl.floor
+        local p = small and pill() or nil
+        local bw, bh, round
+        if p then bw, bh, round = p.w, p.h, p.round else bw, bh, round = S(FLOOR_W), S(FLOOR_H), S(7) end
         imgui.SetCursorScreenPos({ bx, by })
-        local pressed, hovered, hv = U.hit(key('##vm_floor' .. i), bw, bh, S(7))
-        if on then
-            dl:AddRectFilled({ bx, by }, { bx + bw, by + bh }, u32(P.accent, 0.32), S(7))
-            dl:AddRect({ bx, by }, { bx + bw, by + bh }, u32(P.accent, 0.95), S(7), 15, 1)
+        local pressed, hovered, hv = U.hit(key('##vm_floor' .. i), bw, bh, round)
+        if p then
+            dl:AddRectFilled({ bx, by }, { bx + bw, by + bh }, u32('#000000', 0.9), round)
+            if on then
+                dl:AddRectFilled({ bx, by }, { bx + bw, by + bh }, u32(P.accent, 0.85), round)
+            elseif hv > 0 then
+                dl:AddRectFilled({ bx, by }, { bx + bw, by + bh }, u32(P.text, 0.15 * hv), round)
+            end
+            local ink = p.ink[i] or p.ink[1]
+            local tx = math.floor(bx + (bw - (ink[2] - ink[1])) / 2 - ink[1] + 0.5)
+            U.text(dl, tx, by + p.pad - p.y0, tostring(i), on and P.text or mix(P.dim, P.text, hv), F.semi, p.px / U.scale())
+            if mine then -- (you're on this one: a dot on the middle of its bottom edge)
+                local r = math.max(1.5, S(2))
+                dl:AddCircleFilled({ bx + bw / 2, by + bh }, r + 1, u32('#000000', 0.9), 12)
+                dl:AddCircleFilled({ bx + bw / 2, by + bh }, r, u32(P.cyan), 12)
+            end
         else
-            dl:AddRectFilled({ bx, by }, { bx + bw, by + bh }, u32(P.text, 0.05 + 0.1 * hv), S(7))
-            dl:AddRect({ bx, by }, { bx + bw, by + bh }, u32(P.line, 0.9 + 0.1 * hv), S(7), 15, 1)
-        end
-        U.text_center(dl, bx, by + bh / 2, bw, tostring(i), on and P.text or mix(P.dim, P.text, hv), F.semi, T.small)
-        if mine then
-            dl:AddCircleFilled({ bx + bw - S(4), by + S(4) }, S(3.5), u32(P.cyan), 12)
-            dl:AddCircle({ bx + bw - S(4), by + S(4) }, S(3.5), u32(P.bg), 12, 1)
+            if on then
+                dl:AddRectFilled({ bx, by }, { bx + bw, by + bh }, u32(P.accent, 0.32), round)
+                dl:AddRect({ bx, by }, { bx + bw, by + bh }, u32(P.accent, 0.95), round, 15, 1)
+            else
+                dl:AddRectFilled({ bx, by }, { bx + bw, by + bh }, u32(P.text, 0.05 + 0.1 * hv), round)
+                dl:AddRect({ bx, by }, { bx + bw, by + bh }, u32(P.line, 0.9 + 0.1 * hv), round, 15, 1)
+            end
+            U.text_center(dl, bx, by + bh / 2, bw, tostring(i), on and P.text or mix(P.dim, P.text, hv), F.semi, T.small)
+            if mine then
+                dl:AddCircleFilled({ bx + bw - S(4), by + S(4) }, S(3.5), u32(P.cyan), 12)
+                dl:AddCircle({ bx + bw - S(4), by + S(4) }, S(3.5), u32(P.bg), 12, 1)
+            end
         end
         if hovered then G.tip('Map ' .. i .. ' of ' .. n .. (mine and ' (you are here)' or '')) end
         if pressed and (not on or (M.bare and mine and not st.follow)) then pick_floor(fl.floor) end
     end
 
-    -- The minimap's floors, in a line: a button each up to six, a drop-down past that (some zones have eighteen maps).
+    -- the minimap's controls on its picture (its floors), as { x, y, w, h }s: the map leaves the pointer to them
+    function CV.bare_floats(list) M.bare_floats = list end
+
+    -- The minimap's floors, in a line: a pill each up to six, a drop-down past that (some zones have eighteen maps).
     -- How wide that is, 0 for a zone of one map.
     function CV.floor_width()
         local list = floors()
         if list == nil then return 0 end
-        return #list <= 6 and #list * S(FLOOR_W + FLOOR_GAP) - S(FLOOR_GAP) or S(FLOOR_LIST)
+        if #list > 6 then return S(FLOOR_LIST) end
+        local p = pill()
+        return #list * (p.w + p.gap) - p.gap
     end
 
     -- draws them, centred on cy from x
@@ -1199,7 +1255,8 @@ return function (C)
         local list, me = floors(), C.me
         if list == nil then return end
         if #list <= 6 then
-            for i, fl in ipairs(list) do floor_button(dl, i, fl, #list, x + (i - 1) * S(FLOOR_W + FLOOR_GAP), cy - S(FLOOR_H) / 2) end
+            local p = pill()
+            for i, fl in ipairs(list) do floor_button(dl, i, fl, #list, x + (i - 1) * (p.w + p.gap), math.floor(cy - p.h / 2), true) end
             return
         end
         local options = {}
@@ -1248,8 +1305,7 @@ return function (C)
         elseif M.me_pos then -- (with the pointer elsewhere: yours)
             U.text_mid(dl, x + S(6), cy, M.me_pos, P.cyan, F.semi, T.small)
         elseif bx - x > S(430) then
-            U.text_mid(dl, x + S(6), cy, cfg.bare_lock and 'Locked   ·   wheel to zoom   ·   Shift + drag moves it'
-                or 'Drag to move   ·   wheel to zoom   ·   right-click for a menu', P.faint, F.text, T.tiny)
+            U.text_mid(dl, x + S(6), cy, 'Drag to move   ·   wheel to zoom   ·   right-click for a menu', P.faint, F.text, T.tiny)
         end
     end
 

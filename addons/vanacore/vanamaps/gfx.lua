@@ -723,11 +723,12 @@ end
 
 -- A header's colour, fading down to the glass `h` below (the kit's aurora without its grid and its moving lights). `r`: the
 -- rounding of the panel it's on.
-function G.glow(dl, x, y, w, h, t, r)
+function G.glow(dl, x, y, w, h, t, r, strength)
+    local k = strength or 1 -- (how strong, 0 to 1: a see-through card's head is as faint as its background)
     local c1 = mix(P.accent, P.cyan, 0.5 + 0.5 * math.sin(t * 0.6))
     local c2 = mix(P.accent2, P.accent, 0.5 + 0.5 * math.sin(t * 0.9 + 2))
-    local function lc(f) return u32(mix(c1, P.glass, f), 0.32 * (1 - f)) end
-    local function rc(f) return u32(mix(c2, P.glass, f), 0.18 * (1 - f)) end
+    local function lc(f) return u32(mix(c1, P.glass, f), 0.32 * (1 - f) * k) end
+    local function rc(f) return u32(mix(c2, P.glass, f), 0.18 * (1 - f) * k) end
     r = math.floor(r)
     for dy = 0, r - 1 do
         local ins, f0, f1 = corner(r, dy), dy / h, (dy + 1) / h

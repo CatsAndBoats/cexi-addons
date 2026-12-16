@@ -480,6 +480,7 @@ return function (C)
         end
         return math.floor(x0 + 0.5), math.floor(y0 + 0.5), math.floor(x1 + 0.5), math.floor(y1 + 0.5)
     end
+    MM.ink = pos_ink -- (the floors' pills are measured the same way: canvas.lua)
     -- Its box, in the screen's own pixels: a line round it, then the same room on every side of the letters (bare_pos_pad,
     -- which grows with them, so it looks the same at any size). Its corners (bare_pos_shape) are 'rounded', 'pill' or
     -- 'square'; where there's too little room for a corner to clear the letters, a rounded one is made tighter, and a
@@ -569,6 +570,13 @@ return function (C)
                 bx, by = bx + (tx - bx) * hi, by + (ty - by) * hi
             end
         end
+        -- its anchor offset (bare_pos_off): from there (0) out to its corner or side of the map's square (100), past the
+        -- margin, the compass letters and a round map's edge
+        local out = held_to(cfg.bare_pos_off, 0, 100, 0) / 100
+        if out > 0 then
+            local ox, oy = r.x + ax * (r.w - bw), r.y + ay * (r.h - bh)
+            bx, by = bx + (ox - bx) * out, by + (oy - by) * out
+        end
         bx, by = math.floor(bx + 0.5), math.floor(by + 0.5)
 
         local plate = cfg.bare_pos_bg ~= false
@@ -597,7 +605,12 @@ return function (C)
     function MM.draw(t, dt)
         local sw, sh = vana.ui.screen()
         local strip, gap = MM.strip_room()
-        local top, bottom = cfg.bare_floors ~= 'off' and strip or 0, cfg.bare_bar ~= 'off' and strip or 0
+        local zone = DATA.zones[st.zone or -1]
+        -- (the floors: a line of small pills, or past six a drop-down, on the map at its top, under N: they need no
+        -- room over it)
+        local many = zone and #zone.floors > 6
+        local fh = math.floor(many and S(30) or C.CV.pill_h())
+        local top, bottom = 0, cfg.bare_bar ~= 'off' and strip or 0
         local side = math.floor(math.min(MM.room(), MM.FULL * MM.size() / 100))
         local y0, y1 = top > 0 and top + 4 or 0, sh - side - (bottom > 0 and bottom + 4 or 0)
         local x = math.floor(math.max(0, math.min(sw - side, sw * (cfg.bare_x or 0.5) - side / 2)))
@@ -608,12 +621,21 @@ return function (C)
         -- the strips: as wide as the map, or under a round one (or a map smaller than they are) their own width, on its
         -- middle
         local th, strips = S(32), {}
-        local zone = DATA.zones[st.zone or -1]
-        local function place(width, ty)
-            local sx = (round_map() or width > side) and x + (side - width) / 2 or x
-            return { math.floor(math.max(0, math.min(sw - width, sx))), ty, width, th }
+        local function place(width, ty, height, centred)
+            local sx = (centred or round_map() or width > side) and x + (side - width) / 2 or x
+            return { math.floor(math.max(0, math.min(sw - width, sx))), ty, width, height or th }
         end
-        if top > 0 and zone and #zone.floors > 1 then strips.floors = place(C.CV.floor_width() + S(54), y - th - gap) end
+        if cfg.bare_floors ~= 'off' and zone and #zone.floors > 1 then
+            -- in from the top: past N (where north is up), and on a round map as far as its width there fits them
+            local fw = C.CV.floor_width()
+            local down = S(14)
+            if lettered() and not cfg.bare_turn then down = S(10.5) * letter_scale() + S(16) end
+            if round_map() then
+                local rad, half_w = side / 2, fw / 2 + S(6)
+                if half_w < rad then down = math.max(down, rad - math.sqrt(rad * rad - half_w * half_w) + S(2)) end
+            end
+            strips.floors = place(fw, math.floor(y + down), fh, true)
+        end
         if bottom > 0 then strips.bar = place(round_map() and S(236) or math.max(side, S(228)), y + side + gap) end
 
         local edge = math.ceil(edge_reach() + S(2)) -- (room for its glow and shadow)
@@ -640,21 +662,23 @@ return function (C)
                 local dl = imgui.GetWindowDrawList()
                 C.CV.draw(dl, x, y, side, side, t, dt, true)
                 local near = C.CV.ui_alpha(x, y - top, side, side + top + bottom, dt)
-                local function bar(name, mode, body)
+                local function bar(name, mode, body, bare_strip)
                     local s = strips[name]
                     local a = mode == 'always' and 1 or near
                     MM.strips[name] = s and a or 0
+                    -- (the floors on the map: the map leaves the pointer to them while they're seen)
+                    if name == 'floors' then C.CV.bare_floats((s and a > 0.03) and { s } or nil) end
                     if s == nil or a <= 0.03 then return end
                     U.set_window_alpha(alpha * a)
-                    dl:AddRectFilled({ s[1], s[2] }, { s[1] + s[3], s[2] + s[4] }, u32(P.bg, 0.9), S(10))
-                    dl:AddRect({ s[1], s[2] }, { s[1] + s[3], s[2] + s[4] }, u32(P.line, 0.9), S(10), 15, 1)
-                    body(s[1], s[2], s[3])
+                    if not bare_strip then
+                        dl:AddRectFilled({ s[1], s[2] }, { s[1] + s[3], s[2] + s[4] }, u32(P.bg, 0.9), S(10))
+                        dl:AddRect({ s[1], s[2] }, { s[1] + s[3], s[2] + s[4] }, u32(P.line, 0.9), S(10), 15, 1)
+                    end
+                    body(s[1], s[2], s[3], s[4])
                     U.set_window_alpha(alpha)
                 end
-                bar('floors', cfg.bare_floors, function (bx, by)
-                    U.text_mid(dl, bx + S(12), by + th / 2, 'Map', P.dim, F.text, T.small)
-                    C.CV.floor_control(dl, bx + S(44), by + th / 2)
-                end)
+                -- (the floors' pills are on nothing: each has its own ground)
+                bar('floors', cfg.bare_floors, function (bx, by, _, bh) C.CV.floor_control(dl, bx, by + bh / 2) end, true)
                 bar('bar', cfg.bare_bar, function (bx, by, bw) C.CV.toolbar(dl, bx + S(6), by + S(2), bw - S(12), th - S(4)) end)
             end)
             if not drew then
@@ -766,13 +790,36 @@ return function (C)
                     if tapped and not on then cfg.bare_pos_at = id changed = true end
                 end
             end
-            U.text_mid(dl, gx + span + S(14), gy + span / 2, MM.PLACES[now][3], P.dim, F.text, T.small)
-            return gy + span + S(10)
+            local nx, cy = gx + span + S(14), gy + span / 2
+            U.text_mid(dl, nx, cy, MM.PLACES[now][3], P.dim, F.text, T.small)
+            -- beside it, its anchor offset (past the longest place's name, so it doesn't move as the place does); in a
+            -- row of its own under it where there's too little room
+            local name_w = 0
+            for _, p in pairs(MM.PLACES) do name_w = math.max(name_w, (U.measure(p[3], F.text, T.small))) end
+            local sx = nx + name_w + S(18)
+            local sw = px + S(LBL) + cw - sx
+            local value = held_to(cfg.bare_pos_off, 0, 100, 0)
+            if sw >= S(110) then
+                U.text_mid(dl, sx, cy - S(11), 'Anchor offset', P.faint, F.text, T.tiny)
+                local v, moved = G.slider(dl, '##vm_bare_pos_off', sx, cy + S(9), sw, value, 0, 100, '%.0f%%', 5)
+                if moved then cfg.bare_pos_off = v changed = true end
+                return gy + span + S(10)
+            end
+            local ny = gy + span + S(10)
+            kit.label(dl, px, ny, 'Anchor offset')
+            local v, moved = G.slider(dl, '##vm_bare_pos_off', px + S(LBL), ny + S(ROW) / 2, cw, value, 0, 100, '%.0f%%', 5)
+            if moved then cfg.bare_pos_off = v changed = true end
+            return ny + S(ROW)
         end
 
         -- the minimap at all: off, there's none, and this page is the switch alone
-        local use = G.switch(dl, '##vm_bare_enabled', x, y + S(ROW) / 2, 'Use the Minimap', cfg.bare_enabled == true)
+        local label = 'Enable On-Screen Minimap'
+        local use = G.switch(dl, '##vm_bare_enabled', x, y + S(ROW) / 2, label, cfg.bare_enabled == true)
         if use ~= (cfg.bare_enabled == true) then C.use_mini(use) changed = true end
+        if cfg.bare_enabled then -- (its controls, beside it)
+            U.text_mid(dl, x + S(G.SWITCH_W + 8) + U.measure(label, F.text, T.small) + S(18), y + S(ROW) / 2,
+                'Shift + drag moves it  ·  Shift + wheel sizes it', P.dim, F.text, T.small)
+        end
         y = y + S(ROW)
         if not cfg.bare_enabled then
             y = kit.small(dl, x + S(38), y, 'Off: no minimap at all. Nothing opens it, the window has no minimize button, and its key ('
@@ -780,9 +827,8 @@ return function (C)
                 .. 'The Main Viewer is unchanged. /vmap mini enable turns it back on.', w - S(38), P.dim)
             return y + S(4), changed
         end
-        y = kit.small(dl, x + S(38), y, 'Off, there is no minimap at all, and its key is free for another addon\'s.', w - S(38)) + S(6)
         -- left: how it looks (the minimap itself is on the screen while this page is up, and shows it)
-        y = kit.small(dl, x, y + S(2), 'The minimap is on your screen while this page is open, just as it will be. Shift + drag moves it, Shift + wheel sizes it.', w, P.dim) + S(4)
+        y = y + S(6)
         local ly = G.section(dl, x, y, col, 'LOOK', G.CP.sliders)
         ly = chips(x, ly, 'Shape', 'bare_shape', { { 'square', 'Square' }, { 'rounded', 'Rounded' }, { 'circle', 'Circle' } })
         ly = slider(x, ly, 'Size', 'bare_size', MM.size(), MM.SMALLEST, MM.largest())
@@ -817,20 +863,21 @@ return function (C)
             ly = slider(x, ly + S(ROW), 'Size', 'bare_letter_size', cfg.bare_letter_size or 100, 50, 250)
             ly = colors(x, ly, 'bare_north_color', 'Colour of N')
         end
-        ly = G.section(dl, x, ly + S(8), col, 'WHILE YOU MOVE', G.CP.eye)
-        ly = switch(x, ly, 'Fade it while I move', 'bare_fade')
-        st.show_fade = nil
-        if cfg.bare_fade then
-            local held
-            ly, held = slider(x, ly, 'Fades to', 'bare_move_alpha', cfg.bare_move_alpha or 40, 10, 100)
-            st.show_fade = held or nil -- (seen as it's set)
-            ly = switch(x, ly, 'Let clicks and camera drags through it then', 'bare_move_pass')
-        end
 
         -- right: how it behaves
         local rx, ry = x + col + S(24), y
         if one then rx, ry = x, ly + S(8) end
         ry = G.section(dl, rx, ry, col, 'THE MAP', G.CP.map)
+        do -- (the layer buttons and the status bar, off, on hover or always: their buttons start after the longer name)
+            local names = { 'Zone Layer Buttons:', 'Status Bar:' }
+            local cx = rx + math.max(S(LBL), U.measure(names[1], F.text, T.small) + S(12))
+            for i, field in ipairs({ 'bare_floors', 'bare_bar' }) do
+                kit.label(dl, rx, ry, names[i])
+                local pick, bottom = G.chips(dl, '##vm_' .. field, cx, ry + S(ROW) / 2, rx + col - cx, SHOWN, cfg[field])
+                if pick ~= nil and pick ~= cfg[field] then cfg[field] = pick changed = true end
+                ry = math.max(ry + S(ROW), bottom)
+            end
+        end
         local turn = G.chips(dl, '##vm_bare_turn', rx + S(LBL), ry + S(ROW) / 2, cw, { { 'north', 'Keep north up' }, { 'me', 'Turn with me' },
             { 'camera', 'Turn with camera' } }, cfg.bare_turn and (cfg.bare_turn_by == 'camera' and 'camera' or 'me') or 'north')
         kit.label(dl, rx, ry, 'Rotation')
@@ -840,10 +887,20 @@ return function (C)
             changed = true
         end
         ry = ry + S(ROW)
-        ry = switch(rx, ry, 'Lock the minimap', 'bare_lock')
-        ry = kit.small(dl, rx + S(38), ry, 'It stays on you, and only Shift + drag moves it (Shift + wheel sizes it).', col - S(38))
-        ry = switch(rx, ry + S(2), 'Open on Game Start', 'bare_start')
-        ry = switch(rx, ry, 'Hide it while the main viewer is open', 'bare_hide')
+        ry = switch(rx, ry, 'Open on Game Start', 'bare_start')
+        ry = switch(rx, ry, 'Hide Minimap when viewing Main Map Viewer', 'bare_hide')
+        ry = switch(rx, ry, 'Fade while moving', 'bare_fade')
+        st.show_fade = nil
+        if cfg.bare_fade then
+            local held
+            ry, held = slider(rx, ry, 'Fades to', 'bare_move_alpha', cfg.bare_move_alpha or 40, 10, 100)
+            st.show_fade = held or nil -- (seen as it's set)
+            ry = switch(rx, ry, 'Let clicks and camera drags through it then', 'bare_move_pass')
+        end
+        -- its key and controller button (only while the chat line is closed; /vmap mini opens it too)
+        local moved
+        ry, moved = kit.key_row(dl, rx, ry, col, 'bare', 'bare_key', 'Minimap Keybind')
+        changed = changed or moved
         ry = G.section(dl, rx, ry + S(8), col, 'YOUR ARROW', G.CP.locate)
         ry = colors(rx, ry, 'bare_arrow_color')
         ry = slider(rx, ry, 'Size', 'bare_arrow_size', cfg.bare_arrow_size or 100, 50, 250)
@@ -864,16 +921,6 @@ return function (C)
                 ry = slider(rx, ry, 'Opacity', 'bare_pos_bg_alpha', cfg.bare_pos_bg_alpha or 75, 10, 100)
             end
         end
-        ry = G.section(dl, rx, ry + S(8), col, 'AROUND THE MAP', G.CP.layers)
-        ry = chips(rx, ry, 'Status bar', 'bare_bar', SHOWN)
-        ry = kit.small(dl, rx, ry, 'Your square (or the pointer\'s), find me, zoom and Maximize Map, under the map.', col) + S(4)
-        ry = chips(rx, ry, 'Map buttons', 'bare_floors', SHOWN)
-        ry = kit.small(dl, rx, ry, 'A button for each of the zone\'s maps, over it, where a zone has more than one.', col)
-        ry = G.section(dl, rx, ry + S(8), col, 'KEY AND CONTROLLER', G.CP.gamepad)
-        local moved
-        ry, moved = kit.key_row(dl, rx, ry, col, 'bare', 'bare_key', 'The minimap')
-        changed = changed or moved
-        ry = kit.small(dl, rx, ry + S(2), 'Only while the chat line is closed. /vmap mini opens it too. The controller is left to the game while it is up.', col)
 
         local by = math.max(ly, ry) + S(10)
         by = kit.small(dl, x, by, 'The theme, the maps\' quality and what is on the map (pins, party, names, nearby monsters, NPCs and players, ways out, crystals) are the Main Viewer\'s, for both.', w)
