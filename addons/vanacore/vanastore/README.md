@@ -22,8 +22,14 @@ Browse them, read about one, install it, update it, and switch it on or off with
 - **Every framework the site lists.** VanaCore, Ashita and Windower addons are all shown, each card saying which,
   and installed into VanaCore's own folder for each (`addons\vanacore`, `addons\ashita`, `addons\windower`) where this
   VanaCore takes their zips (`vana.addons.package_frameworks`); on one that doesn't, they have "View on FFXIPS" in
-  place of Install. A package holding native code is never installed from the store. If a copy of an addon already
-  sits under another framework's folder, the store says so and asks before it installs a second one.
+  place of Install. If a copy of an addon already sits under another framework's folder, the store says so and asks
+  before it installs a second one.
+- **Plugins.** A plugin's package (a `plugin.json` at its root, VanaCore's format for an Ashita or Windower plugin)
+  installs with one click once ffxiprivateservers.com has reviewed and approved that very file: VanaCore puts the DLL
+  in `plugins\ashita` or `plugins\windower` with its folder, and the store loads it now and at every start
+  (`/plugin load <name> <host>`). Updates, the switch and taking over a copy put there by hand (VanaCore 0.9.55 and
+  later) work as for addons. Any other native code, and any the site hasn't approved, is never installed from the
+  store: its page on the site has the file.
 - **Taking over.** An addon the launcher installed, or one copied in by hand, can be handed to the store where
   VanaCore allows it: the store asks, replaces it with the site's package, and keeps it updated from then on.
 - **On and off.** An installed addon has a switch: on loads it now and at every start, off unloads it and takes it

@@ -33,7 +33,7 @@ cache\vanastore\ in VanaCore's folder.
 
 addon.name    = 'vanastore'
 addon.author  = 'Carver'
-addon.version = '0.4.3'
+addon.version = '0.5.0'
 addon.desc    = 'VanaStore: browse, install and update VanaCore addons from ffxiprivateservers.com.'
 addon.link    = 'https://ffxiprivateservers.com/addons'
 
@@ -398,7 +398,10 @@ local function draw_confirm(t, dt)
                 eyebrow = a.trusted and 'TAKE OVER' or 'TAKE OVER, NOT REVIEWED'
                 heading = 'Let VanaStore take over ' .. a.title .. '?'
                 yes_label, no_label = a.trusted and 'TAKE OVER' or 'TAKE OVER ANYWAY', 'Not now'
-                for _, text in ipairs(CONFIRM.takeover) do texts[#texts + 1] = text end
+                for _, text in ipairs(CONFIRM.takeover) do
+                    -- (a plugin's old DLL and folder go to backups\plugins)
+                    texts[#texts + 1] = a.plugin and (text:gsub('backups\\addons', 'backups\\plugins')) or text
+                end
             else
                 local second = V.elsewhere_text(a)
                 if second then

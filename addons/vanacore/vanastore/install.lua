@@ -48,12 +48,29 @@ return function (C)
         return false
     end
 
-    -- at every start: VanaCore's own by its name alone (as every VanaCore takes it), another framework's with it
+    -- whether the plugin `name` (any case) is loaded, from its host's folder when one is named
+    local function plugin_loaded(name, host)
+        local ok, list = pcall(function () return vana.plugins.loaded() end)
+        if ok and type(list) == 'table' then
+            for _, p in ipairs(list) do
+                if tostring(p.name):lower() == name:lower() and (host == nil or tostring(p.source):lower() == host) then return true end
+            end
+        end
+        return false
+    end
+
+    -- at every start: VanaCore's own by its name alone (as every VanaCore takes it), another framework's with it, a
+    -- plugin as /plugin load <name> <host>
     local function at_start(a)
+        if a.plugin then
+            if a.host == nil or type(vana.addons.plugin_at_start) ~= 'function' then return false end
+            return pcall(vana.addons.plugin_at_start, a.plugin_name or a.name, a.host)
+        end
         if a.framework == 'vanacore' then return pcall(vana.addons.load_at_start, a.name) end
         return pcall(vana.addons.load_at_start, a.name, a.framework)
     end
     I.is_loaded = is_loaded
+    I.plugin_loaded = plugin_loaded
 
     -- inside a task: waits, a frame at a time, until fn() is true or the seconds are up; what fn() says then
     local function wait_until(fn, seconds)
@@ -101,7 +118,7 @@ return function (C)
     ---------------------------------------------------------------------------
 
     local KINDS = { vanacore = true, ashita = true, windower = true }
-    function I.boot_off(name)
+    function I.boot_off(name, plugin)
         local path = vana.paths.install .. '\\scripts\\boot.txt'
         local file = io.open(path, 'rb')
         if file == nil then return end
@@ -113,7 +130,7 @@ return function (C)
         if lines[#lines] == '' then lines[#lines] = nil end
         local changed = false
         for i = #lines, 1, -1 do
-            local rest = lines[i]:match('^%s*//?addon%s+load%s+(.-)%s*$')
+            local rest = lines[i]:match(plugin and '^%s*//?plugin%s+load%s+(.-)%s*$' or '^%s*//?addon%s+load%s+(.-)%s*$')
             if rest ~= nil then
                 local words, found = {}, false
                 for word in rest:gmatch('%S+') do
@@ -141,6 +158,19 @@ return function (C)
     -- On or off: loaded now, and at every start (or not)
     function I.switch(a, on)
         if a.name == nil then return end
+        if a.plugin then
+            local name = a.plugin_name or a.name
+            if on then
+                vana.chat.run('/plugin load ' .. name .. (a.host and (' ' .. a.host) or ''), 1)
+                at_start(a)
+            else
+                vana.chat.run('/plugin unload ' .. name, 1)
+                pcall(I.boot_off, a.name, true)
+            end
+            a.loaded = on
+            D.looked_at = clock() - 2
+            return
+        end
         if on then
             vana.chat.run('/addon load ' .. a.name .. ' ' .. (a.dir or 'vanacore'), 1)
             at_start(a)
@@ -306,11 +336,22 @@ return function (C)
             return refuse(job, why or "It isn't an addon package")
         end
         local name = tostring(info.name):lower()
+        -- (a plugin only from an entry the catalog lists as one, and so was reviewed and approved as native code; an
+        -- entry listed as one, only a plugin)
+        local host = type(info.plugin) == 'string' and info.plugin ~= '' and info.plugin:lower() or nil
+        if info.plugin ~= nil and not a.plugin then
+            tidy(path)
+            return refuse(job, "The package holds a plugin, which the catalog doesn't list it as. Nothing was installed")
+        end
+        if a.plugin and host == nil then
+            tidy(path)
+            return refuse(job, info.problem or "The package doesn't hold a plugin VanaCore can install, as the catalog says it does. Nothing was installed")
+        end
         if a.name ~= nil and name ~= a.name then
             tidy(path)
-            return refuse(job, 'The package holds an addon named ' .. name .. ', not ' .. a.name .. ' as the catalog says. Nothing was installed')
+            return refuse(job, 'The package holds ' .. (a.plugin and 'a plugin' or 'an addon') .. ' named ' .. name .. ', not ' .. a.name .. ' as the catalog says. Nothing was installed')
         end
-        if name == C.name and a.framework == 'vanacore' then
+        if name == C.name and a.framework == 'vanacore' and not a.plugin then
             tidy(path)
             return refuse(job, "The store updates itself as it starts (/store update looks now)")
         end
@@ -322,11 +363,14 @@ return function (C)
         end
         -- (a takeover: the one thing in its way may be that no package installed the folder there, and VanaCore says
         -- so itself with `adoptable`; anything else it finds wrong still ends the job)
-        local adopting = job.adopt == true and info.adoptable == true
-        if info.problem ~= nil and not adopting then
+        -- (a plugin: VanaCore replaces the one there whatever put it there, so a takeover asks nothing more of it)
+        local adopting = job.adopt == true and (info.adoptable == true or a.plugin == true)
+        if info.problem ~= nil and not (adopting and info.adoptable == true) then
             tidy(path)
             return refuse(job, info.problem)
         end
+
+        if a.plugin then return I.install_plugin(a, job, path, info, host, got, want, adopting) end
 
         -- 4. the addon out of the way, VanaCore's installer, the addon back
         local folder = a.dir or 'vanacore'
@@ -363,6 +407,47 @@ return function (C)
         tidy(path)
         vana.log(string.format('%s %s (%s) %s from %s (sha256 %s)', adopting and 'took over' or (fresh and 'installed' or 'updated'), name, folder, tostring(info.version), a.package.url,
             got or (want .. ', by VanaCore')))
+        C.jobs[a.slug] = nil
+        D.look(true)
+        U.toast('ok', adopting and 'Taken over' or (fresh and 'Installed' or 'Updated'), a.title .. ' ' .. tostring(info.version or ''), 4, 'circle-check')
+    end
+
+    -- 4, for a plugin's package: the plugin unloaded if it's loaded, VanaCore's installer (plugins\<host>\<Name>.dll and
+    -- its folder; the one there before kept in backups\plugins), and the plugin loaded: a new one now and at every
+    -- start, one that was loaded again. Inside the job's task.
+    function I.install_plugin(a, job, path, info, host, got, want, adopting)
+        local name = tostring(info.name) -- (as its manifest spells it: the DLL's and the folder's name)
+        local was_loaded = plugin_loaded(name)
+        if was_loaded then
+            vana.chat.run('/plugin unload ' .. name, 1)
+            if not wait_until(function () return not plugin_loaded(name) end, 6) then
+                tidy(path)
+                return refuse(job, name .. " didn't unload, so it wasn't replaced")
+            end
+        end
+        local done, bad = vana.addons.package_install(path)
+        if not done then
+            if was_loaded then vana.chat.run('/plugin load ' .. name .. ' ' .. host, 1) end
+            tidy(path)
+            return refuse(job, 'VanaCore could not install it: ' .. tostring(bad))
+        end
+        local fresh = info.installed_version == nil
+        a.name, a.plugin_name, a.host = a.name or name:lower(), name, host
+        local version = tostring(info.version or '')
+        local there = D.plugin_here(name) -- (what VanaCore's marker says now: what D.look will read)
+        if there ~= nil and there ~= '?' then version = there end
+        if version == '' or version == '?' then version = a.version end
+        C.records[D.record_key(a)] = { slug = a.slug, version = version, sha256 = a.package.sha256, at = os.time(), framework = a.framework,
+            plugin = host }
+        C.save_records()
+        if fresh or was_loaded then
+            vana.chat.run('/plugin load ' .. name .. ' ' .. host, 1)
+            if fresh then at_start(a) end
+            wait_until(function () return plugin_loaded(name, host) end, 6)
+        end
+        tidy(path)
+        vana.log(string.format('%s plugin %s (%s) %s from %s (sha256 %s)', adopting and 'took over' or (fresh and 'installed' or 'updated'), name, host,
+            tostring(info.version), a.package.url, got or (want .. ', by VanaCore')))
         C.jobs[a.slug] = nil
         D.look(true)
         U.toast('ok', adopting and 'Taken over' or (fresh and 'Installed' or 'Updated'), a.title .. ' ' .. tostring(info.version or ''), 4, 'circle-check')

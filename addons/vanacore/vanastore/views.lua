@@ -47,7 +47,7 @@ return function (C)
         denied = { 'NOT APPROVED', "FFXIPS reviewed this addon and did not approve it, so the store doesn't install it." },
         hosted = { 'ON THE SITE ONLY', "FFXIPS doesn't host this file itself, so the store can't check it. Its page on the site has the link." },
         package = { 'ON THE SITE ONLY', "The catalog gives no checksum for this file, so the store can't check it. Its page on the site has the link." },
-        plugin = { 'NATIVE CODE', "It holds a native program (a plugin, a DLL or the like), which the store doesn't install. Its page on the site has the file." },
+        plugin = { 'NATIVE CODE', "It holds a native program (a plugin, a DLL or the like), which the store installs only once FFXIPS has reviewed and approved that very file. Its page on the site has it." },
         reserved = { nil, "It carries the name of one of VanaCore's own addons or libraries, which no package may replace." },
         scan = { 'NOT SCANNED', "The site's virus scan hasn't passed this file, so the store doesn't install it." },
         framework = { nil, "This VanaCore can't install this kind of addon. Its page on the site has the file." },

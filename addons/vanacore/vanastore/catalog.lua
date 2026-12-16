@@ -8,14 +8,16 @@
 --   pageUrl, screenshots { { url, thumbUrl, width, height } or a plain url }, featured, downloads, createdAt, updatedAt,
 --   updateInReview and pendingVersion (a newer file waiting for review), source { type 'upload' | 'github', repo, tag, commit },
 --   virusScanned (the site's virus scanner passed the file it serves), luaFlags (what its scan of the Lua noticed),
---   nativeCode (it holds a DLL or the like), layout (where its files sit in the zip: the engine's business, not read here)
+--   nativeCode (it holds native code the site hasn't approved), layout (where its files sit in the zip: its root files
+--   say whether it's a plugin's package, plugin.json; hasNativeCode, whether it holds a DLL or the like)
 -- It is asked of the site (GET /api/addons: every framework) and kept, so a start with no network still has one.
 --
 -- What may be installed is decided here, once (entry's `locked`): an addon of a framework this VanaCore can install
 -- (D.installs: the one place that says which), whose file the site hosts itself, with a whole sha256 and
 -- a download address on the site. Trusted or not: one the site hasn't reviewed is `unreviewed`, and the window asks
--- before it is fetched. Never native code, never a file the site's virus scan hasn't passed, never one the site's
--- review turned down, never the store itself
+-- before it is fetched. Native code (a plugin's package, VanaCore installing its DLL into plugins\<ashita|windower>\)
+-- only when the site has reviewed and approved the very file, and says so (trusted, nativeCode false). Never a file the
+-- site's virus scan hasn't passed, never one the site's review turned down, never the store itself
 -- (it ships with VanaCore and updates itself from GitHub, updater.lua, and isn't listed at all).
 local U = require('ui')
 
@@ -83,6 +85,12 @@ end
 -- as the site says it: "1 download", "12 downloads"
 function D.downloads_text(n)
     return D.count_text(n) .. (math.floor(tonumber(n) or 0) == 1 and ' download' or ' downloads')
+end
+
+-- this VanaCore is `version` or newer (vana.version, '0.9.57'); false where it doesn't say
+function D.core_at_least(version)
+    local v = tostring(vana.version or ''):match('^v?(%d[%d%.]*)')
+    return v ~= nil and D.compare_versions(v, version) >= 0
 end
 
 -- 1.10 is newer than 1.9, 1.0.1 than 1.0; anything that isn't a number sorts as text after the numbers
@@ -250,7 +258,29 @@ local function entry(raw)
         a.plain = framework ~= 'vanacore'
     end
     a.dir = kind and kind.dir or nil
-    a.native = raw.nativeCode == true or (layout ~= nil and layout.hasNativeCode == true) or (kind ~= nil and kind.plugin == true)
+    -- A plugin's package: plugin.json at its root (VanaCore's format for an Ashita or Windower plugin, its DLL in the
+    -- folder of its name). Its name is the manifest's; where the catalog gives no packageName, the package's one folder.
+    if framework == 'vanacore' and layout ~= nil and type(layout.rootFiles) == 'table' then
+        for _, f in ipairs(layout.rootFiles) do
+            if type(f) == 'string' and f:lower() == 'plugin.json' then a.plugin = true end
+        end
+    end
+    if a.plugin then
+        a.plain, a.dir, a.framework_name = false, nil, 'Plugin'
+        local folders = type(layout.rootFolders) == 'table' and layout.rootFolders or {}
+        local folder = text_of(raw.packageName) or (#folders == 1 and text_of(folders[1])) or nil
+        if folder ~= nil and folder:match('^[%w_.%-]+$') and #folder <= 64 and not folder:find('..', 1, true) then
+            a.name, a.plugin_name = folder:lower(), folder
+        else
+            a.name, a.plugin_name = nil, nil
+        end
+    end
+    -- Native code: the site's word (nativeCode: native code it hasn't approved), or an Ashita plugin's own listing.
+    -- Where the site says nothing, what its scan of the zip found. Never one the site hasn't reviewed, whatever it says.
+    local holds_native = (layout ~= nil and layout.hasNativeCode == true) or a.plugin == true
+    if raw.nativeCode ~= nil then a.native = raw.nativeCode == true else a.native = holds_native end
+    if kind ~= nil and kind.plugin == true then a.native = true end
+    if holds_native and not a.trusted then a.native = true end
     a.virus_scanned = raw.virusScanned == true
     a.flags = {}
     if type(raw.luaFlags) == 'table' then
@@ -285,6 +315,7 @@ local function entry(raw)
     elseif not D.installs(framework, a.plain) then a.locked = 'framework'
     elseif a.name ~= nil and (D.RESERVED[a.dir] or {})[a.name] then a.locked = 'reserved' -- (one of VanaCore's own, or a library)
     elseif a.plain and a.name == nil then a.locked = 'package' -- (no folder name to install it under)
+    elseif a.plugin and a.name == nil then a.locked = 'package' -- (a plugin's package with no name to find it by)
     elseif not a.hosted then a.locked = 'hosted'
     elseif not on_site(a.package.url) or not a.package.sha256:match('^%x+$') or #a.package.sha256 ~= 64 then
         a.locked = 'package'
@@ -389,7 +420,10 @@ D.RESERVED = {
 }
 
 -- the store's record of an install is kept by the addon's name, with its folder before it for Ashita's and Windower's
-function D.record_key(a) return (a.dir == nil or a.dir == 'vanacore') and a.name or (a.dir .. '/' .. tostring(a.name)) end
+function D.record_key(a)
+    if a.plugin then return 'plugin/' .. tostring(a.name) end
+    return (a.dir == nil or a.dir == 'vanacore') and a.name or (a.dir .. '/' .. tostring(a.name))
+end
 
 -- the version of the addon `name` in addons\<dir>, read from its main file's header; nil when it isn't there
 local function installed_version(name, dir)
@@ -402,6 +436,25 @@ local function installed_version(name, dir)
 end
 
 D.version_of = installed_version
+
+-- A plugin's package installs plugins\<host>\<Name>.dll and its folder plugins\<host>\<Name>\, the host (ashita or
+-- windower) being the DLL's, which VanaCore reads from it. What's there: the version, from the .vcaddon.json VanaCore
+-- writes into the folder ('?' for a plugin no package put there), its host, and whether a package put it there.
+-- Nil when neither host has it.
+D.PLUGIN_HOSTS = { 'ashita', 'windower' }
+function D.plugin_here(name)
+    if name == nil then return nil end
+    for _, host in ipairs(D.PLUGIN_HOSTS) do
+        local dir = vana.paths.install .. '\\plugins\\' .. host .. '\\' .. name
+        if vana.fs.exists(dir .. '.dll') or vana.fs.exists(dir) then
+            local marker = read_file(dir .. '\\.vcaddon.json', 16 * 1024)
+            local ok, doc = pcall(function () return marker and vana.json.decode(marker) or nil end)
+            local version = ok and type(doc) == 'table' and text_of(doc.version) or nil
+            return (version ~= nil and version ~= '') and version or '?', host, marker ~= nil
+        end
+    end
+    return nil
+end
 
 -------------------------------------------------------------------------------
 -- VanaCore's own addons: the ones it ships in addons\vanacore (github.com/CatsAndBoats/VanaCore). They come and
@@ -509,6 +562,12 @@ function D.look(force)
             loaded[(a.source or 'vanacore') .. '/' .. tostring(a.name):lower()] = true
         end
     end
+    -- the plugins loaded, by host and name (a VanaCore without vana.plugins: none known)
+    local plugins = {}
+    local okp, plist = pcall(function () return vana.plugins.loaded() end)
+    if okp and type(plist) == 'table' then
+        for _, p in ipairs(plist) do plugins[tostring(p.source or ''):lower() .. '/' .. tostring(p.name):lower()] = true end
+    end
     local updates, installed = 0, 0
     local here = D.where()
     D.here = here
@@ -520,22 +579,34 @@ function D.look(force)
         elseif here == nil then a.fit = 'server'
         else a.fit = a.server_key == here.key and 'here' or 'other' end
         fits[a.fit] = fits[a.fit] + 1
-        -- (what is installed is looked for only where the store installs: the framework's own folder)
+        -- (what is installed is looked for only where the store installs: the framework's own folder, or for a
+        -- plugin, its host's plugins folder)
         local dir = a.dir
-        local have = D.installs(a.framework, a.plain) and installed_version(a.name, dir) or nil
-        a.have = have
-        a.loaded = a.name ~= nil and dir ~= nil and loaded[dir .. '/' .. a.name] ~= nil
-        -- the other frameworks' folders that hold an addon of this name: a copy the install wouldn't touch (the
-        -- launcher keeps some addons under another framework than the site lists them for)
+        local have
         a.elsewhere = {}
-        if a.name ~= nil and dir ~= nil and have == nil and not a.locked then
-            for _, other in ipairs(D.DIRS) do
-                if other ~= dir and installed_version(a.name, other) ~= nil then a.elsewhere[#a.elsewhere + 1] = other end
+        if a.plugin then
+            local host, marked
+            have, host, marked = D.plugin_here(a.plugin_name)
+            a.host = host or a.host
+            if a.host then a.framework_name = a.host == 'windower' and 'Windower plugin' or 'Ashita plugin' end
+            a.have = have
+            a.loaded = have ~= nil and plugins[tostring(host) .. '/' .. a.name] == true
+            a.packaged = have ~= nil and marked == true
+        else
+            have = D.installs(a.framework, a.plain) and installed_version(a.name, dir) or nil
+            a.have = have
+            a.loaded = a.name ~= nil and dir ~= nil and loaded[dir .. '/' .. a.name] ~= nil
+            -- the other frameworks' folders that hold an addon of this name: a copy the install wouldn't touch (the
+            -- launcher keeps some addons under another framework than the site lists them for)
+            if a.name ~= nil and dir ~= nil and have == nil and not a.locked then
+                for _, other in ipairs(D.DIRS) do
+                    if other ~= dir and installed_version(a.name, other) ~= nil then a.elsewhere[#a.elsewhere + 1] = other end
+                end
             end
+            -- VanaCore lets a package replace only what a package installed (the folder's .vcaddon.json): an addon the
+            -- launcher keeps, or one copied in by hand, is another's to update, and the store offers its switch alone
+            a.packaged = have ~= nil and vana.fs.exists(vana.paths.addons .. '\\' .. dir .. '\\' .. a.name .. '\\.vcaddon.json')
         end
-        -- VanaCore lets a package replace only what a package installed (the folder's .vcaddon.json): an addon the
-        -- launcher keeps, or one copied in by hand, is another's to update, and the store offers its switch alone
-        a.packaged = have ~= nil and vana.fs.exists(vana.paths.addons .. '\\' .. dir .. '\\' .. a.name .. '\\.vcaddon.json')
         a.foreign = have ~= nil and not a.packaged
         -- an update: a newer version, or this listing's file changed on the site since the store installed it from
         -- there (the site keeps a listing's address and swaps its file when a new one is approved; the version's words
@@ -552,6 +623,9 @@ function D.look(force)
         -- installed, where this VanaCore can do that (install.lua asks it). Never VanaCore's own addons, never an
         -- entry the store wouldn't install anyway.
         a.takeover = a.foreign and not a.locked and not (D.RESERVED[dir] or {})[a.name] and D.engine_adopts ~= nil and D.engine_adopts() == true
+        -- (a plugin: VanaCore 0.9.55 on replaces the one of its name whatever put it there, keeping it in
+        -- backups\plugins, so one copied in by hand can be handed to the store the same way)
+        if a.plugin and a.foreign and not a.locked and D.core_at_least('0.9.55') then a.takeover = true end
         if have then installed = installed + 1 end
         if a.update then updates = updates + 1 end
     end
