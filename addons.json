@@ -660,7 +660,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-16T16:44:34Z",
+      "updated": "2026-12-16T21:57:45Z",
       "manifest": "manifests/a_vanacam.json"
     },
     "a_vanamaps": {
@@ -769,7 +769,7 @@
       "launcher": {
         "n": "vanastore",
         "a": "Carver",
-        "v": "0.4.3",
+        "v": "0.5.0",
         "d": "VanaStore: browse, install and update VanaCore addons from ffxiprivateservers.com.",
         "l": "https://ffxiprivateservers.com/addons",
         "sd": "-",
@@ -796,7 +796,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-13T23:12:48Z",
+      "updated": "2026-12-16T21:57:45Z",
       "manifest": "manifests/a_vanastore.json"
     },
     "a_autojoin": {
