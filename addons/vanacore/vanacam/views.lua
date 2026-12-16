@@ -506,7 +506,12 @@ return function (C)
         on, turned = cell(dl, '##vc_grass', x, cy, half, CP.seedling, 'Grass follows', FX.grass_follows(), true,
             'Mass Grass grows round the camera instead of your character.')
         if turned then FX.set_grass(on) end
-        on, turned = cell(dl, '##vc_hideui', x + half, cy, half, CP.eye_off, 'Hide UI on play', cfg.hide_ui == true, true,
+        on, turned = cell(dl, '##vc_effects_far', x + half, cy, half, CP.water, 'Far effects', FX.effects_far(), true,
+            "The zone's fountains, lamps' flames, smoke and crystals' glow play from " .. FX.EFFECTS_FAR .. ' times as far off. Put back when the camera goes off.')
+        if turned then FX.set_effects_far(on) end
+        y = y + S(ROW)
+        cy = y + S(ROW) / 2
+        on, turned = cell(dl, '##vc_hideui', x, cy, half, CP.eye_off, 'Hide UI on play', cfg.hide_ui == true, true,
             'A path hides the interface while it plays, as F11 does, and shows it again after.')
         if turned then
             cfg.hide_ui = on
@@ -1450,8 +1455,8 @@ return function (C)
         local open
         y, open = part(dl, 'sequence', x, y, w, cfg.fold.sequence and 'SEQUENCE: ' .. SQ.name(seq, index) or 'SEQUENCE')
         if open then
-            -- which one (picked, it's the one shown and played), or its name while it's renamed; then Rename, Copy, New, and
-            -- Delete (pressed twice)
+            -- which one (picked, it's the one shown and played), or its name while it's renamed; then Save scene, Rename,
+            -- Copy, New, and Delete (pressed twice)
             cy = y + S(ROW) / 2
             local list = SQ.sequences()
             local tw = S(G.TOOL_W)
@@ -1468,7 +1473,7 @@ return function (C)
                     imgui.SetKeyboardFocusHere()
                     st.rename_focus = nil
                 end
-                local changed, _, entered, left = G.field('##vc_seq_name', 'Name', st.name_buf, w - tw * 4 - S(6), T.small, 64)
+                local changed, _, entered, left = G.field('##vc_seq_name', 'Name', st.name_buf, w - tw * 5 - S(6), T.small, 64)
                 if changed then seq.name = st.name_buf[1] end
                 if entered or left then
                     st.renaming, st.rename_left = nil, imgui.IsMouseDown(0)
@@ -1477,8 +1482,14 @@ return function (C)
             else
                 local options = {}
                 for i, s in ipairs(list) do options[i] = { i, SQ.name(s, i) } end
-                local picked, moved = G.dropdown(dl, '##vc_seq', x, cy, w - tw * 4 - S(6), options, index)
+                local picked, moved = G.dropdown(dl, '##vc_seq', x, cy, w - tw * 5 - S(6), options, index)
                 if moved then SQ.pick(picked) end
+            end
+            local saved = C.SN.has(seq)
+            if G.tool(dl, '##vc_seq_scene', x + w - tw * 5, cy, CP.floppy, saved, true,
+                (saved and 'This sequence has its scene (picking it puts it back). Press to save it again from what is set now (Ctrl+S).'
+                    or 'Saves the Scene & Pose and Camera settings with this sequence: picking it puts them back (Ctrl+S).')) then
+                C.SN.save()
             end
             local pen = G.tool(dl, '##vc_seq_rename', x + w - tw * 4, cy, renaming and CP.check or CP.pen, renaming, true, renaming and 'Done' or 'Rename this sequence')
             if pen and renaming then

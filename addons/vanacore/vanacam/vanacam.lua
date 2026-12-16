@@ -149,6 +149,8 @@ local TL = require('tools')(C)
 C.TL = TL
 local NP = require('npcs')(C)
 C.NP = NP
+local SN = require('scene')(C)
+C.SN = SN
 local V = nil
 
 -------------------------------------------------------------------------------
@@ -214,6 +216,7 @@ local function anim_off()
     end
     st.anim_cat, st.anim_entry, st.anim_stem, st.anim_clips, st.anim_clips_for, st.anim_pending = 0, 0, '', nil, nil, nil
 end
+C.anim_off = anim_off
 
 -------------------------------------------------------------------------------
 -- The camera and the window
@@ -484,6 +487,7 @@ vana.events.on('present', function ()
         SQ.update(now, cs)
         TL.update(now, dt, cs)
         NP.tick()
+        SN.update(on)
     end)
     if not ok then fail('present', err) end
     -- a key being asked for whose page wasn't drawn (the window or the settings shut): the keys are the game's again
@@ -523,6 +527,18 @@ end)
 
 -- Escape with the camera on and the window hidden (its minus) or shut: the window again. Not while typing (the chat line,
 -- a text box) or with a game menu open: Escape is the game's then. Taken, so the game doesn't also have it.
+-- Ctrl+S: the picked sequence's scene saved (scene.lua), with the camera on or the window up
+vana.events.on('key', function (wparam, lparam, blocked)
+    if wparam ~= 0x53 or blocked or bit.band(lparam, 0xC0000000) ~= 0 then return false end
+    if st.typing or not (visible() or camera.state().on) then return false end
+    local io = imgui.GetIO()
+    if io == nil or not io.KeyCtrl or io.KeyShift or io.KeyAlt then return false end
+    local world = vana.game.world()
+    if world ~= nil and world.chat_open then return false end
+    SN.save()
+    return true
+end)
+
 vana.events.on('key', function (wparam, lparam, blocked)
     if wparam ~= 0x1B or blocked or bit.band(lparam, 0xC0000000) ~= 0 then return false end -- (a release, or a repeat)
     if visible() or st.typing or not camera.state().on then return false end

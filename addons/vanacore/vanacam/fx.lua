@@ -78,6 +78,33 @@ return function (C)
         pcall(vana.graphics.reload)
     end
 
+    -- every key VanaCam has changed, as it is now (false: not set): a sequence's scene (scene.lua)
+    function X.snapshot()
+        local out = {}
+        for key in pairs(type(cfg.fx_restore) == 'table' and cfg.fx_restore or {}) do
+            local section, name = place(key)
+            local now = vana.config.get(section, name)
+            out[key] = (now == nil or now == '') and false or now
+        end
+        return out
+    end
+
+    -- a snapshot put back: its keys as they were, and the ones it doesn't have as the user has them
+    function X.apply_snapshot(snap)
+        local keys = {}
+        for key in pairs(type(cfg.fx_restore) == 'table' and cfg.fx_restore or {}) do keys[key] = true end
+        for key in pairs(snap) do keys[key] = true end
+        for key in pairs(keys) do
+            local want = snap[key]
+            if want == nil then want = X.saved(key) end -- (not in it: the user's own)
+            if want ~= nil then
+                if want == false then want = '' end
+                local section, name = place(key)
+                if tostring(vana.config.get(section, name) or '') ~= want then X.set(key, want ~= '' and want or nil) end
+            end
+        end
+    end
+
     -- the renderer takes the frame's changes up once, as /vana's sliders are
     function X.flush()
         if st.fx_dirty then
@@ -337,6 +364,25 @@ return function (C)
         else
             X.set('g:lod', 'game') -- it was on already: off is the game's
             X.set('g:drawdistance.full', '0')
+        end
+    end
+
+    -- Far effects: the zone's effects (fountains, lamps' flames, smoke, crystals' glow) made out to many times their own
+    -- distance ([graphics] drawdistance.effects; 0 or 1 is the game's), so a fountain far off plays
+    X.EFFECTS_FAR = 10
+
+    function X.effects_far()
+        return (tonumber(vana.config.get('graphics', 'drawdistance.effects') or '') or 0) > 1
+    end
+
+    function X.set_effects_far(on)
+        local saved = X.saved('g:drawdistance.effects')
+        if on then
+            X.set('g:drawdistance.effects', tostring(X.EFFECTS_FAR))
+        elseif saved ~= nil and (tonumber(saved) or 0) <= 1 then
+            X.reset('g:drawdistance.effects') -- as it was before VanaCam turned it up
+        else
+            X.set('g:drawdistance.effects', '0') -- it was far already: off is the game's
         end
     end
 

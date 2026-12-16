@@ -22,6 +22,11 @@ The window has three tabs, the last two with tabs of their own, and its settings
     *Zoom keys* become its field of view track.
   - **Sequence.** Pick one from the list, rename it, copy it (to change without losing the first), start a new one or
     delete it. Under it, how fast it plays and the *Key gap*.
+  - **Save scene.** The disk by the sequence (or Ctrl+S) keeps the Scene & Pose and Camera settings with it: the picture
+    (depth of field, colour and look, effects, the sun, snow, nameplates, far scenery and effects), the weather and the
+    hour, your character's animation, the World page's switches, and the camera's speed, Floaty, lag, field of view,
+    Orbit, guides and shutter. Picking the sequence with the camera on, or the camera coming on with it picked, puts
+    them all back. Stored NPCs stay the zone's: the sequence keeps only whether they're shown.
 - **Scene & Pose.** What the world, your character and the picture look like, on your screen only.
   - **Weather and time.** Any weather and any hour of the Vana'diel day, and a timelapse that runs the day through.
     *Falling snow* makes snow fall whatever the weather (outdoors; VanaCore's settling snow, so it lies too with Direct3D
@@ -30,7 +35,8 @@ The window has three tabs, the last two with tabs of their own, and its settings
   - **Sun and shadows.** The sun the shadows are cast by, placed by hand: its direction and height, whatever the hour.
   - **Character.** Any of your race's animations played on your character: play, pause, loop, a frame at a time, its
     speed, which way you face. Star a clip to play it again with one click.
-  - **World.** Nameplates, far scenery, grass round the camera, and the interface hidden while a path plays.
+  - **World.** Nameplates, far scenery, far effects (fountains, lamps' flames and smoke played from ten times as far
+    off), grass round the camera, and the interface hidden while a path plays.
     **Stored NPCs:** the server only sends the NPCs near your character, so a camera flown elsewhere finds the streets
     empty. Press *Store NPCs* and run past them: each NPC you pass is kept for that zone (its model, name, where it stood),
     the ones already round you too. With the camera on, it goes off while you store, so your character can run (the
@@ -100,7 +106,7 @@ Nothing is sent to the server: the weather, the hour, the animations and the cam
 `vanacam.lua` the camera's lifecycle, the window and the commands; `views.lua` the pages; `gfx.lua` the Vana addons'
 shared controls (`tools/gfx.lua`), `controls.lua` its own;
 `seq.lua` the paths; `tracks.lua` their scene tracks; `fx.lua` the picture's settings (the sun and the falling snow too)
-and the looks; `tools.lua` Orbit, the spots, the guides, the shutter and the timelapse; `npcs.lua` the stored NPCs; `weather.lua`, `daytime.lua`, `anim.lua` and `animdata.lua` the weather, the hour and the animations
+and the looks; `tools.lua` Orbit, the spots, the guides, the shutter and the timelapse; `npcs.lua` the stored NPCs; `scene.lua` a sequence's saved scene; `weather.lua`, `daytime.lua`, `anim.lua` and `animdata.lua` the weather, the hour and the animations
 (VanaCore's, from its `freecam` addon); `ui.lua` the family's kit (`tools/make_ui.py`).
 
 Settings: `settings\addons\vanacam\settings.json`, `sequences.json` (each sequence's scene tracks with it) and
