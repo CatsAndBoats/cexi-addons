@@ -18,6 +18,8 @@ return function (C)
         a = 0, c = 1, s = 0, free = false }
     local M = { drag = false, moved = 0, hover_pin = nil, over_ui = false, ctx = nil, cursor = nil, old = nil, card_h = nil }
     local GROUP_COLOR = { [0] = '#5BE0FF', [1] = '#FFD166', [2] = '#C98BFF' }
+    -- the dots of what's near you: a monster no one has claimed, yours (you or your party's), another's; NPCs; players
+    local DOT = { mob = '#FF4D4D', you = '#FF9F1C', other = '#B072FF', npc = '#3DDC84', pc = '#4DA3FF' }
     local SIZE = DATA.SIZE
 
     -- (the two maps' controls are told apart by their keys: how a button glows is kept by its key)
@@ -857,6 +859,33 @@ return function (C)
                 end
             end
             soft()
+            -- what else is near you (vanamaps.lua's nearby): a dot each, under the pins; pointed at, its name
+            local near = C.nearby
+            if near and #near > 0 and me.ok and me.zone == st.zone
+                and (cfg.dots_where ~= 'mini' or bare) and (cfg.dots_where ~= 'main' or not bare) then
+                local r = S(bare and 3.5 or 4) * math.max(0.5, math.min(2.5, (tonumber(cfg.dots_size) or 100) / 100))
+                local best, best_d, bx, by = nil, (r + S(6)) ^ 2, 0, 0
+                for _, d in ipairs(near) do
+                    if d.floor == st.floor then
+                        local sx, sy = to_screen(DATA.to_map(f, d.x, d.y))
+                        if bare and MM.inside(rect, sx, sy, S(1)) or not bare and sx > x - r and sx < x + w + r and sy > y - r and sy < y + h + r then
+                            soft(sx, sy)
+                            dl:AddCircleFilled({ sx, sy }, r + S(1.25), u32('#000000', 0.75), 16)
+                            dl:AddCircleFilled({ sx, sy }, r, u32(DOT[d.kind == 'mob' and d.claim or d.kind] or DOT.mob), 16)
+                            if pointing then
+                                local dd = (sx - px) ^ 2 + (sy - py) ^ 2
+                                if dd < best_d then best, best_d, bx, by = d, dd, sx, sy end
+                            end
+                        end
+                    end
+                end
+                soft()
+                if best and best.name and best.name ~= '' then
+                    if best.shown == nil then best.shown = vana.encoding.from_shift_jis(best.name) or best.name end
+                    labels[#labels + 1] = { cx = bx, above = by - r - S(4), below = by + r + S(4), text = best.shown,
+                        color = DOT[best.kind == 'mob' and best.claim or best.kind] or DOT.mob, alpha = 1 }
+                end
+            end
             -- pins, the hovered and the selected ones last
             local function draw_pin(p, sel)
                 local sx, sy = to_screen(p.mx, p.my)

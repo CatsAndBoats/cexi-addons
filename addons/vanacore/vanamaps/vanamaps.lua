@@ -12,6 +12,7 @@ In game (/vmap works as well as /vanamaps):
   /vmap                     the map on or off (the M key does the same while the chat line is closed)
   /vmap mini                the minimap on or off: the map alone on the screen, no window round it, following you
                             (Shift+M does the same; M from it goes to the whole window, and back)
+  /vmap mini disable        no minimap at all (its key is the game's again); /vmap mini enable brings it back
   /vmap here                the zone and floor you are in, centred on you, following you
   /vmap zone <name or id>   any zone's map
   /vmap pin [title]         a pin where you stand
@@ -43,7 +44,7 @@ Settings: settings\addons\vanamaps\settings.json; pins: settings\addons\vanamaps
 
 addon.name    = 'vanamaps'
 addon.author  = 'Carver'
-addon.version = '1.4.1'
+addon.version = '1.5.0'
 addon.desc    = 'VanaMaps: interactive maps of every zone, with pins you can share in chat; on CatsEyeXI, every zone\'s monsters and a card for the one you target.'
 
 local imgui = vana.imgui
@@ -71,6 +72,9 @@ local DEFAULTS = {
     follow = true, party = true, target = true, rulers = true, names = true, cards = true, pin_size = 100,
     collapsed = {}, last = { zone = 0, floor = 0 }, layout_checked = false,
     exits = true, crystals = true,
+    -- what else is near you, as the game has it about you (dots, as the Minimap plugin's): monsters (coloured by who has
+    -- claimed them), NPCs and other players; on 'both' maps, or the 'mini' or the 'main' one alone; their size
+    dots_mobs = true, dots_npcs = false, dots_players = false, dots_where = 'both', dots_size = 100,
     menu_map = false, -- (Map in the game's main menu opens the window, not the game's map)
     home_map = false, home_size = { w = 440, h = 440 }, -- (a Home Point's teleport list shows its places here, not on the game's map; the preview's size)
     bare_key = '+m', pad_key = 'none', bare_pad_key = 'none', bare_size = 40, bare_x = 0.9, bare_y = 0.28, bare_tip = false, move_alpha = 40, move_pass = true,
@@ -86,6 +90,7 @@ local DEFAULTS = {
     bare_glow = false, bare_glow_size = 12, bare_glow_color = 'theme', bare_glow_alpha = 100, bare_shadow = false, bare_hide = false, -- (bare_hide: put away while the window is open)
     bare_fade = false, bare_move_alpha = 40, bare_move_pass = true,
     bare_start = true, mini_rev = 0, -- (bare_start: it comes up as a character enters the game)
+    bare_enabled = true, -- (off: no minimap at all: nothing opens it, and its key and button are the game's again)
     -- your position on it: your square, in one of eight places round its edge (bare_pos_at: 'tl', 't', 'tr', 'l', 'r',
     -- 'bl', 'b', 'br'), on a background (bare_pos_shape, its corners: 'rounded', 'pill' or 'square') or none
     bare_pos = false, bare_pos_at = 'br', bare_pos_font = 'rajdhani', bare_pos_size = 100, bare_pos_color = 'theme',
@@ -293,12 +298,85 @@ function C.camera_heading()
     return CAM.heading
 end
 
+-- What else is near you, for the dots: the monsters, NPCs and other players the game has about you now and would let you
+-- target (nothing it keeps hidden), within 60 yalms; you and your party aren't among them (they have their own marks).
+-- Looked over ten times a second, not every frame; in a zone of several maps each one's floor is asked of the game again
+-- only once it has moved a few yalms.
+local NEAR = { at = -1, list = {}, floors = {} }
+C.nearby = NEAR.list
+local function dots_wanted()
+    if not (cfg.dots_mobs or cfg.dots_npcs or cfg.dots_players) then return false end
+    return (cfg.dots_where ~= 'mini' and st.open) or (cfg.dots_where ~= 'main' and C.mini_shown())
+end
+local function nearby(t, zone, me, party)
+    if t - NEAR.at < 0.1 then return end
+    NEAR.at = t
+    if NEAR.zone ~= zone then NEAR.zone, NEAR.floors = zone, {} end
+    local list = {}
+    NEAR.list, C.nearby = list, list
+    local okc, count = pcall(vana.game.entity_count)
+    if not okc or type(count) ~= 'number' then return end
+    -- you and your party (by their entities), and who counts as you for a claim (by their ids, whole or the low half)
+    local skip, ours = {}, {}
+    for i = 1, 18 do
+        local m = party.members[i]
+        if m and (i == 1 or m.active) then
+            if (m.target_index or 0) ~= 0 then skip[m.target_index] = true end
+            if (m.id or 0) ~= 0 then ours[m.id], ours[bit.band(m.id, 0xFFFF)] = true, true end
+        end
+    end
+    local z = DATA.zones[zone]
+    local floors = z ~= nil and #z.floors > 1
+    local mobs, npcs, pcs = cfg.dots_mobs, cfg.dots_npcs, cfg.dots_players
+    local started = clock()
+    -- (the game keeps players at 0x400 to 0x6FF, monsters and NPCs below and above: only the ranges asked for are read)
+    local i, last = 0, count - 1
+    if not (mobs or npcs) then i, last = 0x400, math.min(last, 0x6FF) end
+    while i <= last do
+        if i == 0x400 and not pcs then i = 0x700 end
+        local e = i <= last and not skip[i] and vana.game.entity(i) or nil
+        if e and e.valid_target and (e.distance or 1e9) <= 3600 and not (e.x == 0 and e.y == 0) then
+            local kind
+            if bit.band(e.spawn_flags or 0, 0x10) ~= 0 then
+                if mobs and (e.hpp or 0) > 0 then kind = 'mob' end
+            elseif i >= 0x400 and i < 0x700 then
+                if pcs then kind = 'pc' end
+            elseif npcs then kind = 'npc' end
+            if kind then
+                local f = me.floor
+                if floors then
+                    local c = NEAR.floors[i]
+                    local moved = c == nil or c.id ~= e.id or (e.x - c.x) ^ 2 + (e.y - c.y) ^ 2 + (e.z - c.z) ^ 2 > 9
+                    if moved then
+                        local got = DATA.floor_at(e.x, e.y, e.z)
+                        if got == nil or z.by_floor[got] == nil then got = c and c.id == e.id and c.floor or me.floor end
+                        c = { id = e.id, x = e.x, y = e.y, z = e.z, floor = got }
+                        NEAR.floors[i] = c
+                    end
+                    f = c.floor
+                end
+                local cid = kind == 'mob' and (e.claim_id or 0) or 0
+                list[#list + 1] = { kind = kind, x = e.x, y = e.y, floor = f, name = e.name,
+                    claim = cid ~= 0 and (ours[cid] and 'you' or 'other') or nil }
+            end
+        end
+        i = i + 1
+    end
+    -- (what a look costs: /vmap stats)
+    local ms = (clock() - started) * 1000
+    NEAR.ms = NEAR.ms and (NEAR.ms + (ms - NEAR.ms) * 0.1) or ms
+end
+
 local function track(t)
     local me = C.me
     me.ok = false
     C.target = nil
     local here, zone = in_world()
-    if not here or vana.game.zoning() then C.party = {} return end
+    if not here or vana.game.zoning() then
+        C.party = {}
+        NEAR.list, C.nearby = {}, {}
+        return
+    end
     local okp, party = pcall(vana.game.party)
     if not okp or party == nil or party.members == nil then return end
     local m1 = party.members[1]
@@ -356,6 +434,12 @@ local function track(t)
                     floor = floor_of('t' .. tg.index, te, refresh) or me.floor }
             end
         end
+    end
+    if dots_wanted() then
+        local okn, errn = pcall(nearby, t, zone, me, party)
+        if not okn then fail('nearby', errn) end
+    elseif #NEAR.list > 0 then
+        NEAR.list, C.nearby = {}, {}
     end
 end
 
@@ -449,6 +533,10 @@ end
 -- Opens or closes the minimap: the map alone, no window round it, for finding your way. It opens on you and follows you.
 function C.open_mini(on)
     if on == nil then on = not ns.open end
+    if on and not cfg.bare_enabled then
+        say('the minimap is turned off: Settings > Minimap > Use the Minimap, or /vmap mini enable, turns it on')
+        return
+    end
     if on and not ready() then return end
     if on then
         if not ns.open then ns.follow = true end
@@ -467,6 +555,7 @@ end
 -- Whether the minimap is on the screen: open, and not put away for the window (a setting); and always while its settings
 -- are up, which are seen on it.
 function C.mini_shown()
+    if not cfg.bare_enabled then return false end
     if st.open and st.settings_open and st.set_tab == 'mini' then return true end
     return ns.open and not (st.open and cfg.bare_hide)
 end
@@ -482,6 +571,7 @@ end
 -- one for the other.)
 function C.toggle(bare)
     if not bare then C.open()
+    elseif not cfg.bare_enabled then C.open_mini(true) -- (says how to turn it on)
     elseif st.open and cfg.bare_hide then C.minimize()
     else C.open_mini() end
 end
@@ -902,6 +992,7 @@ function KEYS.bind()
     for _, slot in ipairs(SLOTS) do
         local key = tostring(cfg[slot.cfg] or ''):lower()
         local mods, name = split_key(key)
+        if slot.id == 'bare' and not cfg.bare_enabled then name = '' end -- (the minimap turned off: its key is free)
         if name ~= '' and name ~= 'none' then
             local note = nil
             -- a key the player (or another addon) already gave a job keeps it
@@ -925,6 +1016,17 @@ function KEYS.bind()
         end
     end
     KEYS.note = KEYS.notes.main
+end
+
+-- The minimap turned on or off. Off, there's none: it closes, nothing opens it (the key, the controller button, the
+-- window's minimize button, game start), and its key and button go back to the game.
+function C.use_mini(on)
+    on = on == true
+    if cfg.bare_enabled == on then return end
+    if not on then C.open_mini(false) end
+    cfg.bare_enabled = on
+    if not KEYS.capture then KEYS.bind() end
+    config:save()
 end
 
 -- While one of our text boxes has the keyboard, the keys type their letter instead of closing the map
@@ -995,7 +1097,7 @@ local function pad_control(id, down, rest)
         return true
     end
     for _, slot in ipairs(SLOTS) do
-        if cfg[slot.pad] == id then
+        if cfg[slot.pad] == id and (slot.id ~= 'bare' or cfg.bare_enabled) then
             local okw, world = pcall(vana.game.world)
             if (okw and world and world.chat_open) or G.typing() then return false end
             KEYS.taken[id] = true
@@ -1144,8 +1246,10 @@ local function draw_header(dl, x, y, w, win_h, t)
     if G.icon_button(dl, '##vm_settings', ix, iy, size, G.CP.gear, st.settings_open and P.accent or P.dim, 'Settings', st.settings_open) then
         st.settings_open = not st.settings_open
     end
-    ix = ix - size - gap
-    if G.icon_button(dl, '##vm_min', ix, iy, size, G.CP.minimize, P.dim, 'Minimize to the minimap' .. KEYS.hint('bare_key')) then KEYS.fire = 'min' end
+    if cfg.bare_enabled then
+        ix = ix - size - gap
+        if G.icon_button(dl, '##vm_min', ix, iy, size, G.CP.minimize, P.dim, 'Minimize to the minimap' .. KEYS.hint('bare_key')) then KEYS.fire = 'min' end
+    end
     ix = ix - size - gap
     if G.icon_button(dl, '##vm_side', ix, iy, size, G.CP.bars, cfg.sidebar and P.accent or P.dim, 'Zones, pins and shared pins', cfg.sidebar) then
         C.show_side(not cfg.sidebar)
@@ -1185,6 +1289,7 @@ local ROW, LBL = 26, 92 -- (a row's height, and where its control starts after i
 
 -- what both pages are built of: a row's name, small print (returns where it ends), and a key's row
 local KIT = { ROW = ROW, LBL = LBL }
+function KIT.key_name(field) return KEYS.label(cfg[field]) end
 function KIT.label(dl, x, y, text) U.text_mid(dl, x, y + S(ROW) / 2, text, P.dim, F.text, T.small) end
 function KIT.small(dl, x, y, text, w, color)
     for _, line in ipairs(U.wrap(text, F.text, T.tiny, w)) do
@@ -1323,6 +1428,21 @@ local function settings_page(dl, x, y, w)
     tog('##vm_party', 'Party and alliance members', 'party')
     tog('##vm_names', 'Their names', 'names')
     tog('##vm_target', 'My target', 'target')
+    tog('##vm_dots_mobs', 'Monsters near me (red, orange: yours, purple: another\'s)', 'dots_mobs')
+    tog('##vm_dots_npcs', 'NPCs near me (green)', 'dots_npcs')
+    tog('##vm_dots_players', 'Other players near me (blue)', 'dots_players')
+    if cfg.dots_mobs or cfg.dots_npcs or cfg.dots_players then
+        label(rx, ry, 'Dots on')
+        local where = G.chips(dl, '##vm_dots_where', rx + S(LBL), ry + S(ROW) / 2, cw, { { 'both', 'Both maps' }, { 'mini', 'Minimap' },
+            { 'main', 'Main Viewer' } }, cfg.dots_where or 'both')
+        if where ~= nil and where ~= cfg.dots_where then cfg.dots_where = where changed = true end
+        ry = ry + S(ROW)
+        label(rx, ry, 'Dot size')
+        local dv, dmoved = G.slider(dl, '##vm_dots_size', rx + S(LBL), ry + S(ROW) / 2, cw, cfg.dots_size or 100, 50, 250, '%.0f%%', 5)
+        if dmoved then cfg.dots_size = dv changed = true end
+        ry = ry + S(ROW)
+        ry = small(rx, ry, 'What the game has about you (about 50 yalms), as it would let you target it. Point at a dot for its name.', col) + S(2)
+    end
     tog('##vm_rulers', 'Grid letters and numbers along the edges', 'rulers')
     tog('##vm_exits', 'Ways into neighbouring zones (click one to open its map)', 'exits')
     tog('##vm_crystals', 'Teleport crystals: Home Points and Telepoints', 'crystals')
@@ -1784,7 +1904,7 @@ local function game_start()
     START.tries, START.at = START.tries + 1, clock() + 1
     if not DATA.ready and START.tries < 5 then return end -- (the client may still be reading its tables: a few more looks)
     START.due = false
-    if cfg.bare_start and DATA.ready then C.open_mini(true) end
+    if cfg.bare_start and cfg.bare_enabled and DATA.ready then C.open_mini(true) end
 end
 
 vana.events.on('present', function ()
@@ -1918,6 +2038,7 @@ end)
 local HELP = {
     '/vmap  ·  the map on or off (' .. 'the key in /vmap settings does the same)',
     '/vmap mini  ·  the minimap: the map alone, no window round it, following you (' .. 'its own key does the same)',
+    '/vmap mini disable  ·  no minimap at all, its key free for the game;  /vmap mini enable  ·  it back',
     '/vmap here  ·  the zone and floor you are in, centred on you',
     '/vmap zone <name or id>  ·  any zone\'s map',
     '/vmap pin [title]  ·  a pin where you stand',
@@ -1952,7 +2073,13 @@ vana.events.on('command', function (e)
     end
     pcall(track, imgui.GetTime())
     if what == 'toggle' then C.toggle(false)
-    elseif what == 'bare' or what == 'plain' or what == 'mini' or what == 'minimap' then C.toggle(true)
+    elseif what == 'bare' or what == 'plain' or what == 'mini' or what == 'minimap' then
+        local sub = (args[3] or ''):lower()
+        if sub == 'enable' or sub == 'disable' then
+            C.use_mini(sub == 'enable')
+            say(cfg.bare_enabled and ('the minimap is turned on: ' .. KEYS.label(cfg.bare_key) .. ' or /vmap mini opens it')
+                or 'the minimap is turned off: nothing opens it, and its key is the game\'s again (/vmap mini enable turns it back on)')
+        else C.toggle(true) end
     elseif what == 'on' or what == 'show' then C.open(true)
     elseif what == 'off' or what == 'hide' or what == 'close' then C.open(false)
     elseif what == 'here' or what == 'where' then
@@ -2030,6 +2157,7 @@ vana.events.on('command', function (e)
         local s = TEX.stats()
         say(string.format('%d zones with maps, %d maps; %d textures (%.1f MB), %d loaded, last in %.1f ms; a frame of the map takes %.2f ms (%.2f at most lately)',
             #DATA.order, DATA.count, s.textures, s.bytes / 1048576, s.loads, s.last_ms, st.cost or 0, st.cost_max or 0))
+        if NEAR.ms then say(string.format('%d dots near you; a look for them takes %.2f ms, ten times a second', #NEAR.list, NEAR.ms)) end
     else
         for _, line in ipairs(HELP) do vana.chat.write(line, 106) end
     end
