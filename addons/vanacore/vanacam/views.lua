@@ -981,7 +981,7 @@ return function (C)
         for _, l in ipairs(lanes) do
             if l.id == 'cam' then
                 if G.record(dl, '##vc_rec_cam', x, l.cy, w, S(19), cs.have == true, cs.have == true
-                    and 'Records a key where the camera is, at the playhead (/photo key). The playhead then moves on by the Key gap.'
+                    and 'Records a key where the camera is, at the playhead (/photo key).'
                     or 'Turn the camera on first: a key records where it is.') then
                     SQ.add_key()
                 end
@@ -1521,30 +1521,16 @@ return function (C)
             end
             y = y + S(ROW)
 
-            -- Playback: a log scale, 0.25 to 4 times, with 1 (as recorded) caught as it passes. Key gap
-            -- at its right, or under it in a narrow window
+            -- Playback: a log scale, 0.25 to 4 times, with 1 (as recorded) caught as it passes
             cy = y + S(ROW) / 2
-            local gap_l = S(20) + U.measure('Key gap', F.text, T.small) + S(10) -- (its name)
-            local gap_w = gap_l + S(G.STEPPER_W)
-            local beside = cw - gap_w - S(16) >= S(170)
             G.label(dl, x, cy, CP.film, 'Playback', true, true, 'How fast the path plays: 1 is as recorded.', S(LBL))
-            local log_rate, slid, _, reset = G.slider(dl, '##vc_rate', cx, cy, beside and cw - gap_w - S(16) or cw, math.log(clamp(st.rate, 0.25, 4)), math.log(0.25), math.log(4),
+            local log_rate, slid, _, reset = G.slider(dl, '##vc_rate', cx, cy, cw, math.log(clamp(st.rate, 0.25, 4)), math.log(0.25), math.log(4),
                 { text = string.format('%g', st.rate) .. '\195\151', reset = st.rate ~= 1 })
             if reset then
                 st.rate = 1
             elseif slid then
                 local rate = math.exp(log_rate)
                 st.rate = math.abs(rate - 1) < 0.04 and 1 or clamp(math.floor(rate * 20 + 0.5) / 20, 0.25, 4)
-            end
-            if not beside then
-                y = y + S(ROW)
-                cy = y + S(ROW) / 2
-            end
-            G.label(dl, beside and x + w - gap_w or x, cy, CP.pin, 'Key gap', true, true, 'How far the playhead moves on after a camera key, so the next one lands later. The other rows\' keys leave it where it is.', beside and gap_l or S(LBL))
-            local by = G.stepper(dl, '##vc_gap', beside and x + w - S(G.STEPPER_W) or cx, cy, string.format('%g s', seq.spacing), true)
-            if by ~= 0 then
-                seq.spacing = clamp(math.floor((seq.spacing + by * SQ.SNAP) / SQ.SNAP + 0.5) * SQ.SNAP, SQ.SNAP, 60)
-                SQ.save()
             end
             y = y + S(ROW)
         end

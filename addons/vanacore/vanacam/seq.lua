@@ -2,7 +2,7 @@
 -- playing, and the keys that record and play while the free camera is on. No drawing: views.lua has the timeline.
 --
 -- Sequences are kept in settings\addons\vanacam\sequences.json: { current, sequences = { { name, mode, ends, loop,
--- spacing, keys = { { t, x, y, z, yaw, tilt, roll }... }, tracks = { ... } }... } }, the angles in radians; tracks are the
+-- keys = { { t, x, y, z, yaw, tilt, roll }... }, tracks = { ... } }... } }, the angles in radians; tracks are the
 -- scene's (the field of view, the shadows, the weather, the hour, depth of field, the animation: tracks.lua). The freecam
 -- addon's file (settings\addons\freecam\sequences.json) is the same shape, and is taken over once, the first time
 -- VanaCam runs. An older sequence's Zoom keys (a field of view on each key, lens on) become its FOV track.
@@ -48,7 +48,7 @@ return function (C)
     end
 
     function Q.new_sequence(name)
-        return TR.fix({ name = name, mode = 'spline', ends = true, loop = false, spacing = 2.0, keys = {}, tracks = {} })
+        return TR.fix({ name = name, mode = 'spline', ends = true, loop = false, keys = {}, tracks = {} })
     end
 
     -- what a file can lack (an older one, a hand edit)
@@ -59,7 +59,7 @@ return function (C)
         if seq.mode ~= 'linear' then seq.mode = 'spline' end
         if type(seq.ends) ~= 'boolean' then seq.ends = true end
         if type(seq.loop) ~= 'boolean' then seq.loop = false end
-        if type(seq.spacing) ~= 'number' or seq.spacing ~= seq.spacing then seq.spacing = 2.0 end
+        seq.spacing = nil -- (an older VanaCam's Key gap)
         if seq.zone ~= nil and type(seq.zone) ~= 'number' then seq.zone = tonumber(seq.zone) end
         for i = #seq.keys, 1, -1 do
             local k = seq.keys[i]
@@ -428,10 +428,7 @@ return function (C)
         end
         record(seq, key)
         Q.claim(seq)
-        if added then
-            Q.sort_keys(seq)
-            st.head = key.t + seq.spacing -- the next key goes after this one
-        end
+        if added then Q.sort_keys(seq) end
         st.selected = Q.index_of(seq, key)
         st.sel_track = nil
         Q.touch()

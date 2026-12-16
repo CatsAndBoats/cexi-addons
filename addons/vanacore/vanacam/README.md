@@ -21,7 +21,7 @@ The window has three tabs, the last two with tabs of their own, and its settings
     switches it off without losing its keys. A sequence of scene keys alone leaves the camera to fly. An older sequence's
     *Zoom keys* become its field of view track.
   - **Sequence.** Pick one from the list, rename it, copy it (to change without losing the first), start a new one or
-    delete it. Under it, how fast it plays and the *Key gap*. A sequence belongs to the zone it was made in: the list
+    delete it. Under it, how fast it plays. A sequence belongs to the zone it was made in: the list
     shows only this zone's. One from an older VanaCam shows in every zone till a key is recorded into it.
   - **Save scene.** The disk by the sequence (or Ctrl+S) keeps the Scene & Pose and Camera settings with it: the picture
     (depth of field, colour and look, effects, the sun, snow, nameplates, far scenery and effects), the weather and the
