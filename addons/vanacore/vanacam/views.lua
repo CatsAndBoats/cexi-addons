@@ -1377,6 +1377,7 @@ return function (C)
         bx = bx - S(G.TOOL_W)
         if G.tool(dl, '##vc_key_set', bx, cy, CP.camera, false, cs.have == true, 'Set to camera: this key to where the camera is') then
             if SQ.record(seq, key) then
+                SQ.claim(seq)
                 SQ.touch()
                 SQ.save()
                 C.say(string.format('Key %d set to where the camera is.', st.selected))
@@ -1505,18 +1506,14 @@ return function (C)
                 SQ.duplicate(index)
             end
             if G.tool(dl, '##vc_seq_new', x + w - tw * 2, cy, CP.plus, false, true, 'A new, empty sequence') then
-                list[#list + 1] = SQ.new_sequence('Sequence ' .. (#list + 1))
-                SQ.pick(#list)
-                SQ.touch()
+                SQ.add('Sequence ' .. (#list + 1))
             end
             local sure = ctx.now < st.confirm_delete
             if G.tool(dl, '##vc_seq_del', x + w - tw, cy, sure and CP.check or CP.trash, sure, true,
                 sure and 'Sure? Press again to delete it.' or 'Deletes this sequence and its keys. Press twice.') then
                 if sure then
-                    table.remove(list, index)
                     st.confirm_delete = 0
-                    SQ.pick(clamp(index, 1, math.max(1, #list)))
-                    SQ.touch()
+                    SQ.remove(index)
                     return y + S(ROW)
                 else
                     st.confirm_delete = ctx.now + 3

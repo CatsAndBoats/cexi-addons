@@ -643,6 +643,7 @@ return function (C)
         end
         for name, value in pairs(values) do key[name] = value end
         R.sort(track)
+        SQ.claim(seq)
         st.sel_track = id
         for i, k in ipairs(track.keys) do
             if k == key then st.sel_tkey = i end

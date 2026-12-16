@@ -6,6 +6,10 @@
 -- scene's (the field of view, the shadows, the weather, the hour, depth of field, the animation: tracks.lua). The freecam
 -- addon's file (settings\addons\freecam\sequences.json) is the same shape, and is taken over once, the first time
 -- VanaCam runs. An older sequence's Zoom keys (a field of view on each key, lens on) become its FOV track.
+--
+-- A sequence belongs to the zone it was made in (its `zone`, the zone's id): the Sequencer lists only this zone's, and
+-- remembers which of them was picked in each zone (`picked`, by zone). One from before that has no zone, and is listed in
+-- every zone till a key is recorded into it, which gives it the zone it's recorded in.
 return function (C)
     local camera = vana.camera
     local cfg, st = C.cfg, C.st
@@ -17,7 +21,7 @@ return function (C)
     Q.SNAP = 0.25        -- the timeline's grid, seconds
     Q.FOV_DEFAULT = 57.5 -- the game's own field of view, degrees
 
-    local store = vana.settings.register({ name = 'sequences', defaults = { current = 1, sequences = {}, imported = false } })
+    local store = vana.settings.register({ name = 'sequences', defaults = { current = 1, picked = {}, sequences = {}, imported = false } })
     local data = store.data
     Q.data = data
 
@@ -56,6 +60,7 @@ return function (C)
         if type(seq.ends) ~= 'boolean' then seq.ends = true end
         if type(seq.loop) ~= 'boolean' then seq.loop = false end
         if type(seq.spacing) ~= 'number' or seq.spacing ~= seq.spacing then seq.spacing = 2.0 end
+        if seq.zone ~= nil and type(seq.zone) ~= 'number' then seq.zone = tonumber(seq.zone) end
         for i = #seq.keys, 1, -1 do
             local k = seq.keys[i]
             if type(k) ~= 'table' or type(k.t) ~= 'number' or type(k.x) ~= 'number' or type(k.y) ~= 'number'
@@ -95,24 +100,140 @@ return function (C)
         Q.save()
     end
 
-    function Q.sequences()
+    ---------------------------------------------------------------------------
+    -- The zone's sequences: data.sequences holds every zone's; the Sequencer, /vanacam seq and the picked index see only
+    -- the ones of the zone the character is in (and those with no zone)
+    ---------------------------------------------------------------------------
+
+    local zone_now -- the character's zone, or the last one known while zoning (nil till there's been one)
+    local function zone()
+        if vana.game ~= nil and vana.game.self ~= nil then
+            local _, id = vana.game.self()
+            if id ~= nil then zone_now = id end
+        end
+        return zone_now
+    end
+    Q.zone = zone
+
+    local function all()
         if type(data.sequences) ~= 'table' then data.sequences = {} end
-        if #data.sequences == 0 then data.sequences[1] = Q.new_sequence('Sequence 1') end
         return data.sequences
+    end
+
+    -- nothing recorded in it, on the path or on a track
+    local function empty(seq)
+        if type(seq) ~= 'table' then return true end
+        if type(seq.keys) == 'table' and #seq.keys > 0 then return false end
+        if type(seq.tracks) == 'table' then
+            for _, track in pairs(seq.tracks) do
+                if type(track) == 'table' and type(track.keys) == 'table' and #track.keys > 0 then return false end
+            end
+        end
+        return true
+    end
+
+    local shape = 0 -- bumped when sequences come or go, or a sequence gets a zone: the zone's list is made again
+    local view = { list = nil, at = nil, zone = nil, shape = -1, n = -1 }
+
+    -- the zone's sequences (one, new and empty, if it has none), and for each its place in data.sequences
+    local function zone_list()
+        local z = zone()
+        local list = all()
+        if view.list ~= nil and view.src == list and view.zone == z and view.shape == shape and view.n == #list then
+            return view.list, view.at
+        end
+        local left = view.list ~= nil and view.zone ~= z
+        if left then
+            -- the zone changed: another zone's sequences with nothing in them (the one made for a zone that had none)
+            -- aren't kept, and the playhead and selection start over on this zone's sequence
+            local dropped = false
+            for i = #list, 1, -1 do
+                local s = list[i]
+                if type(s) == 'table' and s.zone ~= nil and s.zone ~= z and empty(s) then
+                    table.remove(list, i)
+                    dropped = true
+                end
+            end
+            if dropped then Q.save() end
+            if st.playing or st.pending_play then Q.stop() end
+            st.head, st.selected, st.sel_track, st.sel_tkey = 0, 1, nil, 1
+            TR.reset()
+        end
+        local out, at = {}, {}
+        for i, s in ipairs(list) do
+            if type(s) ~= 'table' or s.zone == nil or s.zone == z then
+                out[#out + 1] = s
+                at[#out] = i
+            end
+        end
+        if #out == 0 then
+            local s = Q.new_sequence('Sequence 1')
+            s.zone = z
+            if z ~= nil then
+                list[#list + 1] = s
+                out[1], at[1] = s, #list
+            else
+                out[1] = s -- (no zone known yet, at the title screen: one to show, kept nowhere)
+            end
+        end
+        view.list, view.at, view.src, view.zone, view.shape, view.n = out, at, list, z, shape, #list
+        return out, at
+    end
+
+    function Q.sequences()
+        return (zone_list())
+    end
+
+    local function picked_key()
+        return tostring(zone() or 'none')
     end
 
     local fixed = setmetatable({}, { __mode = 'k' }) -- sequences already through fix(), by identity
 
+    -- the picked sequence of the zone's, and its place in the zone's list
     function Q.current()
-        local list = Q.sequences()
-        local n = math.floor(tonumber(data.current) or 1)
+        local list, at = zone_list()
+        if type(data.picked) ~= 'table' then data.picked = {} end
+        local key = picked_key()
+        local n = math.floor(tonumber(data.picked[key]) or 1)
         if n < 1 or n > #list then n = 1 end
-        data.current = n
+        data.picked[key] = n
         if not fixed[list[n]] then
-            list[n] = fix(list[n])
-            fixed[list[n]] = true
+            local s = fix(list[n])
+            list[n] = s
+            if at[n] ~= nil then all()[at[n]] = s end
+            fixed[s] = true
         end
         return list[n], n
+    end
+
+    -- a sequence with no zone (from before they had one) gets this one: a key is being recorded into it here
+    function Q.claim(seq)
+        if seq.zone == nil and zone() ~= nil then
+            seq.zone = zone()
+            shape = shape + 1
+        end
+    end
+
+    -- a new, empty sequence for this zone, at the end of its list, and picked
+    function Q.add(name)
+        local s = Q.new_sequence(name)
+        s.zone = zone()
+        local list = all()
+        list[#list + 1] = s
+        shape = shape + 1
+        Q.pick(#Q.sequences())
+        Q.touch()
+    end
+
+    -- deletes the zone's sequence at `index`, and picks the one now there
+    function Q.remove(index)
+        local _, at = zone_list()
+        if at[index] == nil then return end
+        table.remove(all(), at[index])
+        shape = shape + 1
+        Q.pick(clamp(index, 1, math.max(1, #Q.sequences())))
+        Q.touch()
     end
 
     function Q.name(seq, i)
@@ -306,6 +427,7 @@ return function (C)
             seq.keys[#seq.keys + 1] = key
         end
         record(seq, key)
+        Q.claim(seq)
         if added then
             Q.sort_keys(seq)
             st.head = key.t + seq.spacing -- the next key goes after this one
@@ -383,7 +505,8 @@ return function (C)
 
     -- picks a sequence by its place in the list
     function Q.pick(index)
-        data.current = index
+        if type(data.picked) ~= 'table' then data.picked = {} end
+        data.picked[picked_key()] = index
         Q.stop()
         st.head, st.selected, st.sel_track, st.sel_tkey = 0, 1, nil, 1
         TR.reset()
@@ -440,7 +563,7 @@ return function (C)
         return true
     end
 
-    -- a copy of a sequence, right after it in the list, and picked
+    -- a copy of the zone's sequence at `index`, right after it in the list (this zone's), and picked
     function Q.duplicate(index)
         local function copy(t)
             if type(t) ~= 'table' then return t end
@@ -448,10 +571,13 @@ return function (C)
             for k, v in pairs(t) do out[k] = copy(v) end
             return out
         end
-        local list = Q.sequences()
+        local list, at = zone_list()
+        if at[index] == nil then return end
         local twin = copy(list[index])
         twin.name = Q.name(list[index], index) .. ' copy'
-        table.insert(list, index + 1, twin)
+        twin.zone = zone()
+        table.insert(all(), at[index] + 1, twin)
+        shape = shape + 1
         Q.pick(index + 1)
         Q.touch()
     end

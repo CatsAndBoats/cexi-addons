@@ -458,5 +458,49 @@ cam.roll = 0
 SQ.go_to(rolled.keys[2])
 near('... and gone to', cam.roll, 3)
 
+-- sequences by zone: each zone lists its own and those with no zone; a key recorded gives an older one this zone
+local zone_id = 245
+vana.game = { self = function () return 1, zone_id end }
+store_data.sequences.sequences = {
+    { name = 'Old', keys = { { t = 0, x = 0, y = 0, z = 0, yaw = 0, tilt = 0 } } },
+    { name = 'Jeuno', zone = 245, keys = { { t = 0, x = 0, y = 0, z = 0, yaw = 0, tilt = 0 } } },
+    { name = 'Sandy', zone = 231, keys = { { t = 0, x = 0, y = 0, z = 0, yaw = 0, tilt = 0 } } },
+}
+store_data.sequences.picked = {}
+SQ.touch()
+local names = function ()
+    local out = {}
+    for i, s in ipairs(SQ.sequences()) do out[i] = s.name end
+    return table.concat(out, ',')
+end
+check('zone: its own and the older', names(), 'Old,Jeuno')
+SQ.pick(2)
+check('... picked', SQ.current().name, 'Jeuno')
+zone_id = 231
+check('another zone', names(), 'Old,Sandy')
+check('... its own pick', select(2, SQ.current()), 1)
+SQ.pick(1)
+cam.have = true
+SQ.add_key()
+check('a key gives the older one this zone', store_data.sequences.sequences[1].zone, 231)
+check('... and it leaves Jeuno', (function () zone_id = 245 return names() end)(), 'Jeuno')
+check('... Jeuno still picked', SQ.current().name, 'Jeuno')
+zone_id = 100
+check('a zone with none gets one', names(), 'Sequence 1')
+check('... with the zone', SQ.current().zone, 100)
+SQ.add('Two')
+check('new: in this zone, picked', names() .. '|' .. SQ.current().name, 'Sequence 1,Two|Two')
+SQ.duplicate(2)
+check('copy: after it', names(), 'Sequence 1,Two,Two copy')
+SQ.remove(3)
+check('delete', names() .. '|' .. select(2, SQ.current()), 'Sequence 1,Two|2')
+zone_id = 245
+names()
+local left = 0
+for _, s in ipairs(store_data.sequences.sequences) do if s.zone == 100 then left = left + 1 end end
+check('leaving: the empty ones there go', left, 0)
+check('... the others stay', #store_data.sequences.sequences, 3)
+vana.game = nil
+
 print(('%d checks, %d failed'):format(ran, failed))
 os.exit(failed == 0 and 0 or 1)
