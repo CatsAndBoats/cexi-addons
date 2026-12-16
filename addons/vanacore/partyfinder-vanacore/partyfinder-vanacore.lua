@@ -3610,11 +3610,14 @@ local function draw_requests(t)
 end
 
 local function dialog(name, w, h, dy, fn)
+    -- (centred as it opens; from then on a drag on its background moves it, and it's kept on the screen)
     local sw, sh = vana.ui.screen()
-    local x, y = (sw - w) / 2, (sh - h) / 2 + (dy or 0)
-    imgui.SetNextWindowPos({ x, y }, ALWAYS)
+    imgui.SetNextWindowPos({ (sw - w) / 2, (sh - h) / 2 + (dy or 0) }, 8) -- (8: as it appears)
     imgui.SetNextWindowSize({ w, h }, ALWAYS)
     if imgui.Begin(name, nil, WINDOW_FLAGS + NO_SAVE) then
+        local x, y = imgui.GetWindowPos()
+        local kx, ky = math.max(0, math.min(x, sw - w)), math.max(0, math.min(y, sh - h))
+        if (kx ~= x or ky ~= y) and not imgui.IsMouseDown(0) then imgui.SetWindowPos({ kx, ky }) end
         local dl = imgui.GetWindowDrawList()
         -- the window is the card's own size, and ImGui clips to it: the outline on its edge lost its bottom and the
         -- shadow was cut off, so the drawing gets the room round it (clicks still go by the window)

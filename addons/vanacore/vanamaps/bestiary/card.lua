@@ -29,7 +29,7 @@ local I = require('bestiary.items')
 -- docked: the card is a drawer on a side of the screen (edge), its tab at tab_y (a fraction of the screen's height);
 -- open: the drawer is pulled out
 local DEFAULTS = {
-    auto = true, scale = 0, opacity = 100, rows = 6, theme = 'aurora', drops = true, nm = true, compact = false,
+    auto = true, scale = 0, opacity = 100, bg_opacity = 100, rows = 6, theme = 'aurora', drops = true, nm = true, compact = false,
     x = -1, y = -1, docked = false, open = true, edge = 'right', tab_y = -1,
     hide_engaged = true, -- the card goes while you fight (your weapon drawn), and comes back after
 }
@@ -66,6 +66,8 @@ local function auto_scale()
     return math.max(60, math.min(250, math.floor((sh or 1080) / 1080 * 100 / 5 + 0.5) * 5))
 end
 local function scale_now() return (cfg.scale and cfg.scale > 0) and cfg.scale or auto_scale() end
+-- the card's background alone (0 to 100): what's on it keeps the card's own opacity
+local function bg_opacity() return math.max(0, math.min(100, tonumber(cfg.bg_opacity) or 100)) end
 
 -------------------------------------------------------------------------------
 -- Glyphs: Font Awesome code points in VanaCore's own font (the kit's icon() knows only Party Finder's names)
@@ -322,7 +324,8 @@ local CLOSE = 24 -- (room for the close button, right of the level)
 local function draw_header(dl, x, y, w, e, mob, t, my)
     local h = S(HEAD_H)
     local mid = y + h / 2
-    GFX.glow(dl, x, y, w, h, t, S(14))
+    local bg = bg_opacity() / 100 -- (the head's gradient is the background's: it fades with it)
+    if bg > 0 then GFX.glow(dl, x, y, w, h, t, S(14), bg) end
     local checked = D.checked[e.id]
     local d_lo, d_hi = difficulty(mob, checked, my.level)
     local dcol = d_hi and D.DIFFICULTY[d_hi].color or P.dim
@@ -786,7 +789,7 @@ local function draw_footer(dl, x, y, w, mob, t)
         local gx, gy = GFX.icon_spot(bx + size / 2, cy, G.pin, T.tiny)
         dl:AddCircleFilled({ gx, gy }, size / 2, u32(P.dim, 0.08 + 0.16 * hv), 24)
         glyph(dl, gx, gy, G.pin, mix(P.dim, P.text, hv), T.tiny, a)
-        if hovered then tip('On the map: where it spawns, and its page') end
+        if hovered then tip('Show Spawn Points') end
         if pressed then st.act = 'book' end
     end
     bx = bx - size - S(2)
@@ -796,7 +799,7 @@ local function draw_footer(dl, x, y, w, mob, t)
     local gx, gy = GFX.icon_spot(bx + size / 2, cy, fold, T.tiny)
     dl:AddCircleFilled({ gx, gy }, size / 2, u32(P.dim, 0.08 + 0.16 * hv), 24)
     glyph(dl, gx, gy, fold, mix(P.dim, P.text, hv), T.tiny, a)
-    if hovered then tip(cfg.compact and 'Show the drops' or 'Just the essentials') end
+    if hovered then tip(cfg.compact and 'Expand' or 'Minimize') end
     if pressed then
         cfg.compact = not cfg.compact
         config:save()
@@ -938,8 +941,11 @@ local function draw_card(t, dt, e)
             -- docked: the panel runs on past its side, so only the corners facing the screen are round
             local ext = cfg.docked and S(22) or 0
             local px0 = (cfg.docked and not right) and wx - ext or wx
-            U.shadow(dl, px0, wy, w + ext, h, S(14), U.ease(st.anim))
-            U.panel(dl, px0, wy, w + ext, h, P.bg, 0.96, S(14), P.line)
+            local bg = bg_opacity() / 100
+            if bg > 0 then
+                U.shadow(dl, px0, wy, w + ext, h, S(14), U.ease(st.anim) * bg)
+                U.panel(dl, px0, wy, w + ext, h, P.bg, 0.96 * bg, S(14), P.line)
+            end
             dl:PopClipRect()
             dl:PushClipRect({ wx, wy }, { wx + w, wy + h }, true)
 
@@ -1157,8 +1163,10 @@ end
 -------------------------------------------------------------------------------
 
 local SET = {}
+-- the card's size: the slider's while it's dragged (the card follows it), else the one kept
+local function card_scale() return SET.scale or scale_now() end
 local function draw_settings(t, dt)
-    local w, h = math.floor(S(400)), math.floor(S(304))
+    local w, h = math.floor(S(400)), math.floor(S(330))
     U.set_window_alpha(U.ease(st.settings_anim))
     U.push_theme()
     U.dialog('##bestiary_settings', w, h, 0, function (dl, x, y)
@@ -1168,7 +1176,7 @@ local function draw_settings(t, dt)
         local mid = y + S(23)
         glyph(dl, x + S(24), mid, G.paw, P.accent, T.h2)
         local tw = U.gradient_text(dl, x + S(41), mid - S(10.5), 'Bestiary', P.text, mix(P.accent, P.text, 0.35), F.dispb, T.h1)
-        U.text_mid(dl, x + S(41) + tw + S(12), mid + S(1), 'v' .. addon.version .. '  ·  data from catseyexi.com', P.dim, F.text, T.tiny)
+        U.text_mid(dl, x + S(41) + tw + S(12), mid + S(1), 'Settings', P.dim, F.text, T.small)
         local size = math.floor(S(26) + 0.5)
         if icon_button(dl, '##bes_set_close', math.floor(x + w - S(12) + 0.5) - size, mid - size / 2, size, G.xmark, P.dim, GFX.close_hint()) then st.settings = false end
 
@@ -1180,31 +1188,43 @@ local function draw_settings(t, dt)
             local v = GFX.switch(dl, key, sx, cy + S(ROW) / 2, text, cfg[field])
             if v ~= cfg[field] then cfg[field] = v changed = true end
         end
-        local function slider(key, text, value, min, max, fmt)
+        local function slider(key, text, value, min, max, fmt, step, tip_text)
             U.text_mid(dl, cx, cy + S(ROW) / 2, text, P.dim, F.text, T.small)
-            return GFX.slider(dl, key, cx + S(LBL), cy + S(ROW) / 2, cw - S(LBL), value, min, max, fmt)
+            if tip_text then
+                imgui.SetCursorScreenPos({ cx, cy })
+                imgui.InvisibleButton(key .. '_tip', { S(LBL - 6), S(ROW) })
+                if imgui.IsItemHovered() then GFX.tip(tip_text) end
+            end
+            return GFX.slider(dl, key, cx + S(LBL), cy + S(ROW) / 2, cw - S(LBL), value, min, max, fmt, step)
         end
         cy = GFX.section(dl, cx, cy, cw, 'THE CARD', G.paw)
-        switch('##bes_auto', cx, 'Show it when you target a monster', 'auto')
+        switch('##bes_auto', cx, 'Enable Bestiary Card', 'auto')
         cy = cy + S(ROW)
-        switch('##bes_engaged', cx, 'Put it away while you fight', 'hide_engaged')
+        switch('##bes_engaged', cx, 'Hide during combat', 'hide_engaged')
         cy = cy + S(ROW)
         switch('##bes_drops', cx, 'Drops', 'drops')
         switch('##bes_nm', cx + cw / 2, 'Notorious monster pops', 'nm')
         cy = cy + S(ROW + 4)
-        local rows, moved, released = slider('##bes_rows', 'Drops at first', SET.rows or cfg.rows, 3, 30, ((SET.rows or cfg.rows) >= 30) and 'all' or '%.0f')
+        local rows, moved, released = slider('##bes_rows', 'Drops shown', SET.rows or cfg.rows, 3, 30,
+            ((SET.rows or cfg.rows) >= 30) and 'all' or '%.0f', 1, 'How many drops the card lists before "Show more"')
         if moved then SET.rows = math.floor(rows + 0.5) end
         if released and SET.rows then cfg.rows = SET.rows SET.rows = nil changed = true end
         cy = cy + S(ROW)
+        -- (the card's size alone: this window keeps the map's; the card follows the slider as it moves)
         local sv
-        sv, moved, released = slider('##bes_scale', 'Size', SET.scale or scale_now(), 60, 250, (cfg.scale == 0 and not SET.scale) and 'auto' or '%.0f%%')
+        sv, moved, released = slider('##bes_scale', 'Card size', SET.scale or card_scale(), 60, 250, (cfg.scale == 0 and not SET.scale) and 'auto' or '%.0f%%', 5)
         if moved then SET.scale = math.floor(sv / 5 + 0.5) * 5 end
         if released and SET.scale then cfg.scale = SET.scale SET.scale = nil changed = true end
         cy = cy + S(ROW)
         local ov
-        ov, moved, released = slider('##bes_opacity', 'Opacity', SET.opacity or cfg.opacity, 35, 100, '%.0f%%')
-        if moved then SET.opacity = math.floor(ov + 0.5) cfg.opacity = SET.opacity end
+        ov, moved, released = slider('##bes_opacity', 'Opacity', SET.opacity or cfg.opacity, 35, 100, '%.0f%%', 5, 'The whole card: its background, words and pictures')
+        if moved then SET.opacity = math.floor(ov / 5 + 0.5) * 5 cfg.opacity = SET.opacity end
         if released and SET.opacity then SET.opacity = nil changed = true end
+        cy = cy + S(ROW)
+        local bv
+        bv, moved, released = slider('##bes_bg_opacity', 'Background', SET.bg_opacity or bg_opacity(), 0, 100, '%.0f%%', 5, 'The card\'s background alone: what it says stays as clear')
+        if moved then SET.bg_opacity = math.floor(bv / 5 + 0.5) * 5 cfg.bg_opacity = SET.bg_opacity end
+        if released and SET.bg_opacity then SET.bg_opacity = nil changed = true end
         cy = cy + S(ROW + 8)
 
         local bw = (cw - S(12)) / 3
@@ -1297,7 +1317,7 @@ vana.events.on('present', function ()
     end
     local any = st.anim > 0 or st.settings or st.settings_anim > 0.02 or st.edge_hint > 0.02
     if not any then return end
-    if not U.frame(dt, scale_now() / 100, t) then return end
+    if not U.frame(dt, card_scale() / 100, t) then return end
     GFX.frame(dt)
 
     if st.anim > 0 and st.last then
@@ -1308,7 +1328,11 @@ vana.events.on('present', function ()
         if st.tab_show > 0.01 then draw_tab(t, dt, st.last) end
     end
     draw_edge_hint(dt)
-    if st.settings or st.settings_anim > 0.02 then draw_settings(t, dt) end
+    if st.settings or st.settings_anim > 0.02 then
+        -- (at the map's size: the card's own is what this window sets)
+        U.frame(dt, (C.scale_now and C.scale_now() or auto_scale()) / 100, t)
+        draw_settings(t, dt)
+    end
 end)
 
 -- /check's answer: the exact level (and defense, evasion), for whoever sent the /check
@@ -1371,7 +1395,7 @@ vana.events.on('command', function (e)
     elseif what == 'scale' or what == 'size' then
         local n = tonumber((rest:gsub('%%', '')))
         if rest:lower() == 'auto' then cfg.scale = 0
-        elseif n then cfg.scale = math.max(60, math.min(250, math.floor(n + 0.5)))
+        elseif n then cfg.scale = math.max(60, math.min(250, math.floor(n / 5 + 0.5) * 5))
         else say('the size is ' .. scale_now() .. '%' .. (cfg.scale == 0 and ' (fits the screen)' or '')) return true end
         config:save()
     elseif what == 'book' or what == 'browse' or what == 'b' then

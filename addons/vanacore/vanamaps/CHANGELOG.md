@@ -1,0 +1,48 @@
+# VanaMaps changes
+
+## 1.6.0 (2026-12-16)
+
+### Minimap
+
+- **Layer buttons, on the map:** a zone's maps are small number pills centred on the minimap's top, under N (black at
+  90%, no border, 3 px round the number, 2 px corners, 2 px apart). The map you stand on has a dot on the middle of its
+  pill's bottom edge. They no longer take room over the minimap, so it can be dragged right up to the top of the screen.
+  Past six maps it's still a drop-down.
+- **A layer keeps its zoom and its place:** picking another layer no longer zooms back out to the whole map; each layer
+  comes back where it was last looked at (while the game runs).
+- **Right-click > Center Player** (minimap and Main Viewer): back on you, on your map and layer, following you again.
+- **The lock is gone** (Center Player does its job); a minimap that was locked is let go once as it loads.
+- **Your position's anchor offset:** a slider beside Where moves your square from where it was (0%) out to the very
+  corner or side of the map's square (100%).
+- **Shown while the settings are up**, on either tab, when it's enabled (Hide Minimap when viewing Main Map Viewer no
+  longer puts it away while they are).
+
+### Minimap settings
+
+- **Enable On-Screen Minimap** (was Use the Minimap), with Shift + drag / Shift + wheel beside it; the two lines of help
+  under it are gone.
+- **THE MAP** now reads: Zone Layer Buttons, Status Bar (off, on hover or always, no help text), Rotation, Open on Game
+  Start, Hide Minimap when viewing Main Map Viewer (was Hide it while the main viewer is open), Fade while moving (was
+  Fade it while I move, moved here from its own section), Minimap Keybind (was The minimap, moved here, no help text).
+- The AROUND THE MAP, WHILE YOU MOVE and KEY AND CONTROLLER sections are gone; a key row's buttons start after a long name.
+
+### Bestiary card
+
+- **Its settings window can be dragged** (it opens in the middle; it was held there).
+- **Its title is Bestiary Settings**: no version, no "data from catseyexi.com".
+- **Card size** changes the card alone (the settings window keeps the map's size), live as the slider moves, in 5% steps
+  (`/bestiary scale` too).
+- **Background**: a new slider for the card's background alone (0 to 100%), its title's gradient with it; Opacity, in 5%
+  steps, still fades the whole card.
+- Renamed: Enable Bestiary Card (Show it when you target a monster / A card for the monster you target), Hide during combat
+  (Put it away while you fight), Drops shown (Drops at first, with a tip), Show Spawn Points (the map pin's tip),
+  Minimize / Expand (Just the essentials / Show the drops).
+- The Monsters pane's pull points out while it's folded and in while it's open.
+
+### Shared with other addons
+
+- **Dialogs can be dragged** (`dialog` in the drawing kit): centred as they open, then moved by their background and kept on
+  the screen. Changed at its source, Party Finder (`partyfinder-vanacore.lua`, which `tools/make_ui.py` copies), and in
+  the copies in VanaMaps and AuctionHouse (its buy, sell and cancel confirmation).
+- **`G.glow` takes a strength** (`tools/gfx.lua`, copied to VanaMaps, VanaRadio, VanaCam and VanaSort); without one it's
+  as before.

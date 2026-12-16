@@ -44,7 +44,7 @@ Settings: settings\addons\vanamaps\settings.json; pins: settings\addons\vanamaps
 
 addon.name    = 'vanamaps'
 addon.author  = 'Carver'
-addon.version = '1.5.0'
+addon.version = '1.6.0'
 addon.desc    = 'VanaMaps: interactive maps of every zone, with pins you can share in chat; on CatsEyeXI, every zone\'s monsters and a card for the one you target.'
 
 local imgui = vana.imgui
@@ -80,7 +80,7 @@ local DEFAULTS = {
     bare_key = '+m', pad_key = 'none', bare_pad_key = 'none', bare_size = 40, bare_x = 0.9, bare_y = 0.28, bare_tip = false, move_alpha = 40, move_pass = true,
     -- the minimap's own (minimap.lua; its name here is the bare map): its strips 'off', 'hover' or 'always'; bare_turn: the
     -- way you face is up; bare_opacity 0: as the window's
-    bare_shape = 'square', bare_opacity = 0, bare_bar = 'hover', bare_floors = 'hover', bare_lock = false, bare_turn = false,
+    bare_shape = 'square', bare_opacity = 0, bare_bar = 'hover', bare_floors = 'hover', bare_turn = false,
     arrow_size = 100, arrow_color = 'theme', bare_arrow_size = 100, bare_arrow_color = 'theme', -- (your arrow, on each map)
     bare_letters = 'n', bare_north_color = 'theme', bare_letter_font = 'rajdhani', bare_letter_size = 100, -- (the compass: 'off', 'n' or 'all' four; N's colour)
     bare_turn_by = 'me', -- (what it turns with: 'me' or 'camera')
@@ -94,7 +94,7 @@ local DEFAULTS = {
     -- your position on it: your square, in one of eight places round its edge (bare_pos_at: 'tl', 't', 'tr', 'l', 'r',
     -- 'bl', 'b', 'br'), on a background (bare_pos_shape, its corners: 'rounded', 'pill' or 'square') or none
     bare_pos = false, bare_pos_at = 'br', bare_pos_font = 'rajdhani', bare_pos_size = 100, bare_pos_color = 'theme',
-    bare_pos_bg = true, bare_pos_shape = 'rounded', bare_pos_pad = 3, bare_pos_bg_color = 'theme', bare_pos_bg_alpha = 75,
+    bare_pos_bg = true, bare_pos_shape = 'rounded', bare_pos_pad = 3, bare_pos_off = 0, bare_pos_bg_color = 'theme', bare_pos_bg_alpha = 75,
 }
 local config = vana.settings.register({ defaults = DEFAULTS })
 local pins_store = vana.settings.register({ name = 'pins', scope = 'character', defaults = { pins = {}, shared = {}, next_id = 1 } })
@@ -159,6 +159,11 @@ if cfg.mini_rev < 3 then
         cfg.bare_glow_size = math.max(4, math.min(40, math.floor(5 + (tonumber(cfg.bare_border_w) or 3) * 1.5 + 0.5)))
     end
     cfg.bare_border, cfg.mini_rev = nil, 3
+    config:save()
+end
+-- The minimap's lock went (right-click > Center Player puts it back on you): one that was locked isn't held to it.
+if cfg.bare_lock ~= nil then
+    cfg.bare_lock = nil
     config:save()
 end
 VANAMAPS = C -- (this addon's own Lua state: for a test's eyes, through VanaCore's MCP)
@@ -534,7 +539,7 @@ end
 function C.open_mini(on)
     if on == nil then on = not ns.open end
     if on and not cfg.bare_enabled then
-        say('the minimap is turned off: Settings > Minimap > Use the Minimap, or /vmap mini enable, turns it on')
+        say('the minimap is turned off: Settings > Minimap > Enable On-Screen Minimap, or /vmap mini enable, turns it on')
         return
     end
     if on and not ready() then return end
@@ -552,17 +557,17 @@ function C.open_mini(on)
     end
 end
 
--- Whether the minimap is on the screen: open, and not put away for the window (a setting); and always while its settings
--- are up, which are seen on it.
+-- Whether the minimap is on the screen: open, and not put away for the window (a setting); and always while the settings
+-- are up, on either tab (its own are seen on it, and it isn't put away for the Main Viewer's)
 function C.mini_shown()
     if not cfg.bare_enabled then return false end
-    if st.open and st.settings_open and st.set_tab == 'mini' then return true end
+    if st.open and st.settings_open then return true end
     return ns.open and not (st.open and cfg.bare_hide)
 end
 -- it comes up: on you, unless it was left looking at somewhere else
 local function seat_mini()
     local me = C.me
-    if ns.zone ~= nil and not ns.follow and not cfg.bare_lock then return end
+    if ns.zone ~= nil and not ns.follow then return end
     if me.ok and DATA.zones[me.zone] then N.here()
     elseif ns.zone == nil then N.show(DATA.zones[cfg.last.zone] and cfg.last.zone or DATA.order[1], cfg.last.floor) end
 end
@@ -1198,6 +1203,7 @@ C.auto_scale = auto_scale
 local function scale_now()
     return (cfg.scale and cfg.scale > 0) and cfg.scale or auto_scale()
 end
+C.scale_now = scale_now -- (the Bestiary's settings are drawn at the map's size, not the card's)
 
 local function draw_header(dl, x, y, w, win_h, t)
     local h = S(44)
@@ -1304,10 +1310,12 @@ function KIT.key_row(dl, rx, ry, col, slot, field, text)
     local changed = false
     local pad_field = SLOT[slot].pad
     KIT.label(dl, rx, ry, text)
+    -- (its buttons start at the column, or after a name longer than it)
+    local cx = math.max(S(LBL), U.measure(text, F.text, T.small) + S(12))
     local capturing = KEYS.capture == slot
     if capturing then KEYS.drawn_at = imgui.GetFrameCount() end
     local shown = capturing and 'Press a key or button…' or KEYS.label(cfg[field])
-    if G.box_button(dl, '##vm_key_' .. slot, rx + S(LBL), ry + S(1), S(156), S(24), shown, capturing and '#FFD166' or P.accent, 'ghost') then
+    if G.box_button(dl, '##vm_key_' .. slot, rx + cx, ry + S(1), S(156), S(24), shown, capturing and '#FFD166' or P.accent, 'ghost') then
         if KEYS.capture then
             KEYS.end_capture()
         else
@@ -1317,7 +1325,7 @@ function KIT.key_row(dl, rx, ry, col, slot, field, text)
             KEYS.drawn_at = imgui.GetFrameCount()
         end
     end
-    if G.box_button(dl, '##vm_nokey_' .. slot, rx + S(LBL + 162), ry + S(1), S(52), S(24), 'None', P.dim, 'ghost') then
+    if G.box_button(dl, '##vm_nokey_' .. slot, rx + cx + S(162), ry + S(1), S(52), S(24), 'None', P.dim, 'ghost') then
         if KEYS.capture then KEYS.end_capture() end
         cfg[field] = 'none'
         cfg[pad_field] = 'none'
@@ -1338,7 +1346,7 @@ function KIT.key_row(dl, rx, ry, col, slot, field, text)
     end
     ry = ry + S(ROW + 3)
     local pad = KEYS.pad_label(cfg[pad_field])
-    if pad then ry = KIT.small(dl, rx + S(LBL), ry, 'Controller: ' .. pad, col - S(LBL), P.dim) + S(3) end
+    if pad then ry = KIT.small(dl, rx + cx, ry, 'Controller: ' .. pad, col - cx, P.dim) + S(3) end
     if KEYS.notes[slot] then ry = KIT.small(dl, rx, ry, 'Not bound: ' .. KEYS.notes[slot], col, P.warn) + S(3) end
     return ry, changed
 end
@@ -1403,10 +1411,10 @@ local function settings_page(dl, x, y, w)
     if C.on_cexi and C.on_cexi() and C.BESTIARY then
         local bcfg = C.BESTIARY.cfg
         ly = G.section(dl, x, ly + S(8), col, 'MONSTERS', G.CP.paw)
-        local b = G.switch(dl, '##vm_bcard', x, ly + S(ROW) / 2, 'A card for the monster you target', bcfg.auto)
+        local b = G.switch(dl, '##vm_bcard', x, ly + S(ROW) / 2, 'Enable Bestiary Card', bcfg.auto)
         if b ~= bcfg.auto then bcfg.auto = b C.BESTIARY.save() end
         ly = ly + S(ROW)
-        b = G.switch(dl, '##vm_bfight', x, ly + S(ROW) / 2, 'Put it away while you fight', bcfg.hide_engaged)
+        b = G.switch(dl, '##vm_bfight', x, ly + S(ROW) / 2, 'Hide during combat', bcfg.hide_engaged)
         if b ~= bcfg.hide_engaged then bcfg.hide_engaged = b C.BESTIARY.save() end
         ly = ly + S(ROW + 2)
         if G.box_button(dl, '##vm_bset', x, ly, S(150), S(24), 'The card\'s settings', P.accent, 'ghost', G.CP.sliders) then
@@ -2020,7 +2028,6 @@ vana.events.on('zone_change', function ()
     TRACK.floors = {}
     C.me.floor = nil
     WAYS.done = nil
-    if cfg.bare_lock then ns.follow = true end -- (locked: on you, whatever was looked at)
 end)
 
 vana.events.on('logout', function ()

@@ -6,8 +6,8 @@
  "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/vanacore/vanamaps/",
  "files": {
   "bestiary/card.lua": {
-   "h": "547fe4",
-   "s": 70205
+   "h": "0a23d1",
+   "s": 71772
   },
   "bestiary/data.lua": {
    "h": "7ee626",
@@ -22,12 +22,12 @@
    "s": 3752
   },
   "bestiary/tab.lua": {
-   "h": "026c56",
-   "s": 32006
+   "h": "0f0d31",
+   "s": 32079
   },
   "canvas.lua": {
-   "h": "f002a5",
-   "s": 71461
+   "h": "7b3e0f",
+   "s": 74795
   },
   "controls.lua": {
    "h": "e64295",
@@ -70,8 +70,8 @@
    "s": 390340
   },
   "gfx.lua": {
-   "h": "218367",
-   "s": 38863
+   "h": "6d33b5",
+   "s": 38990
   },
   "icons/home_point.png": {
    "h": "a859c6",
@@ -90,8 +90,8 @@
    "s": 18109
   },
   "minimap.lua": {
-   "h": "c7f26e",
-   "s": 50135
+   "h": "364763",
+   "s": 52681
   },
   "pad.lua": {
    "h": "addc3a",
@@ -114,12 +114,12 @@
    "s": 2695
   },
   "ui.lua": {
-   "h": "fe706f",
-   "s": 43683
+   "h": "971194",
+   "s": 44017
   },
   "vanamaps.lua": {
-   "h": "38db1c",
-   "s": 107160
+   "h": "349f09",
+   "s": 107492
   }
  }
 }

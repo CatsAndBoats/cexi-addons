@@ -39,10 +39,10 @@ anywhere, drop pins with notes, and share a pin in chat.
   its size (100% is 614 pixels square, whatever your screen's) and opacity; north up, or turning with you or with the camera; N, or all of N, E, S and W, on its edge, in the font and size you pick (fonts in VanaCore's `fonts` folder are offered too), N in any colour;
   your position on it (off unless you want it): your square, in any of its four corners or the middle of an edge,
   in the font, size and colour you pick, on a background of any colour and opacity (its corners
-  rounded, square or a pill, with as much room round the letters as you like) or none, kept clear of the compass letters and inside a round map; a lock (it stays on you, and only Shift + drag moves it); its
+  rounded, square or a pill, with as much room round the letters as you like) or none, kept clear of the compass letters and inside a round map, or moved out by its anchor offset as far as the very corner or side; its
   status bar and the zone's map buttons off, on hover or always; and a fade of its own while you move, off unless you
   want it.
-- **No minimap, if you'd rather.** Settings > Minimap > Use the Minimap off (or `/vmap mini disable`) and there is none:
+- **No minimap, if you'd rather.** Settings > Minimap > Enable On-Screen Minimap off (or `/vmap mini disable`) and there is none:
   nothing opens it, the window has no minimize button, and its key and controller button are the game's again, free for
   another addon's minimap. The window is as it was. `/vmap mini enable` brings it back.
 - **Teleport crystals.** Home Points and Telepoints, from CatsEyeXI's own server data, each named under the pointer.
