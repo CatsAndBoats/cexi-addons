@@ -12,6 +12,10 @@ anywhere, drop pins with notes, and share a pin in chat.
   letters and numbers run along the edges, where the map's own have gone out of view.)
 - **You are on it.** Your arrow with the way you face, your party and alliance members in the zone, and your target.
   The map follows you until you move it, and changes floor and zone with you.
+- **What's near you.** The monsters about you as dots, as the Minimap plugin draws them: red, orange once you or your
+  party have claimed one, purple once someone else has; and, if you want them, NPCs (green) and other players (blue).
+  Only what the game has about you and would let you target, nothing it hides. Point at a dot for its name. Settings >
+  Main Viewer > On the Map turns each kind on or off, puts them on both maps or on one alone, and sizes them.
 - **Mouse, keys and controller.** Drag to pan (a thrown map glides), wheel to zoom about the pointer, double-click to
   centre and zoom in, right-click for a menu. `M` opens and closes it while the chat line is closed (the key is a
   setting, and a controller button can open it too: press the button when the settings ask for a key; the game no
@@ -38,6 +42,9 @@ anywhere, drop pins with notes, and share a pin in chat.
   rounded, square or a pill, with as much room round the letters as you like) or none, kept clear of the compass letters and inside a round map; a lock (it stays on you, and only Shift + drag moves it); its
   status bar and the zone's map buttons off, on hover or always; and a fade of its own while you move, off unless you
   want it.
+- **No minimap, if you'd rather.** Settings > Minimap > Use the Minimap off (or `/vmap mini disable`) and there is none:
+  nothing opens it, the window has no minimize button, and its key and controller button are the game's again, free for
+  another addon's minimap. The window is as it was. `/vmap mini enable` brings it back.
 - **Teleport crystals.** Home Points and Telepoints, from CatsEyeXI's own server data, each named under the pointer.
   (Pso'Xja's isn't shown: it stands where the game has no map.)
 - **The game's Map button.** With Settings > Override Map Menu Button on, Map in the game's main menu opens this window
@@ -62,6 +69,7 @@ anywhere, drop pins with notes, and share a pin in chat.
 |---|---|
 | `/vmap` | The map on or off |
 | `/vmap mini` | The minimap on or off (`/vmap bare` works too) |
+| `/vmap mini disable` | No minimap at all, its key free for the game; `/vmap mini enable` brings it back |
 | `/vmap here` | The zone and floor you are in, centred on you |
 | `/vmap zone <name or id>` | Any zone's map |
 | `/vmap pin [title]` | A pin where you stand |

@@ -770,6 +770,17 @@ return function (C)
             return gy + span + S(10)
         end
 
+        -- the minimap at all: off, there's none, and this page is the switch alone
+        local use = G.switch(dl, '##vm_bare_enabled', x, y + S(ROW) / 2, 'Use the Minimap', cfg.bare_enabled == true)
+        if use ~= (cfg.bare_enabled == true) then C.use_mini(use) changed = true end
+        y = y + S(ROW)
+        if not cfg.bare_enabled then
+            y = kit.small(dl, x + S(38), y, 'Off: no minimap at all. Nothing opens it, the window has no minimize button, and its key ('
+                .. kit.key_name('bare_key') .. ') and controller button are the game\'s again, free for another minimap. '
+                .. 'The Main Viewer is unchanged. /vmap mini enable turns it back on.', w - S(38), P.dim)
+            return y + S(4), changed
+        end
+        y = kit.small(dl, x + S(38), y, 'Off, there is no minimap at all, and its key is free for another addon\'s.', w - S(38)) + S(6)
         -- left: how it looks (the minimap itself is on the screen while this page is up, and shows it)
         y = kit.small(dl, x, y + S(2), 'The minimap is on your screen while this page is open, just as it will be. Shift + drag moves it, Shift + wheel sizes it.', w, P.dim) + S(4)
         local ly = G.section(dl, x, y, col, 'LOOK', G.CP.sliders)
@@ -865,7 +876,7 @@ return function (C)
         ry = kit.small(dl, rx, ry + S(2), 'Only while the chat line is closed. /vmap mini opens it too. The controller is left to the game while it is up.', col)
 
         local by = math.max(ly, ry) + S(10)
-        by = kit.small(dl, x, by, 'The theme, the maps\' quality and what is on the map (pins, party, names, ways out, crystals) are the Main Viewer\'s, for both.', w)
+        by = kit.small(dl, x, by, 'The theme, the maps\' quality and what is on the map (pins, party, names, nearby monsters, NPCs and players, ways out, crystals) are the Main Viewer\'s, for both.', w)
         return by, changed
     end
 
