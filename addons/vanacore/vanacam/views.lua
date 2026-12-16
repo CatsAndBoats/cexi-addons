@@ -513,11 +513,11 @@ return function (C)
             C.keep()
         end
         y = y + S(ROW)
-        -- stored NPCs: the ones you've passed, shown round the camera wherever it is (npcs.lua)
+        -- stored NPCs: the ones you've passed, shown wherever the camera is (npcs.lua)
         local NP = C.NP
         cy = y + S(ROW) / 2
         on, turned = cell(dl, '##vc_npcs_show', x, cy, half, CP.person, 'Stored NPCs', cfg.npcs_show ~= false, true,
-            "While the camera is on, the NPCs you've stored are shown round it, as they were when you passed them, with their names. On your screen only.")
+            "While the camera is on, every NPC stored for this zone is shown, as it was when you passed it, with its name, as far as the game draws characters (/vana, Graphics). On your screen only.")
         if turned then
             cfg.npcs_show = on
             C.keep()
@@ -543,7 +543,7 @@ return function (C)
             text = 'Storing: run past them. ' .. count .. ' NPC' .. (count == 1 and '' or 's') .. ' kept for this zone so far.'
         elseif count > 0 then
             text = count .. ' NPC' .. (count == 1 and '' or 's') .. ' stored for this zone' ..
-                (camera.state().on and NP.shown() > 0 and (', ' .. NP.shown() .. ' shown round the camera.') or '.')
+                (camera.state().on and NP.shown() > 0 and (', ' .. NP.shown() .. ' shown.') or '.')
         else
             text = 'No NPCs stored in this zone: press Store NPCs and run around.'
         end

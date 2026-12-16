@@ -1,9 +1,10 @@
 -- Stored NPCs: the server only tells the game about the NPCs near your character, so a camera flown elsewhere finds the
 -- streets empty. While storing (World page, Store NPCs), every NPC whose update the server sends is kept, by zone, as
 -- the packet that spawns it (incoming 0x00E: its model, name, where it stands and which way it faces). While the camera is
--- on, the stored NPCs near the camera are handed to the game as if the server had sent them, and the server's own
--- despawns of stored NPCs are held back, so they stay as they were last seen. When the camera goes off (or moves away from
--- them), each one VanaCam put there is despawned again; the server sends the real ones back as your character nears them.
+-- on, every stored NPC of the zone is handed to the game as if the server had sent it (how far they're drawn is the
+-- game's character draw distance, [graphics] drawdistance.mobs), and the server's own despawns of stored NPCs are held
+-- back, so they stay as they were last seen. When the camera goes off, each one VanaCam put there is despawned again; the
+-- server sends the real ones back as your character nears them.
 -- Nothing is sent to the server. Monsters, players, pets and trusts are never stored.
 --
 -- Kept in settings\addons\vanacam\npcs.json: zones = { [zone] = { [index] = { b = bytes 0x04 to 0x2F (hex), t = from 0x30
@@ -16,7 +17,6 @@ return function (C)
     local st = C.st
     local N = {}
 
-    local NEAR, FAR = 50, 65    -- yalms from the camera: stored NPCs are shown inside NEAR, taken off again past FAR
     local PER_TICK = 24          -- injected at most each tick (four ticks a second), so a city comes in over a moment
     local KEY = 'vanacam_npcs'
 
@@ -211,17 +211,6 @@ return function (C)
         end
     end
 
-    local function centre()
-        local ok, cs = pcall(camera.state)
-        if ok and type(cs) == 'table' and cs.have then
-            local x, _, z = camera.pose()
-            if x ~= nil then return x, z end -- (the camera's z is the world's y)
-        end
-        local me = C.me()
-        if me ~= nil then return me.x, me.y end
-        return nil
-    end
-
     function N.tick()
         local now = clock()
         if now - tick_at < 0.25 and now >= tick_at then return end
@@ -241,24 +230,13 @@ return function (C)
             if next(ours) ~= nil then N.release() end
             return
         end
-        local cx, cy = centre()
-        if cx == nil then return end
-        local near, far, sent = NEAR * NEAR, FAR * FAR, 0
+        local sent = 0
         for index, rec in pairs(recs) do
-            if rec.x ~= nil and rec.t ~= nil and band(rec.h, M_POS) ~= 0 then
-                local dx, dy = rec.x - cx, rec.y - cy
-                local d = dx * dx + dy * dy
-                if ours[index] ~= nil then
-                    if d > far then
-                        local held = ours[index]
-                        pcall(vana.packets.inject, true, 0x00E, type(held) == 'string' and held or despawn_packet(rec))
-                        ours[index] = nil
-                    end
-                elseif not live[index] and d < near and sent < PER_TICK then
-                    pcall(vana.packets.inject, true, 0x00E, spawn_packet(rec))
-                    ours[index] = true
-                    sent = sent + 1
-                end
+            if sent >= PER_TICK then break end
+            if ours[index] == nil and not live[index] and rec.t ~= nil and band(rec.h, M_POS) ~= 0 then
+                pcall(vana.packets.inject, true, 0x00E, spawn_packet(rec))
+                ours[index] = true
+                sent = sent + 1
             end
         end
     end

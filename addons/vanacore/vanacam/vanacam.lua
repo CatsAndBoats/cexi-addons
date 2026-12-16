@@ -17,7 +17,7 @@ In game (/vanacam and /freecam work as well as /photo):
   /photo orbit [off]            the camera circles your character or your target
   /photo spot [name]            keeps where the camera is, for this zone; /photo spot go <number or name> goes back
   /photo look <name|off>        a look: the picture's colour and focus under a name
-  /photo npcs store|stop|clear|on|off  NPCs kept as you pass them, shown round the camera wherever it is
+  /photo npcs store|stop|clear|on|off  NPCs kept as you pass them, shown wherever the camera is
   /photo grid <name> | frame <name>  the framing guides
   /photo scale <pct|auto>       the window's size, 60 to 250
   /photo help                   this list
@@ -64,7 +64,7 @@ local DEFAULTS = {
     looks = {},          -- your own looks: { name, v = { key -> text } }
     favs = {},           -- starred animation clips: { race, cat, entry, stem, name }
     spots = {},          -- camera spots by zone: zone -> { { name, x, y, z, yaw, tilt, roll, fov } }
-    npcs_show = true,    -- stored NPCs shown round the camera while it's on (npcs.lua)
+    npcs_show = true,    -- stored NPCs shown while the camera is on (npcs.lua)
     seeded = false,      -- the freecam addon's keys taken over, once
 }
 local config = vana.settings.register({ defaults = DEFAULTS })
@@ -547,7 +547,7 @@ local HELP = {
     '/photo orbit [off]: the camera circles your character or your target',
     '/photo spot [name]: keeps where the camera is  |  /photo spot go <number or name>  |  /photo spot list',
     '/photo look <name or off>  |  /photo grid <name>  |  /photo frame <name>  |  /photo scale <pct or auto>',
-    '/photo npcs store, stop: keeps the NPCs you pass  |  /photo npcs clear  |  /photo npcs on, off: shown round the camera',
+    '/photo npcs store, stop: keeps the NPCs you pass  |  /photo npcs clear  |  /photo npcs on, off: shown with the camera',
 }
 
 local OFF_WORDS = { off = true, zone = true, real = true, reset = true, none = true }
@@ -755,7 +755,7 @@ vana.events.on('command', function (e)
         elseif word == 'on' or word == 'off' then
             cfg.npcs_show = word == 'on'
             C.keep()
-            say(cfg.npcs_show and 'Stored NPCs are shown round the camera.' or 'Stored NPCs are not shown.')
+            say(cfg.npcs_show and 'Stored NPCs are shown while the camera is on.' or 'Stored NPCs are not shown.')
         else
             tell(NP.count() .. ' NPCs stored for this zone' .. (NP.storing() and ', storing' or '') .. '. /photo npcs store, stop, clear, on, off')
         end
