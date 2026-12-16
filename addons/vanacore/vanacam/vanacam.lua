@@ -17,7 +17,7 @@ In game (/vanacam and /freecam work as well as /photo):
   /photo orbit [off]            the camera circles your character or your target
   /photo spot [name]            keeps where the camera is, for this zone; /photo spot go <number or name> goes back
   /photo look <name|off>        a look: the picture's colour and focus under a name
-  /photo npcs store|stop|clear|on|off  NPCs kept as you pass them, shown round the camera wherever it is
+  /photo npcs store|stop|clear|on|off  NPCs kept as you pass them, shown wherever the camera is
   /photo grid <name> | frame <name>  the framing guides
   /photo scale <pct|auto>       the window's size, 60 to 250
   /photo help                   this list
@@ -64,7 +64,7 @@ local DEFAULTS = {
     looks = {},          -- your own looks: { name, v = { key -> text } }
     favs = {},           -- starred animation clips: { race, cat, entry, stem, name }
     spots = {},          -- camera spots by zone: zone -> { { name, x, y, z, yaw, tilt, roll, fov } }
-    npcs_show = true,    -- stored NPCs shown round the camera while it's on (npcs.lua)
+    npcs_show = true,    -- stored NPCs shown while the camera is on (npcs.lua)
     seeded = false,      -- the freecam addon's keys taken over, once
 }
 local config = vana.settings.register({ defaults = DEFAULTS })
@@ -149,6 +149,8 @@ local TL = require('tools')(C)
 C.TL = TL
 local NP = require('npcs')(C)
 C.NP = NP
+local SN = require('scene')(C)
+C.SN = SN
 local V = nil
 
 -------------------------------------------------------------------------------
@@ -214,6 +216,7 @@ local function anim_off()
     end
     st.anim_cat, st.anim_entry, st.anim_stem, st.anim_clips, st.anim_clips_for, st.anim_pending = 0, 0, '', nil, nil, nil
 end
+C.anim_off = anim_off
 
 -------------------------------------------------------------------------------
 -- The camera and the window
@@ -484,6 +487,7 @@ vana.events.on('present', function ()
         SQ.update(now, cs)
         TL.update(now, dt, cs)
         NP.tick()
+        SN.update(on)
     end)
     if not ok then fail('present', err) end
     -- a key being asked for whose page wasn't drawn (the window or the settings shut): the keys are the game's again
@@ -523,6 +527,18 @@ end)
 
 -- Escape with the camera on and the window hidden (its minus) or shut: the window again. Not while typing (the chat line,
 -- a text box) or with a game menu open: Escape is the game's then. Taken, so the game doesn't also have it.
+-- Ctrl+S: the picked sequence's scene saved (scene.lua), with the camera on or the window up
+vana.events.on('key', function (wparam, lparam, blocked)
+    if wparam ~= 0x53 or blocked or bit.band(lparam, 0xC0000000) ~= 0 then return false end
+    if st.typing or not (visible() or camera.state().on) then return false end
+    local io = imgui.GetIO()
+    if io == nil or not io.KeyCtrl or io.KeyShift or io.KeyAlt then return false end
+    local world = vana.game.world()
+    if world ~= nil and world.chat_open then return false end
+    SN.save()
+    return true
+end)
+
 vana.events.on('key', function (wparam, lparam, blocked)
     if wparam ~= 0x1B or blocked or bit.band(lparam, 0xC0000000) ~= 0 then return false end -- (a release, or a repeat)
     if visible() or st.typing or not camera.state().on then return false end
@@ -547,7 +563,7 @@ local HELP = {
     '/photo orbit [off]: the camera circles your character or your target',
     '/photo spot [name]: keeps where the camera is  |  /photo spot go <number or name>  |  /photo spot list',
     '/photo look <name or off>  |  /photo grid <name>  |  /photo frame <name>  |  /photo scale <pct or auto>',
-    '/photo npcs store, stop: keeps the NPCs you pass  |  /photo npcs clear  |  /photo npcs on, off: shown round the camera',
+    '/photo npcs store, stop: keeps the NPCs you pass  |  /photo npcs clear  |  /photo npcs on, off: shown with the camera',
 }
 
 local OFF_WORDS = { off = true, zone = true, real = true, reset = true, none = true }
@@ -755,7 +771,7 @@ vana.events.on('command', function (e)
         elseif word == 'on' or word == 'off' then
             cfg.npcs_show = word == 'on'
             C.keep()
-            say(cfg.npcs_show and 'Stored NPCs are shown round the camera.' or 'Stored NPCs are not shown.')
+            say(cfg.npcs_show and 'Stored NPCs are shown while the camera is on.' or 'Stored NPCs are not shown.')
         else
             tell(NP.count() .. ' NPCs stored for this zone' .. (NP.storing() and ', storing' or '') .. '. /photo npcs store, stop, clear, on, off')
         end
