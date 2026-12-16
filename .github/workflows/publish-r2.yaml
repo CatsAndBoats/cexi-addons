@@ -10,7 +10,7 @@ name: Publish to R2
 
 # Publishes one named commit of main, never "whatever main is now": the dry run prints the commit, and the real run
 # is given the same one. R2 records which commit each addon is live from (launcher/cexi_addons_published.json).
-# The job runs in the "release" environment: its R2 secrets are only handed over once a reviewer approves the run.
+# The job runs in the "release" environment, which hands its R2 secrets only to runs from main. No reviewer approves it.
 
 on:
   workflow_dispatch:

@@ -9,7 +9,7 @@ run-name: "Release ${{ inputs.addon }}${{ inputs.force && ' (replace)' || '' }}$
 # Then ffxiprivateservers.com is told, so the addon's listing there is updated at once (notify_ffxips.py), and the same
 # commit of each released addon is published to the VanaCore build on R2 (publish_r2.py, as Publish to R2 does), so the
 # launcher ships the version VanaStore offers and never puts an older one back over it. That job runs in the "release"
-# environment: its R2 secrets are only handed over once a reviewer approves it.
+# environment, which hands its R2 secrets only to runs from main. No reviewer approves it.
 #
 # Nothing outlives the run but the releases: packages are built in the runner's temp folder, uploaded and deleted, no
 # workflow artifact is ever uploaded, and the last step deletes every workflow artifact in the repo, from any workflow.
