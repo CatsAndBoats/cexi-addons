@@ -44,7 +44,7 @@ Settings: settings\addons\vanamaps\settings.json; pins: settings\addons\vanamaps
 
 addon.name    = 'vanamaps'
 addon.author  = 'Carver'
-addon.version = '1.6.0'
+addon.version = '1.6.1'
 addon.desc    = 'VanaMaps: interactive maps of every zone, with pins you can share in chat; on CatsEyeXI, every zone\'s monsters and a card for the one you target.'
 
 local imgui = vana.imgui
@@ -557,12 +557,17 @@ function C.open_mini(on)
     end
 end
 
--- Whether the minimap is on the screen: open, and not put away for the window (a setting); and always while the settings
--- are up, on either tab (its own are seen on it, and it isn't put away for the Main Viewer's)
+-- Whether the minimap is on the screen: open, and not put away for the window (a setting) unless the settings are up.
+-- (Its own page opens it for real: see mini_page. A minimap seen only while the settings were up went with them, and
+-- looked switched on when it wasn't.)
 function C.mini_shown()
-    if not cfg.bare_enabled then return false end
-    if st.open and st.settings_open then return true end
-    return ns.open and not (st.open and cfg.bare_hide)
+    if not cfg.bare_enabled or not ns.open then return false end
+    return not (st.open and cfg.bare_hide and not st.settings_open)
+end
+-- the minimap's page in the settings, up: the minimap is opened, so what's set there is seen on it, and it stays once
+-- they close
+local function mini_page()
+    if st.open and st.settings_open and st.set_tab == 'mini' and cfg.bare_enabled and not ns.open then C.open_mini(true) end
 end
 -- it comes up: on you, unless it was left looking at somewhere else
 local function seat_mini()
@@ -1032,6 +1037,7 @@ function C.use_mini(on)
     cfg.bare_enabled = on
     if not KEYS.capture then KEYS.bind() end
     config:save()
+    if on then C.open_mini(true) end -- (turned on, it's on the screen)
 end
 
 -- While one of our text boxes has the keyboard, the keys type their letter instead of closing the map
@@ -1935,6 +1941,7 @@ vana.events.on('present', function ()
         home_hide(false)
     end
     ZOOM.save()
+    mini_page()
     local mini = C.mini_shown()
     for s, on in pairs({ [st] = st.open, [ns] = mini }) do
         s.anim = U.lerp(s.anim, on and 1 or 0, math.min(1, dt * (on and 9 or 14)))

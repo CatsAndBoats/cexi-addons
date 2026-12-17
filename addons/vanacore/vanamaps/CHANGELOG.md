@@ -1,5 +1,11 @@
 # VanaMaps changes
 
+## 1.6.1 (2026-12-17)
+
+- **The minimap stays on the screen once its settings close.** The Minimap tab of the settings showed it even when it
+  wasn't open, so Enable On-Screen Minimap looked on, and the minimap went as the window closed. The tab now opens it
+  for real, and turning Enable On-Screen Minimap on opens it too. The Main Viewer tab shows it only if it's open.
+
 ## 1.6.0 (2026-12-16)
 
 ### Minimap

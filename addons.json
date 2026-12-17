@@ -667,7 +667,7 @@
       "launcher": {
         "n": "vanamaps",
         "a": "Carver",
-        "v": "1.6.0",
+        "v": "1.6.1",
         "d": "VanaMaps: interactive maps of every zone, with pins you can share in chat; on CatsEyeXI, every zone's monsters and a card for the one you target.",
         "l": "",
         "sd": "-",
@@ -694,7 +694,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-16T16:44:34Z",
+      "updated": "2026-12-17T23:32:05Z",
       "manifest": "manifests/a_vanamaps.json"
     },
     "a_vanaradio": {
