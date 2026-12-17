@@ -1,0 +1,49 @@
+name: VanaStore Featured
+
+# Picks the day's featured addon for VanaStore's Browse page and puts it on R2 as vanastore/featured.json
+# (launcher.catseyexi.com). Only trusted addons; the five newest, five most recently updated, five most downloaded and
+# five least downloaded, one of those lists drawn by weight (30/30/20/20) and one addon from it. See
+# .github/scripts/vanastore_featured.py.
+#
+# Secrets, the "release" environment's (as Publish to R2): R2_S3_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
+# R2_BUCKET, and optionally CLOUDFLARE_ZONE_ID + CLOUDFLARE_API_TOKEN for the cache purge.
+
+on:
+  schedule:
+    # 00:07 UTC daily: a new pick as the day turns. Off the hour on purpose: scheduled jobs queue heavily at :00.
+    - cron: "7 0 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print the pick and write nothing
+        type: boolean
+        default: false
+
+concurrency:
+  group: r2-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  pick:
+    name: Pick the featured addon
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: release
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Pick and publish
+        env:
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+          R2_S3_ENDPOINT: ${{ secrets.R2_S3_ENDPOINT }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python3 .github/scripts/vanastore_featured.py $DRY_RUN
