@@ -6,8 +6,8 @@
  "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/vanacore/vanastore/",
  "files": {
   "catalog.lua": {
-   "h": "c35f6d",
-   "s": 47653
+   "h": "832799",
+   "s": 48071
   },
   "downloads.lua": {
    "h": "d4b523",
@@ -78,8 +78,8 @@
    "s": 31741
   },
   "views.lua": {
-   "h": "87bf96",
-   "s": 64356
+   "h": "269660",
+   "s": 65379
   }
  }
 }

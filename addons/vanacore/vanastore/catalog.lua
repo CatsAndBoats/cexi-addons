@@ -16,7 +16,8 @@
 -- (D.installs: the one place that says which), whose file the site hosts itself, with a whole sha256 and
 -- a download address on the site. Trusted or not: one the site hasn't reviewed is `unreviewed`, and the window asks
 -- before it is fetched. Native code (a plugin's package, VanaCore installing its DLL into plugins\<ashita|windower>\)
--- only when the site has reviewed and approved the very file, and says so (trusted, nativeCode false). Never a file the
+-- only when the site has reviewed and approved the very file, and says so (trusted, reviewStatus approved; nativeCode
+-- says only that it holds native code). Never a file the
 -- site's virus scan hasn't passed, never one the site's review turned down, never the store itself
 -- (it ships with VanaCore and updates itself from GitHub, updater.lua, and isn't listed at all).
 local U = require('ui')
@@ -146,7 +147,7 @@ local function text_of(v, fallback) return type(v) == 'string' and v or fallback
 D.FRAMEWORKS = {
     vanacore = { name = 'VanaCore', family = 'vanacore', dir = 'vanacore' },
     ['ashita-addon'] = { name = 'Ashita', family = 'ashita', dir = 'ashita' },
-    ['ashita-plugin'] = { name = 'Ashita plugin', family = 'ashita', plugin = true },
+    ['ashita-plugin'] = { name = 'Ashita plugin', family = 'ashita', plugin = true, host = 'ashita' },
     windower = { name = 'Windower', family = 'windower', dir = 'windower' },
 }
 D.DIRS = { 'vanacore', 'ashita', 'windower' }
@@ -289,8 +290,11 @@ local function entry(raw)
             if type(f) == 'string' and f:lower() == 'plugin.json' then a.plugin = true end
         end
     end
+    -- (or a plugin the site lists as one: an Ashita plugin's zip, its DLL in the folder of its name, whose host VanaCore
+    -- reads from the DLL itself)
+    if kind ~= nil and kind.plugin == true then a.plugin, a.host = true, kind.host end
     if a.plugin then
-        a.plain, a.dir, a.framework_name = false, nil, 'Plugin'
+        a.plain, a.dir, a.framework_name = false, nil, kind and kind.plugin and kind.name or 'Plugin'
         local folders = type(layout.rootFolders) == 'table' and layout.rootFolders or {}
         local folder = text_of(raw.packageName) or (#folders == 1 and text_of(folders[1])) or nil
         if folder ~= nil and folder:match('^[%w_.%-]+$') and #folder <= 64 and not folder:find('..', 1, true) then
@@ -334,9 +338,9 @@ local function entry(raw)
     -- why it can't be installed from here, if it can't (see the top of this file)
     -- (from `trusted`, not from the review's word alone: an approval of a file since replaced comes as trusted = false)
     if not a.trusted and a.review == 'denied' then a.locked = 'denied'
-    elseif a.native then a.locked = 'plugin'
+    elseif a.native and not (a.trusted and a.review == 'approved') then a.locked = 'plugin'
     elseif not a.virus_scanned then a.locked = 'scan' -- (the site's virus scanner hasn't passed the file it serves)
-    elseif not D.installs(framework, a.plain) then a.locked = 'framework'
+    elseif not a.plugin and not D.installs(framework, a.plain) then a.locked = 'framework'
     elseif a.name ~= nil and (D.RESERVED[a.dir] or {})[a.name] then a.locked = 'reserved' -- (one of VanaCore's own, or a library)
     elseif a.plain and a.name == nil then a.locked = 'package' -- (no folder name to install it under)
     elseif a.plugin and a.name == nil then a.locked = 'package' -- (a plugin's package with no name to find it by)

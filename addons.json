@@ -796,7 +796,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-17T22:40:56Z",
+      "updated": "2026-12-17T22:57:22Z",
       "manifest": "manifests/a_vanastore.json"
     },
     "a_autojoin": {
