@@ -116,7 +116,8 @@ def main(argv=None):
     cfg = P.config_from_env()
     P.R2(cfg).put(KEY, data=json.dumps(out, indent=2).encode("utf-8"), content_type="application/json")
     print(f"put {KEY}")
-    P.purge(cfg, [KEY])
+    # (VanaStore asks for it with ?d=<the day>, an address Cloudflare caches on its own: both are cleared)
+    P.purge(cfg, [KEY, f"{KEY}?d={day}"])
     return 0
 
 
