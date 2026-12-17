@@ -1,6 +1,7 @@
 """Picks the day's featured addon for VanaStore and puts it on R2 as vanastore/featured.json.
 
-Only addons the site has reviewed (trusted) are considered. Four lists of five are made from them:
+Only addons the site has reviewed (trusted) and that have at least one picture are considered. Four lists of five
+are made from them:
 
   new       the five most recently added
   updated   the five most recently updated
@@ -12,7 +13,7 @@ that is empty is left out of the draw. The draw is seeded with the UTC date, so 
 the same addon.
 
 VanaStore reads https://launcher.catseyexi.com/vanastore/featured.json and features the named addon on the front of
-Browse; with no file, or one naming an addon that isn't in its catalog or isn't trusted, it falls back to the site's
+Browse; with no file, or one naming an addon that isn't in its catalog, isn't trusted or has no picture, it falls back to the site's
 own featured addon.
 
   python vanastore_featured.py [--dry-run] [--date YYYY-MM-DD] [--catalog FILE]
@@ -40,11 +41,18 @@ def fetch_catalog():
         return json.load(resp)
 
 
+def has_picture(a):
+    shots = a.get("screenshots")
+    if not isinstance(shots, list):
+        return False
+    return any((isinstance(s, str) and s) or (isinstance(s, dict) and isinstance(s.get("url"), str) and s["url"]) for s in shots)
+
+
 def lists_of(doc):
     addons = doc.get("addons") if isinstance(doc, dict) else None
     if not isinstance(addons, list):
         raise SystemExit("the catalog has no list of addons")
-    trusted = [a for a in addons if isinstance(a, dict) and a.get("trusted") is True and a.get("slug")]
+    trusted = [a for a in addons if isinstance(a, dict) and a.get("trusted") is True and a.get("slug") and has_picture(a)]
 
     def by(key, reverse):
         # (ties fall back to the slug, so the lists are the same however the site orders them)

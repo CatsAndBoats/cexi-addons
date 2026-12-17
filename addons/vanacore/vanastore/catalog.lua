@@ -802,8 +802,9 @@ function D.fetch_daily()
 end
 function D.featured()
     local pick = D.daily and D.by_slug and D.by_slug[D.daily.slug]
-    if pick and pick.trusted then return pick, D.daily.category end
-    for _, a in ipairs(D.addons) do if a.featured then return a end end
+    -- (only a trusted addon with a picture: the panel is made around it)
+    if pick and pick.trusted and #pick.shots > 0 then return pick, D.daily.category end
+    for _, a in ipairs(D.addons) do if a.featured and #a.shots > 0 then return a end end
     return nil
 end
 

@@ -8,7 +8,7 @@ Browse them, read about one, install it, update it, and switch it on or off with
   made for it and those for any server), the framework and the order, and two buttons beside them show the lists as
   cards or as a compact list. Each addon has a page of its own: its pictures as a banner (click for the next), its
   name and button on a bar under it, then its details beside its description.
-- **Featured addon.** The top of Browse features one reviewed addon a day, picked from the newest, the latest
+- **Featured addon.** The top of Browse features one reviewed addon with a picture a day, picked from the newest, the latest
   updated, the most downloaded and the least downloaded (a daily job in this repository, `vanastore-featured.yaml`).
 - **Downloads and order.** Every card shows how many times the addon has been downloaded from the site. The Sort
   dropdown at the top right orders a list: Recommended (reviewed addons first, then the ones made for your server, the
