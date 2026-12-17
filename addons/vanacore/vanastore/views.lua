@@ -1120,6 +1120,23 @@ return function (C)
     ---------------------------------------------------------------------------
 
     local ROW, LBL = 28, 110 -- (a row's height, and where its control starts after its name)
+
+    -- The main menu's Addons button, which opens the store: VanaCore's [client] mainmenu.addons, on unless it's 0 (looked
+    -- at once a second while the settings are open)
+    local menu_at, menu_on
+    local function menu_button()
+        local now = vana.time.clock()
+        if menu_at == nil or now - menu_at > 1 or now < menu_at then
+            local ok, v = pcall(vana.config.get, 'client', 'mainmenu.addons')
+            menu_at, menu_on = now, not (ok and tonumber(v or '') == 0)
+        end
+        return menu_on
+    end
+    local function set_menu_button(on)
+        pcall(vana.config.set, 'client', 'mainmenu.addons', on and '1' or '0')
+        menu_at, menu_on = vana.time.clock(), on
+    end
+
     function V.settings(dl, x, y, w, h)
         U.panel(dl, x, y, w, h, P.glass, 1, S(10), P.line)
         local cx, cw = x + S(16), math.min(w - S(32), S(520))
@@ -1162,6 +1179,11 @@ return function (C)
         local pad_on = PAD.enabled()
         local nv = G.switch(dl, '##vs_pad', cx, cy + S(ROW) / 2, 'Move through the store with a controller (every addon window)', pad_on)
         if nv ~= pad_on then PAD.set_enabled(nv) end
+        cy = cy + S(ROW) + S(8)
+        cy = G.section(dl, cx, cy, cw, 'MAIN MENU', L.CP.list)
+        local menu_on = menu_button()
+        local mv = G.switch(dl, '##vs_menu', cx, cy + S(ROW) / 2, 'Addons button in the main menu, under Config', menu_on)
+        if mv ~= menu_on then set_menu_button(mv) end
         cy = cy + S(ROW) + S(8)
         cy = G.section(dl, cx, cy, cw, 'ABOUT', L.CP.info) + S(4)
         local about = 'VanaStore ' .. tostring(C.version) .. '. Addons are listed, checked and hosted by ffxiprivateservers.com; '

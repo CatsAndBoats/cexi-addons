@@ -68,7 +68,7 @@ Browse them, read about one, install it, update it, and switch it on or off with
 | `/store sort <order>` | `recommended`, `downloads`, `newest`, `updated` or `name` |
 | `/store scale <pct\|auto>` | The window's size, 60 to 250 |
 | `/store list` / `/store cards` | Shows the lists as compact rows, or as cards |
-| `/store settings` | Theme, size, opacity, controller |
+| `/store settings` | Theme, size, opacity, controller, and the main menu's Addons button (under Config, opening the store) |
 | `/store downloads` | The Downloads page (Stone Relief's textures) |
 | `/store update` | Looks for a newer VanaStore now; `off` / `on` switch the look at each start; `from <url>` / `from default` points it at a copy of `addons.json` (its `manifests` and `addons` folders beside it) for testing |
 
