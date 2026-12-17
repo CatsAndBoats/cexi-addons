@@ -433,12 +433,20 @@ end
 local FIELD = { InputTextCursor = 33, TextDisabled = 1, TextSelectedBg = 53, active_frame = -10, state = {}, GOLD = '#FFD166', PAD = 9 }
 G.FIELD = FIELD
 
--- At the cursor (SetCursorScreenPos first); `height` for one of several lines. Returns changed, active, submitted (Enter),
--- and whether it was just left.
-function G.field(id, hint, buf, width, size, max, height)
+-- At the cursor (SetCursorScreenPos first); `height` for one of several lines; fits(text), what's typed past it taken back
+-- as it's typed (the letters before the caret). Returns changed, active, submitted (Enter), and whether it was just left.
+function G.field(id, hint, buf, width, size, max, height, fits)
     local im = imgui
     local fs = FIELD.state[id]
     if fs == nil then fs = { trust = false, last = buf[1] or '', edit_at = 0 } FIELD.state[id] = fs end
+    if fits ~= nil and fs.keep == nil then
+        fs.keep = function (data)
+            while data.BufTextLen > 0 and not fits(data.Buf) do
+                data:DeleteChars(data.CursorPos > 0 and data.CursorPos - 1 or data.BufTextLen - 1, 1)
+            end
+            return 0
+        end
+    end
     im.SetNextItemWidth(width)
     im.PushStyleColor(FIELD.InputTextCursor, U.rgba(FIELD.GOLD))
     im.PushStyleColor(FIELD.TextDisabled, U.rgba(P.faint))
@@ -450,7 +458,8 @@ function G.field(id, hint, buf, width, size, max, height)
         if height then
             changed = im.InputTextMultiline(id, buf, max or 200, { width, height }, 0)
         else
-            changed = im.InputTextWithHint(id, hint, buf, max or 48, 64) -- 64: EnterReturnsTrue (ImGui 1.92)
+            -- 64: EnterReturnsTrue; 8388608: CallbackEdit (ImGui 1.92)
+            changed = im.InputTextWithHint(id, hint, buf, max or 48, 64 + (fs.keep ~= nil and 8388608 or 0), fs.keep)
             submitted = changed
             caret_x = im.CalcTextSize(buf[1] or '')
         end

@@ -10,6 +10,7 @@ Rearrange is kept for when VanaSort is off.
 
 In game:
   /vanasort                         the window, on or off
+  /vanasort mini                    the window minimised to a small icon, or back (the icon: click it, drag it)
   /vanasort <page>                  the window at that page: items, magic, trusts, abilities or menu
   /vanasort <page> on | off         VanaSort's order for it, or the game's
   /vanasort <page> by <order>       what it's sorted by (/vanasort <page> orders lists them)
@@ -28,8 +29,8 @@ Settings: settings\addons\vanasort\settings.json.
 
 addon.name    = 'vanasort'
 addon.author  = 'vekien'
-addon.version = '1.1.0'
-addon.desc    = "VanaSort: the game's lists in your order. Bags, magic, trusts, abilities and the main menu."
+addon.version = '1.2.0'
+addon.desc    = "VanaSort: the game's lists in your order. Bags, magic, trusts, abilities, the main menu and the Action Menu."
 
 if vana.imgui == nil then
     print('vanasort needs a newer VanaCore.Core.dll (vana.imgui)')
@@ -42,6 +43,7 @@ local I = require('items')
 local L = require('lists')
 local M = require('mainmenu')
 local C = require('categories')
+local Icon = require('icon')
 local P = U.P
 
 -- Only the bags are sorted until the player says so: the other lists may be in an order made with Rearrange
@@ -53,7 +55,11 @@ local config = vana.settings.register({
         trusts = { on = false, first = 'role', second = 'job', by_name = true, groups = {} },
         abilities = { on = false, first = 'job', second = 'level', by_name = true, groups = {}, view = 'ability' },
         menu = { on = false, first = 'game', order = {}, hidden = {} },
+        action = { on = false, first = 'game', order = {}, hidden = {} },
         theme = 'aurora', scale = 0, -- percent; 0 fits the screen
+        mini = false, icon_x = -1, icon_y = -1, -- minimised to its icon (icon.lua), and where the icon is (-1: not moved)
+        icon = {}, -- how the icon looks (icon.lua's I.DEFAULTS, filled in by check_settings; the Settings page)
+        main_button = false, main_label = 'VanaSort', -- VanaSort's button in the game's main menu, and its name there
     },
 })
 local cfg = config.data
@@ -74,14 +80,18 @@ local ITEMS = {
         { id = 15, name = 'Mog Wardrobe 7' }, { id = 16, name = 'Mog Wardrobe 8' },
     },
 }
-local MENU = { id = 'menu', list = 'menu', label = 'Main Menu', what = 'main menu', keys = M.KEYS, KEY = M.KEY }
+-- (menu: the page's buttons, mainmenu.lua's)
+local MENU = { id = 'menu', list = 'menu', label = 'Main Menu', what = 'main menu', keys = M.KEYS, KEY = M.KEY, menu = M }
+local ACTION = {
+    id = 'action', list = 'action', label = 'Action Menu', what = 'Action Menu', keys = M.KEYS, KEY = M.KEY, menu = M.action,
+}
 for id, set in pairs({
     magic = { list = 'magic', label = 'Magic', what = 'magic' }, trusts = { list = 'magic', label = 'Trusts', what = 'trusts' },
     abilities = { list = 'abilities', label = 'Abilities', what = 'abilities' },
 }) do
     for k, v in pairs(set) do L.PAGES[id][k] = v end
 end
-local PAGES = { ITEMS, L.PAGES.magic, L.PAGES.trusts, L.PAGES.abilities, MENU }
+local PAGES = { ITEMS, L.PAGES.magic, L.PAGES.trusts, L.PAGES.abilities, MENU, ACTION }
 local PAGE = {}
 for _, page in ipairs(PAGES) do PAGE[page.id] = page end
 
@@ -95,6 +105,18 @@ local V = {
     made = 0,    -- goes up with each new order: a preview made before it is made again
     open = false, anim = 0, errors = 0, failed = {},
 }
+
+-- The window opened, minimised to its icon, or shut (icon and all). Minimised is kept, so the icon is back after a
+-- reload or the next login.
+local function set_mini(on)
+    if cfg.mini ~= on then
+        cfg.mini = on
+        config:save()
+    end
+end
+function V.restore() V.open = true set_mini(false) end
+function V.minimise() V.open = false set_mini(true) end
+function V.close() V.open = false set_mini(false) end
 
 function V.tell(text) vana.chat.write('[VanaSort] ' .. text, 106) end
 function V.fail(where, err)
@@ -114,15 +136,21 @@ end
 local function check_settings()
     if PAGE[cfg.page] == nil then cfg.page = 'items' end
     if type(cfg.scale) ~= 'number' then cfg.scale = 0 end
+    if type(cfg.mini) ~= 'boolean' then cfg.mini = false end
+    if type(cfg.icon_x) ~= 'number' then cfg.icon_x = -1 end
+    if type(cfg.icon_y) ~= 'number' then cfg.icon_y = -1 end
+    cfg.icon = Icon.check(cfg.icon)
+    if type(cfg.main_button) ~= 'boolean' then cfg.main_button = false end
+    cfg.main_label = V.clean_label(cfg.main_label)
     for _, page in ipairs(PAGES) do
         local defaults = config.defaults[page.id]
         if type(cfg[page.id]) ~= 'table' then cfg[page.id] = {} end
         local set = cfg[page.id]
         if type(set.on) ~= 'boolean' then set.on = defaults.on end
         if page.KEY[set.first] == nil then set.first = defaults.first end
-        if page == MENU then
+        if page.menu ~= nil then
             if type(set.order) ~= 'table' then set.order = {} end
-            set.hidden = M.hidden(set.hidden)
+            set.hidden = page.menu.hidden(set.hidden)
         else
             if type(set.by_name) ~= 'boolean' then set.by_name = true end
             if page.KEY[set.second] == nil or set.second == 'name' or set.second == set.first then set.second = 'none' end
@@ -151,7 +179,7 @@ end
 -------------------------------------------------------------------------------
 
 function V.ready(page)
-    if page == MENU then return true end
+    if page.menu ~= nil then return true end
     if page == ITEMS then return I.ready end
     return L.ready
 end
@@ -184,8 +212,16 @@ end
 -- A page's choices given to VanaCore. A list takes a new order the next time it opens.
 local function hand_page(page)
     if not V.ready(page) then return end
-    if page == MENU then
-        hand_over('menu', cfg.menu.on and M.order(cfg.menu.first, cfg.menu.order) or nil, { hide = cfg.menu.hidden })
+    if page.menu ~= nil then
+        -- (an added button by vana.sort's name for it, on a VanaCore that places added buttons; else it goes last)
+        local set = cfg[page.id]
+        local order = set.on and {} or nil
+        for _, id in ipairs(order ~= nil and page.menu.order(set.first, set.order) or {}) do
+            local button = page.menu.BUTTON[id]
+            if not button.ours then order[#order + 1] = id
+            elseif vana.sort ~= nil and (vana.sort.menu_extras or 0) > 0 then order[#order + 1] = button.sort_name or id end
+        end
+        hand_over(page.list, order, { hide = set.hidden })
     elseif page == ITEMS then
         hand_over('items', cfg.items.on and V.ranks.items or nil, { within = V.by_name(ITEMS) and 'az' or 'game' })
     elseif page.list == 'magic' then
@@ -203,7 +239,7 @@ local function hand_page(page)
 end
 
 local function apply(page)
-    if V.ready(page) and page ~= MENU then make_ranks(page) end
+    if V.ready(page) and page.menu == nil then make_ranks(page) end
     hand_page(page)
 end
 
@@ -225,7 +261,7 @@ function V.set_on(page, on)
 end
 function V.set_first(page, id)
     local set = cfg[page.id]
-    if page == MENU and id == 'own' and #set.order == 0 then set.order = M.order(set.first) end
+    if page.menu ~= nil and id == 'own' and #set.order == 0 then set.order = page.menu.order(set.first) end
     set.first = id
     if set.second == id then set.second = 'none' end
     V.changed(page)
@@ -271,30 +307,114 @@ function V.put(item, category)
     V.changed(ITEMS)
 end
 
--- The main menu's order as it's shown, top to bottom, and the hidden ones as a set
-function V.buttons()
-    local _, hidden = M.hidden(cfg.menu.hidden)
-    return M.order(cfg.menu.first, cfg.menu.order), hidden
-end
-function V.set_buttons(list)
-    cfg.menu.first, cfg.menu.order = 'own', list
-    V.changed(MENU)
-end
--- False, and nothing done, for the last button left
-function V.hide_button(id, hide)
-    local list, hidden = {}, select(2, V.buttons())
-    hidden[id] = hide or nil
-    for _, button in ipairs(M.BUTTONS) do
-        if hidden[button.id] then list[#list + 1] = button.id end
+-- VanaSort's button in the game's main menu (the Settings page): a VanaCore that takes buttons there, and the setting
+function V.can_main_button()
+    if vana.gameui == nil or vana.gameui.elements == nil then return false end
+    local ok, elements = pcall(vana.gameui.elements)
+    for _, element in ipairs(ok and type(elements) == 'table' and elements or {}) do
+        if element.id == 'main_menu' then
+            for _, action in ipairs(element.actions or {}) do
+                if action == 'add' then return true end
+            end
+        end
     end
-    if #list >= #M.BUTTONS then return false end
-    cfg.menu.hidden = list
-    V.changed(MENU)
-    return true
+    return false
 end
-function V.show_buttons()
-    cfg.menu.hidden = {}
+-- Whether a main menu button can have this name: letters, digits and spaces that fit on it (vana.gameui.label_fits; a
+-- VanaCore without it, 10 letters)
+function V.label_fits(text)
+    local gameui = vana.gameui
+    if gameui ~= nil and gameui.label_fits ~= nil then return gameui.label_fits(text) end
+    return text:find('%S') ~= nil and #text <= 10 and text:find('[^%w ]') == nil
+end
+-- A name the game's menu can show (its end left off until it fits), else VanaSort's own
+function V.clean_label(text)
+    text = type(text) == 'string' and text:gsub('[^%w ]', ''):gsub('^%s+', ''):gsub('%s+$', '') or ''
+    while text ~= '' and not V.label_fits(text) do text = text:sub(1, -2):gsub('%s+$', '') end
+    return text ~= '' and text or 'VanaSort'
+end
+local function put_main_button()
+    local on = cfg.main_button and V.can_main_button()
+    M.OURS.name = cfg.main_label
+    M.set_ours(on)
+    if on then
+        pcall(vana.gameui.remove, 'main_menu') -- (a new name: the button made again)
+        pcall(vana.gameui.add, 'main_menu', cfg.main_label, function () V.restore() end)
+    elseif vana.gameui ~= nil and vana.gameui.remove ~= nil then
+        pcall(vana.gameui.remove, 'main_menu')
+    end
+end
+function V.set_main_button(on)
+    cfg.main_button = on
+    put_main_button()
     V.changed(MENU)
+end
+function V.set_main_label(text)
+    text = V.clean_label(text)
+    if text == cfg.main_label then return end
+    cfg.main_label = text
+    put_main_button()
+    config:save()
+end
+
+-- The buttons added to the main menu and Action Menu now (the player's in /vana and other addons'), among the game's on
+-- their pages. Asked again at most every second while a page is open: a change re-gives that menu's order, which names
+-- them.
+local added_at, added_key = -1, {}
+local function added_to(items)
+    local list, key = {}, {}
+    if vana.sort ~= nil and vana.sort[items] ~= nil then
+        local ok, _, added = pcall(vana.sort[items])
+        for _, button in ipairs(ok and type(added) == 'table' and added or {}) do
+            if type(button) == 'table' and type(button.id) == 'string' and type(button.name) == 'string' then
+                list[#list + 1] = { id = button.id, name = button.name, ours = true, added = true }
+                key[#key + 1] = button.id .. '=' .. button.name
+            end
+        end
+    end
+    return list, table.concat(key, '|')
+end
+function V.check_added(force)
+    local now = os.clock()
+    if not force and now - added_at < 1 then return end
+    added_at = now
+    for page, items in pairs({ [MENU] = 'menu_items', [ACTION] = 'action_items' }) do
+        local list, key = added_to(items)
+        if key ~= added_key[page.id] then
+            added_key[page.id] = key
+            if page == MENU then M.set_others(list) else M.action.set_added(list) end
+            if not force then apply(page) end
+        end
+    end
+end
+
+-- A menu page's order as it's shown, top to bottom, and the hidden ones as a set
+function V.buttons(page)
+    local set = cfg[page.id]
+    local _, hidden = page.menu.hidden(set.hidden)
+    return page.menu.order(set.first, set.order), hidden
+end
+function V.set_buttons(page, list)
+    cfg[page.id].first, cfg[page.id].order = 'own', list
+    V.changed(page)
+end
+-- False, and nothing done, for the last button left. VanaSort's own in the main menu is the setting's; one added to the
+-- Action Menu can't be hidden here (it's taken out where it was added).
+function V.hide_button(page, id, hide)
+    local button = page.menu.BUTTON[id]
+    if button ~= nil and button.ours then
+        if page == MENU and id == M.OURS.id then V.set_main_button(not hide) end
+        return true
+    end
+    local list, hidden = {}, select(2, V.buttons(page))
+    hidden[id] = hide or nil
+    for _, each in ipairs(page.menu.BUTTONS) do
+        if hidden[each.id] then list[#list + 1] = each.id end
+    end
+    if #list >= page.menu.GAME then return false end
+    cfg[page.id].hidden = list
+    V.changed(page)
+    return true
 end
 
 -------------------------------------------------------------------------------
@@ -304,7 +424,7 @@ end
 local function describe(page)
     local set = cfg[page.id]
     local text = page.KEY[set.first].name
-    if page == MENU then return text .. (#set.hidden > 0 and (', %d hidden'):format(#set.hidden) or '') end
+    if page.menu ~= nil then return text .. (#set.hidden > 0 and (', %d hidden'):format(#set.hidden) or '') end
     if set.first ~= 'name' then
         if set.second ~= 'none' then text = text .. ', then ' .. page.KEY[set.second].name:lower() end
         text = text .. (set.by_name and ', then A to Z' or ", then the game's order")
@@ -324,6 +444,7 @@ function V.status(page)
     if not cfg[page.id].on then return 'Off: your ' .. page.what .. ' in the order the game has.', P.dim end
     if now.state == 'held' then return 'The ' .. now.holder .. ' addon is sorting this. Yours starts when it stops.', P.gold end
     if page == MENU then return "On. A change shows once the game's menu is closed.", P.ok end
+    if page == ACTION then return 'On. A change shows the next time you open the Action Menu.', P.ok end
     return 'On. A change shows the next time you open it, or with Sort now.', P.ok
 end
 
@@ -345,12 +466,13 @@ require('views')(V)
 
 local HELP = {
     '/vanasort, or /sort for short: the window on or off',
+    '/vanasort mini: the window minimised to a small icon (click it to open the window, drag it to move it), or back',
     '/vanasort now: sorts the bag, Magic or Abilities list you have open',
-    '/vanasort <items, magic, trusts, abilities or menu>: the window at that page',
+    '/vanasort <items, magic, trusts, abilities, menu or action>: the window at that page',
     "/vanasort <page> on, off: your order for it, or the game's",
     '/vanasort <page> by <order>: what it is sorted by; /vanasort <page> orders lists them',
     '/vanasort <page> then <order, or none>: the order of what ties',
-    '/vanasort menu hide <button>, show <button>: /vanasort menu buttons lists them',
+    '/vanasort menu (or action) hide <button>, show <button>: /vanasort menu buttons lists them',
     '/vanasort status: what each is sorted by now',
 }
 
@@ -364,33 +486,37 @@ end
 
 local function say(page) V.tell(('%s (%s): %s.'):format(page.label, cfg[page.id].on and 'on' or 'off', describe(page))) end
 
-local function menu_command(what, value)
-    if what == 'buttons' or M.BUTTON[value] == nil then
-        V.tell('the buttons: ' .. ids(M.BUTTONS) .. '.')
-    elseif not V.hide_button(value, what == 'hide') then
+local function menu_command(page, what, value)
+    local menu = page.menu
+    if what == 'buttons' or menu.BUTTON[value] == nil then
+        V.tell('the buttons: ' .. ids(menu.BUTTONS) .. '.')
+    elseif not V.hide_button(page, value, what == 'hide') then
         V.tell('one button has to stay.')
     else
-        V.tell(M.BUTTON[value].name .. (what == 'hide' and ' is hidden' or ' is shown') .. (cfg.menu.on and '.' or ' once the Main Menu page is on.'))
+        local later = cfg[page.id].on and '.' or (' once the %s page is on.'):format(page.label)
+        V.tell(menu.BUTTON[value].name .. (what == 'hide' and ' is hidden' or ' is shown') .. later)
     end
 end
 
 -- The words after the page's name. False for what isn't a command.
 local function page_command(page, what, value)
     if what == nil then
-        cfg.page, V.open = page.id, true
+        cfg.page = page.id
+        V.restore()
     elseif what == 'on' or what == 'off' then
         V.set_on(page, what == 'on')
         V.tell(page.label .. ': ' .. (V.status(page)))
     elseif what == 'by' and page.KEY[value] ~= nil then
         V.set_first(page, value)
         say(page)
-    elseif what == 'then' and page ~= MENU and value ~= 'name' and (value == 'none' or page.KEY[value] ~= nil) then
+    elseif what == 'then' and page.menu == nil and value ~= 'name' and (value == 'none' or page.KEY[value] ~= nil) then
         V.set_second(page, value)
         say(page)
-    elseif what == 'orders' or what == 'by' or (what == 'then' and page ~= MENU) then
+    elseif what == 'orders' or what == 'by' or (what == 'then' and page.menu == nil) then
         V.tell(page.label .. ' can be sorted by ' .. ids(page.keys, what == 'then' and 'name' or nil) .. '.')
-    elseif page == MENU and (what == 'hide' or what == 'show' or what == 'buttons') then
-        menu_command(what, value)
+    elseif page.menu ~= nil and (what == 'hide' or what == 'show' or what == 'buttons') then
+        V.check_added(true)
+        menu_command(page, what, value)
     else
         return false
     end
@@ -403,7 +529,9 @@ vana.events.on('command', function (e)
     if words[1] ~= '/vanasort' and words[1] ~= '/sort' then return false end
     local page = PAGE[words[2] or '']
     if words[2] == nil then
-        V.open = not V.open
+        if V.open then V.close() else V.restore() end
+    elseif words[2] == 'mini' then
+        if V.open or not cfg.mini then V.minimise() else V.restore() end
     elseif words[2] == 'now' then
         V.tell((V.sort_now()))
     elseif words[2] == 'status' then
@@ -464,7 +592,10 @@ end)
 vana.events.on('load', function ()
     check_settings()
     U.apply_theme(cfg.theme)
+    put_main_button()
+    V.check_added(true)
     apply(MENU)
+    apply(ACTION)
     vana.tasks.once(0, L.load, function ()
         for _, id in ipairs({ 'magic', 'trusts', 'abilities' }) do make_ranks(PAGE[id]) end
         hand_page(PAGE.magic) -- (and trusts with it)
@@ -478,7 +609,7 @@ vana.events.on('load', function ()
 end)
 
 vana.events.on('unload', function ()
-    for _, list in ipairs({ 'items', 'magic', 'abilities', 'menu' }) do
+    for _, list in ipairs({ 'items', 'magic', 'abilities', 'menu', 'action' }) do
         if vana.sort ~= nil and vana.sort[list] ~= nil then pcall(vana.sort[list], nil) end
     end
     pcall(U.release_textures)

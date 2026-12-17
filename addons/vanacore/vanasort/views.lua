@@ -1,6 +1,6 @@
 --[[
 The window: a tab for each page. Items, Magic, Trusts and Abilities have their choices on the left and a preview of the
-character's own on the right; Main Menu has its buttons, each dragged to its place and switched off.
+character's own on the right; Main Menu and Action Menu have their buttons, each dragged to its place and switched off.
 
 Called with what vanasort.lua shares (its V): the settings, the pages and what changes them.
 --]]
@@ -11,22 +11,33 @@ local G = require('gfx')
 local I = require('items')
 local L = require('lists')
 local O = require('order')
-local M = require('mainmenu')
+local draw_icon -- icon.lua's, made with V
 local P, F, T, S = U.P, U.fonts(), U.sizes(), U.S
 local CP = G.CP
 
 local W = { w = 640, h = 660, pad = 12, left = 310, tabs = 30, foot = 30, row = 25, button = 21.5 }
 local SORT_ICON, PEN = 0xF160, 0xF304
-local TAB_ICONS = { items = 0xF290, magic = 0xF0D0, trusts = 0xF0C0, abilities = 0xF0E7, menu = 0xF0C9 }
+local TAB_ICONS = { items = 0xF290, magic = 0xF0D0, trusts = 0xF0C0, abilities = 0xF0E7, menu = 0xF0C9, action = 0xF05B }
 local MENU_NOTES = {
-    "While this is on, the game's two pages are one list, as with VanaCore's Single Main Menu.",
-    'Drag a button, or use its arrows, to put it where you want it. Its switch hides it.',
+    menu = {
+        "While this is on, the game's two pages are one list, as with VanaCore's Single Main Menu.",
+        'Drag a button, or use its arrows, to put it where you want it. Its switch hides it. Your own buttons '
+            .. '(/vana > Game Options > Menus) are placed here too.',
+    },
+    action = {
+        'The game shows only the commands that fit what you target, in this order.',
+        'Drag a command, or use its arrows, to put it where you want it. Its switch hides it. Your own buttons '
+            .. '(/vana > Game Options > Menus) are placed here too.',
+    },
 }
+local MENU_SWITCH = { menu = 'Sort my main menu', action = 'Sort my Action Menu' }
 
 return function (V)
     local cfg = V.cfg
     local E = require('catviews')(V) -- the player's own categories of items
-    local st = { said = nil, drag = nil, step = nil, preview = {}, preview_of = nil, preview_at = nil }
+    local st = { said = nil, drag = nil, step = nil, preview = {}, preview_of = nil, preview_at = nil, icon = 0 }
+    draw_icon = require('icon').make(V)
+    local draw_settings = require('settings')(V) -- the gear's page
 
     ---------------------------------------------------------------------------
     -- Rows the player puts in order
@@ -329,37 +340,39 @@ return function (V)
     ---------------------------------------------------------------------------
 
     local function draw_menu_choices(dl, page, x, y, w)
-        local set, label_w, cy = cfg.menu, S(62), y + S(12)
-        local on = G.switch(dl, '##vs_menu_on', x, cy, 'Sort my main menu', set.on)
+        local set, label_w, cy, key = cfg[page.id], S(62), y + S(12), '##vs_' .. page.id
+        local on = G.switch(dl, key .. '_on', x, cy, MENU_SWITCH[page.id], set.on)
         if on ~= set.on then V.set_on(page, on) end
         cy = cy + S(32)
         U.text_mid(dl, x, cy, 'Order', P.dim, F.text, T.small)
-        local first = G.dropdown(dl, '##vs_menu_first', x + label_w, cy, w - label_w, page.keys, set.first)
+        local first = G.dropdown(dl, key .. '_first', x + label_w, cy, w - label_w, page.keys, set.first)
         if first ~= set.first then V.set_first(page, first) end
         cy = cy + S(34)
-        for _, note in ipairs(MENU_NOTES) do
+        for _, note in ipairs(MENU_NOTES[page.id]) do
             for _, line in ipairs(U.wrap(note, F.text, T.small, w)) do
                 U.text_mid(dl, x, cy, line, P.dim, F.text, T.small)
                 cy = cy + S(18)
             end
             cy = cy + S(8)
         end
-        if #set.hidden > 0 and G.button(dl, '##vs_menu_show_all', x, cy + S(8), ('Show all (%d hidden)'):format(#set.hidden)) then V.show_buttons() end
     end
 
-    local function draw_buttons(dl, x, y, w)
-        local list, hidden = V.buttons()
+    -- (a button added to the menu has no switch: it's taken out where it was added, in /vana or its addon)
+    local function draw_buttons(dl, page, x, y, w, h)
+        local list, hidden = V.buttons(page)
+        local row = math.min(W.button, h / S(1) / math.max(#list, 1)) -- (the rows a little closer when the player has added many)
         if st.drag ~= nil and st.drag.list ~= nil then list = st.drag.list end
-        local room, flip = G.SWITCH_W + 8, nil
-        local function name_of(id) return M.BUTTON[id].name, hidden[id] end
+        local room, flip, key, menu = G.SWITCH_W + 8, nil, '##vs_' .. page.id .. '_', page.menu
+        local function name_of(id) return menu.BUTTON[id] ~= nil and menu.BUTTON[id].name or id, hidden[id] end
         local function draw_switch(id, right, cy)
-            local _, pressed = G.switch(dl, '##vs_menu_show_' .. id, right - S(room), cy, nil, not hidden[id])
+            if menu.BUTTON[id] ~= nil and menu.BUTTON[id].added then return end
+            local _, pressed = G.switch(dl, key .. 'show_' .. id, right - S(room), cy, nil, not hidden[id])
             if pressed then flip = id end
         end
-        local done = draw_order(dl, '##vs_menu_', x, y, w, W.button, list, { name_of = name_of, room = room, extra = draw_switch })
+        local done = draw_order(dl, key, x, y, w, row, list, { name_of = name_of, room = room, extra = draw_switch })
         if st.drag ~= nil then st.drag.list = list end -- (as it's being dragged: the settings' changes once it's let go)
-        if done then V.set_buttons(list) end
-        if flip ~= nil then V.hide_button(flip, not hidden[flip]) end
+        if done then V.set_buttons(page, list) end
+        if flip ~= nil then V.hide_button(page, flip, not hidden[flip]) end
     end
 
     ---------------------------------------------------------------------------
@@ -384,22 +397,34 @@ return function (V)
         dl:PopClipRect()
         U.panel(dl, x, y, w, h, P.bg, 1, S(14), P.line)
         local head, pressed = G.header(dl, x, y, w, h, t, CP.list, 'VanaSort', {
-            { 'close', CP.xmark, P.dim, G.close_hint() }, { 'now', SORT_ICON, P.dim, 'Sort now' },
+            { 'close', CP.xmark, P.dim, G.close_hint() },
+            { 'mini', CP.minimize, P.dim, 'Minimise to a small icon: click it to open VanaSort again, drag it to move it' },
+            { 'settings', CP.gear, P.dim, st.settings and 'Back to sorting' or 'Settings', st.settings },
+            { 'now', SORT_ICON, P.dim, 'Sort now' },
         }, W.pad)
-        if pressed == 'close' then V.open = false end
+        if pressed == 'close' then V.close() end
+        if pressed == 'mini' then V.minimise() end
+        if pressed == 'settings' then st.settings, st.drag = not st.settings, nil end
         if pressed == 'now' then
             local text, color = V.sort_now()
             st.said = { text = text, color = color, till = t + 4 }
         end
         local pad, top, foot = S(W.pad), y + head + S(4), S(W.foot)
+        if st.settings then
+            draw_settings(dl, x + pad, top + S(4), w - pad * 2, y + h - foot - top - S(8), t)
+            G.icon(dl, x + pad + S(7), y + h - foot / 2, CP.info, P.dim, T.tiny)
+            U.text_mid(dl, x + pad + S(20), y + h - foot / 2, 'Changes are saved as you make them', P.text, F.text, T.small)
+            return
+        end
         draw_tabs(dl, x + pad, top, w - pad * 2)
         top = top + S(W.tabs + 10)
 
         local page = V.page[cfg.page]
         local px = x + pad + S(W.left) + S(16)
-        if page.id == 'menu' then
+        if page.menu ~= nil then
+            V.check_added()
             draw_menu_choices(dl, page, x + pad, top, S(W.left) - S(10))
-            draw_buttons(dl, px, top, x + w - pad - px)
+            draw_buttons(dl, page, px, top, x + w - pad - px, y + h - foot - top)
         else
             draw_choices(dl, page, x + pad, top, S(W.left), y + h - foot)
             draw_preview(dl, page, px, top, x + w - pad - px, y + h - foot - top)
@@ -417,10 +442,12 @@ return function (V)
     -- item's menu open it's theirs.)
     local function escape(in_menu)
         if not imgui.IsWindowFocused(3) or not imgui.IsKeyPressed(U.KEY_ESCAPE) or G.typing() or G.picking() or in_menu then return end
-        if cfg.page == 'items' and E.editing() then
+        if st.settings then
+            st.settings = false
+        elseif cfg.page == 'items' and E.editing() then
             E.leave()
         elseif G.esc_closes() then
-            V.open = false
+            V.close()
         end
     end
 
@@ -453,7 +480,8 @@ return function (V)
                 V.fail('window', err)
                 V.errors = V.errors + 1
                 if V.errors > 30 then
-                    V.open, V.errors = false, 0
+                    V.errors = 0
+                    V.close()
                     V.tell('the window had a problem and was closed; see logs\\vanacore.log')
                 end
             end
@@ -466,14 +494,26 @@ return function (V)
     vana.events.on('present', function ()
         local dt = math.max(0.001, math.min(0.1, imgui.GetIO().DeltaTime or 0.016))
         V.anim = U.lerp(V.anim, V.open and 1 or 0, math.min(1, dt * 12))
-        if V.anim < 0.02 and not V.open then
+        -- the icon fades in as the window goes, and out as it comes back
+        st.icon = U.lerp(st.icon, (cfg.mini and not V.open) and 1 or 0, math.min(1, dt * 10))
+        local shut = V.anim < 0.02 and not V.open
+        if shut then
             if V.anim > 0 then E.closed() end
             V.anim, st.drag = 0, nil
-            return
         end
-        V.check_held()
+        if st.icon < 0.02 then st.icon = cfg.mini and not V.open and st.icon or 0 end
+        if shut and st.icon == 0 then return end
+        if not shut then V.check_held() end
         if not U.frame(dt, scale_now() / 100, imgui.GetTime()) then return end -- (the fonts are ready from the next frame)
         G.frame(dt)
+        if st.icon > 0 then
+            local ok, err = pcall(draw_icon, imgui.GetTime(), U.ease(st.icon))
+            if not ok then V.fail('icon', err) end
+        end
+        if shut then
+            pcall(G.draw_tip, dt)
+            return
+        end
         draw_window(imgui.GetTime())
         local ok, err = pcall(G.draw_picker, U.ease(V.anim))
         if not ok then V.fail('dropdown', err) end

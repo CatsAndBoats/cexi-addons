@@ -248,6 +248,17 @@ if gamedata ~= nil then
                 if order ~= nil and holder ~= nil then return false, 'held by ' .. holder end
                 return true
             end,
+            action = function (order, o)
+                orders.action, orders.action_hide = order, o and o.hide
+                if order ~= nil and holder ~= nil then return false, 'held by ' .. holder end
+                return true
+            end,
+            menu_items = function ()
+                return {}, { { id = 'button:hello world', name = 'Hello World' }, { id = 'addon:vanasort', name = 'VanaSort' } }
+            end,
+            action_items = function ()
+                return {}, { { id = 'button:warp', name = 'Warp' }, { id = 'addon:other', name = 'Other' } }
+            end,
             held = function () return holder or (given ~= nil and 'vanasort' or nil) end,
         },
     }
@@ -267,7 +278,7 @@ if gamedata ~= nil then
         tasks = {}
     end
     local function start()
-        for _, name in ipairs({ 'ui', 'gfx', 'order', 'items', 'lists', 'trusts', 'mainmenu', 'categories', 'catviews', 'views' }) do package.loaded[name] = nil end
+        for _, name in ipairs({ 'ui', 'gfx', 'order', 'items', 'lists', 'trusts', 'mainmenu', 'categories', 'catviews', 'views', 'icon' }) do package.loaded[name] = nil end
         dofile(dir .. 'vanasort.lua')
         events.load()
     end
@@ -294,6 +305,25 @@ if gamedata ~= nil then
     frames(10)
     check('the window drew', #logs, 0)
     for _, line in ipairs(logs) do print(line) end
+
+    -- minimised to its icon: kept in the settings, drawn while the window is shut, and a click on it opens the window
+    command('/vanasort mini')
+    check('minimised', saved.data.mini, true)
+    frames(10)
+    check('the icon drew', #logs, 0)
+    local hovered_was = vana.imgui.IsItemHovered
+    rawset(vana.imgui, 'IsItemHovered', function () return true end)
+    rawset(vana.imgui, 'IsMouseClicked', function () return true end)
+    frames(2) -- (pressed, then let go where it was pressed)
+    rawset(vana.imgui, 'IsItemHovered', hovered_was)
+    rawset(vana.imgui, 'IsMouseClicked', nil)
+    check('a click on the icon opens the window', saved.data.mini, false)
+    command('/vanasort mini')
+    command('/vanasort')
+    check('/vanasort from the icon opens the window', saved.data.mini, false)
+    command('/vanasort')
+    frames(10)
+    check('the window and the icon drew', #logs, 0)
 
     -- a real bag: slips, crystals, medicines, scrolls, ammunition, armor by level, the rest
     local function listed()
@@ -699,15 +729,16 @@ if gamedata ~= nil then
     check('and back', #orders.hide, 0)
     command('/vanasort menu hide nonsense')
     check('not a button', chat[#chat]:match('the buttons: status') ~= nil, true)
-    for _, button in ipairs(M.BUTTONS) do command('/vanasort menu hide ' .. button.id) end
+    for i = 1, M.GAME do command('/vanasort menu hide ' .. M.BUTTONS[i].id) end
     check('the last one stays', #orders.hide, 23)
     check('and it says so', chat[#chat], '[VanaSort] one button has to stay.')
 
     -- its page: shown again, dragged, stepped and switched off
     command('/vanasort menu')
     frames(5)
-    press('##vs_menu_show_all')
-    check('show all', #orders.hide, 0)
+    for i = 1, M.GAME do command('/vanasort menu show ' .. M.BUTTONS[i].id) end
+    check('shown again', #orders.hide, 0)
+    check('no Show all button', #logs, 0)
     press('##vs_menu_first')
     press('##vanasort_pick_1')
     frames(1)
@@ -726,8 +757,67 @@ if gamedata ~= nil then
     press('##vs_menu_show_log_out')
     check('and shows it', #orders.hide, 0)
 
+    -- the Settings page (the gear): it draws, a picture and the background switch change the icon, and VanaSort's own
+    -- main menu button goes into the game's menu and among the buttons of the Main Menu tab, by vana.sort.menu's name
+    press('##vanasort_settings')
+    frames(3)
+    check('the settings page drew', #logs, 0)
+    press('##vs_icon_star')
+    check('a picture', saved.data.icon.glyph, 'star')
+    press('##vs_icon_bg')
+    check('no background', saved.data.icon.bg, false)
+    local added = {}
+    rawset(vana, 'gameui', {
+        elements = function () return { { id = 'main_menu', actions = { 'add' } } } end,
+        add = function (menu, label) added[menu] = label return true end,
+        remove = function (menu) added[menu] = nil return true end,
+    })
+    rawset(vana.sort, 'menu_extras', 8)
+    press('##vs_main_button')
+    check('VanaSort in the main menu', added.main_menu, 'VanaSort')
+    check('placed among the buttons', orders.menu[#orders.menu], 'addon:vanasort')
+    check('the player\'s own button among them too', table.concat(orders.menu, ' '):find('button:hello world', 1, true) ~= nil, true)
+    frames(3)
+    check('the page with it on drew', #logs, 0)
+    press('##vanasort_settings')
+    held, down, mouse = '##vs_menu_vanasort', true, { 450, 0 }
+    frames(2)
+    held, down = nil, false
+    frames(1)
+    check('dragged to the top', orders.menu[1], 'addon:vanasort')
+    press('##vs_menu_show_vanasort')
+    check('its switch takes it out', added.main_menu, nil)
+    check('and out of the order', table.concat(orders.menu, ' '):find('vanasort'), nil)
+    rawset(vana, 'gameui', nil)
+    rawset(vana.sort, 'menu_extras', nil)
+    for _, line in ipairs(logs) do print(line) end
+
+    -- the Action Menu: its commands, and the buttons added to it among them
+    check('the Action Menu is left alone until it is switched on', orders.action, nil)
+    rawset(vana.sort, 'menu_extras', 8)
+    command('/vanasort action on')
+    check('the game\'s order, the added ones after', table.concat(orders.action, ' ', 1, 3), 'attack chat talk')
+    check('all 22 and the 2 added', #orders.action, 24)
+    check('an added one by its name', orders.action[23], 'button:warp')
+    command('/vanasort action hide treasure_pool')
+    check('hides a command', table.concat(orders.action_hide, ' '), 'treasure_pool')
+    command('/vanasort action hide button:warp')
+    check('an added one isn\'t hidden here', table.concat(orders.action_hide, ' '), 'treasure_pool')
+    command('/vanasort action')
+    frames(3)
+    check('the Action Menu page drew', #logs, 0)
+    held, down, mouse = '##vs_action_button:warp', true, { 450, 0 }
+    frames(2)
+    held, down = nil, false
+    frames(1)
+    check('an added one dragged to the top', table.concat(orders.action, ' ', 1, 2), 'button:warp attack')
+    press('##vs_action_show_treasure_pool')
+    check('its switch shows it again', #orders.action_hide, 0)
+    rawset(vana.sort, 'menu_extras', nil)
+    for _, line in ipairs(logs) do print(line) end
+
     -- the tabs: each page draws
-    for i, id in ipairs({ 'items', 'magic', 'trusts', 'abilities', 'menu' }) do
+    for i, id in ipairs({ 'items', 'magic', 'trusts', 'abilities', 'menu', 'action' }) do
         press('##vs_tab' .. i)
         frames(3)
         check('tab ' .. id, saved.data.page, id)
@@ -755,10 +845,11 @@ if gamedata ~= nil then
     check('an order not known', saved.data.trusts.first, 'role')
     check('hidden ones not known', table.concat(orders.hide, ' '), 'map')
     command('/vanasort status')
-    check('status says each', chat[#chat], '[VanaSort] Main Menu (on): My own order, 1 hidden.')
+    check('status says each', chat[#chat - 1], '[VanaSort] Main Menu (on): My own order, 1 hidden.')
+    check('the Action Menu last', chat[#chat], '[VanaSort] Action Menu (on): My own order.')
 
     events.unload()
-    check('unloading lets go', given == nil and orders.magic == nil and orders.abilities == nil and orders.menu == nil, true)
+    check('unloading lets go', given == nil and orders.magic == nil and orders.abilities == nil and orders.menu == nil and orders.action == nil, true)
 
     -- a VanaCore without vana.sort
     _G.vana.sort, holder = nil, nil
