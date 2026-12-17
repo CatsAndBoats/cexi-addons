@@ -313,10 +313,13 @@ return function (C)
             end
         end
         if got ~= nil and got ~= want then return mismatch(a, job, path, got) end
-        -- (the options of VanaCore's two package calls: a plain zip's framework, name and folder, and the checksum)
+        -- (the options of VanaCore's two package calls: the framework of an addon that isn't VanaCore's, whose folder it
+        -- goes in - addons\ashita, addons\windower - a plain zip's name and folder, and the checksum)
+        local other = not a.plugin and a.framework ~= 'vanacore' and a.framework or nil
         local function how(adopt)
-            if plain == nil and pin == nil and not adopt then return nil end
+            if plain == nil and other == nil and pin == nil and not adopt then return nil end
             local t = {}
+            t.framework = other
             if plain then t.framework, t.name, t.root = plain.framework, plain.name, plain.root end
             if pin then t.sha256 = pin end
             if adopt then t.adopt = true end -- (the old folder goes to backups\addons)

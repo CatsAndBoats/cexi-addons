@@ -221,7 +221,7 @@ for folder in ('auctionhouse-vanacore', 'partyfinder-vanacore', 'vanamaps', 'van
     print('pad.lua copied to', folder)
 
 # the Vana addons' window and controls (header, icons, dropdown...); what only one of them has is in its controls.lua
-for folder in ('vanaradio', 'vanacam', 'vanamaps', 'vanasort'):
+for folder in ('vanaradio', 'vanacam', 'vanamaps', 'vanasort', 'vanastore'):
     dst = os.path.join(ROOT, 'addons', 'vanacore', folder, 'gfx.lua')
     shutil.copyfile(os.path.join(ROOT, 'tools', 'gfx.lua'), dst)
     print('gfx.lua copied to', folder)

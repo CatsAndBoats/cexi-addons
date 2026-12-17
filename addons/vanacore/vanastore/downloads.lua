@@ -11,10 +11,9 @@
 local imgui = vana.imgui
 
 return function (C)
-    local U, L = C.U, C.L
-    local F, T = U.fonts(), U.sizes()
+    local U, G, L = C.U, C.G, C.L
+    local P, F, T = U.P, U.fonts(), U.sizes()
     local S, u32, mix = U.S, U.u32, U.mix
-    local K = L.C
 
     local DL = {}
     local HOME = 'https://launcher.catseyexi.com/'
@@ -204,17 +203,17 @@ return function (C)
             return 'Looking', { progress = -1, disabled = true }
         elseif item.state == 'missing' then return 'Download ' .. mb(item.total or 0), {}
         elseif item.state == 'update' then return 'Update ' .. mb(item.total or 0), {}
-        elseif item.state == 'error' then return 'Try again', {}
+        elseif item.state == 'error' then return 'Try again', { kind = 'ghost' }
         end
-        return 'Downloaded', { disabled = true, color = K.teal }
+        return 'Downloaded', { disabled = true, kind = 'ghost', color = P.cyan }
     end
 
     -- the line under the description: what went wrong, or what to do next
     local function note_of(item)
-        if item.job and item.job.state == 'refused' then return item.job.why, K.red end
-        if item.state == 'error' then return "Couldn't read its list: " .. tostring(item.why or '?'), K.red end
-        if item.fresh then return 'Restart the game to see them.', K.teal end
-        if item.state == 'ready' then return 'Up to date (' .. mb(item.size or 0) .. ').', K.faint end
+        if item.job and item.job.state == 'refused' then return item.job.why, P.danger end
+        if item.state == 'error' then return "Couldn't read its list: " .. tostring(item.why or '?'), P.danger end
+        if item.fresh then return 'Restart the game to see them.', P.cyan end
+        if item.state == 'ready' then return 'Up to date (' .. mb(item.size or 0) .. ').', P.faint end
         return nil
     end
 
@@ -222,29 +221,30 @@ return function (C)
         local key = '##vs_dl_' .. item.id
         local hv = U.anim.hover[key] or 0
         local r = S(10)
-        dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(mix(K.panel, K.panel2, 0.35 * hv)), r)
-        dl:AddRect({ x, y }, { x + w, y + h }, u32(mix(K.line, K.gold, hv), 0.95), r, 240, 1)
-        local px, bw = x + S(18), S(170)
-        local room = w - S(36) - bw - S(16)
-        L.icon(dl, px + S(8), y + S(22), L.CP.download, K.gold, T.body)
-        local tx = px + S(26)
-        U.text(dl, tx, y + S(13), U.fit(item.title, F.semi, T.body, room - S(26)), mix(K.ink, K.hot, hv), F.semi, T.body)
+        dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(mix(P.card, P.card_hi, 0.5 * hv)), r)
+        dl:AddRect({ x, y }, { x + w, y + h }, u32(mix(P.line, P.accent, 0.8 * hv), 0.95), r, 15, 1)
+        local px, bw = x + S(14), S(150)
+        local room = w - S(28) - bw - S(14)
+        G.icon(dl, px + S(7), y + S(17), L.CP.download, P.accent, T.small)
+        local tx = px + S(22)
+        local title = U.fit(item.title, F.semi, T.body, room - S(22))
+        U.text(dl, tx, y + S(8), title, mix(P.text, P.accent, 0.35 * hv), F.semi, T.body)
         if (item.version or '') ~= '' then
-            L.mono(dl, tx + U.measure(item.title, F.semi, T.body) + S(12), y + S(15), item.version, K.dim, T.small)
+            U.text(dl, tx + U.measure(title, F.semi, T.body) + S(10), y + S(11), item.version, P.faint, F.text, T.tiny)
         end
         local lines = U.wrap(item.desc, F.text, T.small, room)
-        local ly = y + S(38)
+        local ly = y + S(30)
         for i = 1, math.min(2, #lines) do
-            U.text(dl, px, ly, lines[i], mix(K.ink, K.dim, 0.45), F.text, T.small)
-            ly = ly + S(18)
+            U.text(dl, px, ly, lines[i], mix(P.text, P.dim, 0.45), F.text, T.small)
+            ly = ly + S(16)
         end
         local note, col = note_of(item)
         if note then U.text(dl, px, ly + S(2), U.fit(note, F.text, T.small, room), col, F.semi, T.small) end
         imgui.SetCursorScreenPos({ x, y })
-        U.hit(key, w - bw - S(30), h, r, { x = x, y = y, w = w, h = h })
+        U.hit(key, w - bw - S(24), h, r, { x = x, y = y, w = w, h = h })
         local label, opts = button_of(item)
-        local bh = S(34)
-        local pressed = L.quiet_button(dl, key .. '_b', x + w - S(18) - bw, y + (h - bh) / 2, bw, bh, label, opts)
+        opts.h = 26
+        local pressed = L.action(dl, key .. '_b', x + w - S(14) - bw, y + h / 2, bw, label, opts)
         if pressed and not opts.disabled then
             if item.state == 'error' then DL.check(true) else DL.start(item) end
         end
@@ -264,22 +264,21 @@ return function (C)
             end
             if keep then list[#list + 1] = item end
         end
-        L.eyebrow(dl, ox + S(2), oy + at + S(2), 'DOWNLOADS', K.dim)
-        at = at + S(26)
+        at = at + L.heading(dl, ox + S(2), oy + at, w - S(4), 'DOWNLOADS')
         U.text(dl, ox + S(2), oy + at, "Files VanaCore's own features use. They aren't addons: each goes into VanaCore's folder.",
-            K.dim, F.text, T.small)
-        at = at + S(30)
-        local row_h, gap = S(104), S(10)
+            P.dim, F.text, T.small)
+        at = at + S(26)
+        local row_h, gap = S(86), S(8)
         for i, item in ipairs(list) do
-            local a_in = U.ease((U.clock() - (C.st.grid_at or 0) - 0.04 - (i - 1) * 0.03) / 0.3)
+            local a_in = U.ease((U.clock() - (C.st.grid_at or 0) - 0.04 - (i - 1) * 0.03) / 0.25)
             C.fade(a_in)
-            local ok, err = pcall(row, dl, item, ox + S(2), oy + at + (1 - a_in) * S(8), w - S(8), row_h)
+            local ok, err = pcall(row, dl, item, ox + S(2), oy + at, w - S(4), row_h)
             if not ok then C.fail('download', err) end
             C.fade(1)
             at = at + row_h + gap
         end
         if #list == 0 then
-            U.text(dl, ox + S(2), oy + at + S(20), 'Nothing matches "' .. tostring(query) .. '".', K.faint, F.text, T.body)
+            U.text(dl, ox + S(2), oy + at + S(20), 'Nothing matches "' .. tostring(query) .. '".', P.faint, F.text, T.body)
             at = at + S(80)
         end
         return at

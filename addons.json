@@ -660,7 +660,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-16T21:57:45Z",
+      "updated": "2026-12-17T22:40:55Z",
       "manifest": "manifests/a_vanacam.json"
     },
     "a_vanamaps": {
@@ -796,7 +796,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-16T21:57:45Z",
+      "updated": "2026-12-17T22:40:56Z",
       "manifest": "manifests/a_vanastore.json"
     },
     "a_autojoin": {

@@ -3,13 +3,17 @@
 The addons [ffxiprivateservers.com](https://ffxiprivateservers.com/addons) lists, in a window in the game.
 Browse them, read about one, install it, update it, and switch it on or off without leaving the game.
 
-- **Browse.** All addons, the ones you have, and the ones with an update; General or Server-specific, as the site
-  sorts them; a search box. Each addon has a page of its own with its pictures, its description, its version and size,
-  and a link to its page on the site.
-- **Downloads and order.** Every card shows how many times the addon has been downloaded from the site. The pill at
-  the top right of a list orders it: Recommended (reviewed addons first, then the ones made for your server, the
+- **Tabs.** Browse, Installed, Updates, Bundled and Downloads, as tabs under the header, with the search box on the
+  header's line. Over a list, dropdowns pick the server (each one ffxiprivateservers.com lists: one shows the addons
+  made for it and those for any server), the framework and the order, and two buttons beside them show the lists as
+  cards or as a compact list. Each addon has a page of its own: its pictures as a banner (click for the next), its
+  name and button on a bar under it, then its details beside its description.
+- **Featured addon.** The top of Browse features one reviewed addon a day, picked from the newest, the latest
+  updated, the most downloaded and the least downloaded (a daily job in this repository, `vanastore-featured.yaml`).
+- **Downloads and order.** Every card shows how many times the addon has been downloaded from the site. The Sort
+  dropdown at the top right orders a list: Recommended (reviewed addons first, then the ones made for your server, the
   store's front with its featured card), Most downloaded, Newest, Recently updated, or Name A–Z. Under a date order
-  each card shows its date too. The choice is kept with the window's settings; Y opens it on a controller.
+  each card shows its date too. The choice is kept with the window's settings; Y steps through them on a controller.
 - **Install and update.** One button. The file comes from the site, its SHA-256 is compared with the one the site's
   catalog gives before anything opens it, and VanaCore's own package installer does the rest. A file that doesn't
   match is deleted unopened, and the window says so. VanaCore works the checksum out itself where it can
@@ -50,8 +54,8 @@ Browse them, read about one, install it, update it, and switch it on or off with
   one. It needs a VanaCore with `vana.addons.package_update_self`; an older one goes on with the VanaStore it has.
   `/store update off` stops it.
 - **What it leaves alone.** VanaCore's own addons; and it never lists itself, as it updates itself (above).
-- **Mouse, keys and controller**, the same window size and opacity settings as the Auction House, VanaMaps and Party
-  Finder windows, kept per character.
+- **Mouse, keys and controller**, the same look, themes, window size and opacity settings as VanaMaps, VanaCam and the
+  other Vana addons, kept per character.
 
 ## Commands
 
@@ -63,7 +67,8 @@ Browse them, read about one, install it, update it, and switch it on or off with
 | `/store search <words>` | Opens it on a search |
 | `/store sort <order>` | `recommended`, `downloads`, `newest`, `updated` or `name` |
 | `/store scale <pct\|auto>` | The window's size, 60 to 250 |
-| `/store settings` | Size, opacity, controller |
+| `/store list` / `/store cards` | Shows the lists as compact rows, or as cards |
+| `/store settings` | Theme, size, opacity, controller |
 | `/store downloads` | The Downloads page (Stone Relief's textures) |
 | `/store update` | Looks for a newer VanaStore now; `off` / `on` switch the look at each start; `from <url>` / `from default` points it at a copy of `addons.json` (its `manifests` and `addons` folders beside it) for testing |
 
@@ -71,7 +76,7 @@ Browse them, read about one, install it, update it, and switch it on or off with
 
 | | |
 |---|---|
-| `settings\addons\vanastore\<Character>\settings.json` | The window's size, opacity, place and order |
+| `settings\addons\vanastore\<Character>\settings.json` | The window's theme, size, opacity, place, order and list or cards |
 | `settings\addons\vanastore\installed.json` | What the store installed, with each file's checksum |
 | `settings\addons\vanastore\catalog.json` | The catalog as last fetched, for a start with no network |
 | `cache\vanastore\` | Pictures, and a download while it is checked |
@@ -83,4 +88,4 @@ Browse them, read about one, install it, update it, and switch it on or off with
   http://127.0.0.1:8765` points the store at it and `/store origin default` puts it back. Only https origins, or http
   on this PC, are taken.
 - `ui.lua` and `pad.lua` are the family's, written by `tools/make_ui.py`: edit them there.
-- Fonts: Inter, Press Start 2P and JetBrains Mono, each under the SIL Open Font License (`fonts\LICENSE-*.txt`).
+- Fonts: Inter and Rajdhani, each under the SIL Open Font License (`fonts\LICENSE-*.txt`).

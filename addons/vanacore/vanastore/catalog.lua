@@ -63,6 +63,30 @@ function D.short_date(iso)
     return text
 end
 
+-- seconds since an ISO time in UTC (2026-12-17T10:20:00Z), nil if it can't be read
+function D.age(iso)
+    local y, m, d, H, M, sec = tostring(iso or ''):match('^(%d+)-(%d+)-(%d+)T(%d+):(%d+):(%d+)')
+    if y == nil then return nil end
+    y, m, d = tonumber(y), tonumber(m), tonumber(d)
+    -- (days since 1970-01-01, by the civil calendar: no time zone in it)
+    if m <= 2 then y = y - 1 end
+    local era = math.floor(y / 400)
+    local yoe = y - era * 400
+    local doy = math.floor((153 * (m + (m > 2 and -3 or 9)) + 2) / 5) + d - 1
+    local doe = yoe * 365 + math.floor(yoe / 4) - math.floor(yoe / 100) + doy
+    local at = (era * 146097 + doe - 719468) * 86400 + tonumber(H) * 3600 + tonumber(M) * 60 + tonumber(sec)
+    return os.time() - at
+end
+
+-- How long ago an addon was last updated, for its card: 'just' within the hour, its hours within a day, else nil
+function D.updated_ago(a)
+    local age = D.age(a.updated_at)
+    if age == nil or age < -300 then return nil end
+    if age < 3600 then return 'just', 0 end
+    if age < 86400 then return 'hours', math.floor(age / 3600) end
+    return nil
+end
+
 -- 1,234
 function D.count_text(n)
     local s = tostring(math.floor(tonumber(n) or 0))
@@ -381,6 +405,8 @@ function D.fetch()
         D.fetching = false
         if D.on_catalog then pcall(D.on_catalog) end
     end
+    if D.site_servers == nil then D.fetch_servers() end
+    D.fetch_daily()
     local ok, request = pcall(vana.http.json, D.origin .. '/api/addons', {
         timeout = 15, max_time = 40, max_size = 4 * 1024 * 1024, max_redirects = 2,
     })
@@ -518,14 +544,70 @@ end
 
 -------------------------------------------------------------------------------
 -- The server the game is on (vana.game.server, VanaCore 0.9.5 on). An addon made for one server names it in the
--- catalog's targetServer, in its uploader's own spelling ('CatsEyeXI', 'CatsEyeXi'), so names are matched by their
--- letters and digits alone. The lobby names the server only once the player is past the title screen; until then the
--- name it gave last time at the same address stands in (D.known: the store's ledger), shown as not yet confirmed.
+-- catalog's targetServer, in its uploader's own spelling ('CatsEyeXI', 'CatsEyeXi', 'Catseye'), so names are matched
+-- by their letters and digits alone, an XI at the end left off. The lobby names the server only once the player is past
+-- the title screen; until then the name it gave last time at the same address stands in (D.known: the store's ledger),
+-- shown as not yet confirmed.
 -------------------------------------------------------------------------------
 
 function D.server_key(name)
     local key = tostring(name or ''):lower():gsub('[^%w]', '')
+    local short = key:gsub('xi$', '')
+    if short ~= '' then key = short end
     return key ~= '' and key or nil
+end
+
+-- The servers the site lists (its /api/servers), for the Servers filter: { name, key }..., in the site's order. Asked
+-- for with the catalog; until it comes (or if it can't be had), the servers the catalog's addons name stand in.
+D.site_servers = nil
+function D.fetch_servers()
+    local ok, request = pcall(vana.http.json, D.origin .. '/api/servers', {
+        timeout = 15, max_time = 30, max_size = 512 * 1024, max_redirects = 2,
+    })
+    if not ok or type(request) ~= 'table' then return end
+    request:next(function (doc)
+        if type(doc) ~= 'table' then return end
+        local list, seen = {}, {}
+        for _, s in ipairs(doc) do
+            local name = type(s) == 'table' and text_of(s.name) or ''
+            local key = D.server_key(name)
+            if key and not seen[key] then
+                seen[key] = true
+                list[#list + 1] = { name = name, key = key }
+            end
+        end
+        if #list > 0 then D.site_servers = list end
+    end, function (err)
+        vana.log('no server list from ' .. D.origin .. ': ' .. tostring(type(err) == 'table' and (err.status or err.message) or err))
+    end)
+end
+
+-- the Servers filter's choices: the site's servers; until that list comes (or if it can't be had), the servers the
+-- catalog's addons name. (An addon naming a server the site doesn't list is under All servers. Made again when the
+-- list or the catalog is new.)
+local SERVERS = { site = false, addons = false, list = {}, names = {} }
+function D.servers()
+    if SERVERS.site ~= D.site_servers or SERVERS.addons ~= D.addons then
+        local list, names = {}, {}
+        for _, s in ipairs(D.site_servers or {}) do
+            list[#list + 1] = s
+            names[s.key] = s.name
+        end
+        for _, a in ipairs(D.site_servers == nil and D.addons or {}) do
+            if a.server_key and not names[a.server_key] then
+                names[a.server_key] = a.server
+                list[#list + 1] = { name = a.server, key = a.server_key }
+            end
+        end
+        SERVERS.site, SERVERS.addons, SERVERS.list, SERVERS.names = D.site_servers, D.addons, list, names
+    end
+    return SERVERS.list
+end
+function D.server_name(key)
+    D.servers()
+    if SERVERS.names[key] then return SERVERS.names[key] end
+    for _, a in ipairs(D.addons or {}) do if a.server_key == key then return a.server end end
+    return tostring(key)
 end
 
 D.known = {}    -- address -> the name its lobby gave (vanastore.lua keeps it in the ledger, and saves on D.on_known)
@@ -649,21 +731,19 @@ local SORT_BY = {
 }
 function D.sort_known(by) return by == 'recommended' or SORT_BY[by] ~= nil end
 
--- the addons a view shows: view 'all' | 'installed' | 'updates'; compat nil, 'general' (any server), 'server' (made for
--- one), or, where the game's server is known, 'here' (made for it) and 'other' (made for another); the search words.
--- (`family`: the rail's framework group, nil for all.) Recommended: reviewed addons first, and within each, those made
--- for the server the game is on, then those for any server, then other servers'; each kind in the site's order.
--- `by`: one of D.SORTS, recommended when nil.
+-- the addons a view shows: view 'all' | 'installed' | 'updates'; `server` nil for every addon, or a server's key (D.servers)
+-- for those made for it and those for any server; the search words. (`family`: the framework, nil for all.)
+-- Recommended: reviewed addons first, and within each, those made for the server picked (or, with none picked, the one
+-- the game is on), then those for any server, then other servers'; each kind in the site's order. `by`: one of
+-- D.SORTS, recommended when nil.
 local RANK = { here = 1, any = 2, server = 2, other = 3 }
-function D.filter(view, compat, query, family, by)
+function D.filter(view, server, query, family, by)
     local buckets = { {}, {}, {}, {}, {}, {} }
     local words = {}
     for word in tostring(query or ''):lower():gmatch('%S+') do words[#words + 1] = word end
     for _, a in ipairs(D.addons) do
         local keep = (view == 'all') or (view == 'installed' and a.have ~= nil) or (view == 'updates' and a.update)
-        if keep and compat == 'general' then keep = a.server_key == nil
-        elseif keep and compat == 'server' then keep = a.server_key ~= nil
-        elseif keep and compat then keep = a.fit == compat end
+        if keep and server then keep = a.server_key == nil or a.server_key == server end
         if keep and family then keep = a.family == family end
         if keep then
             for _, word in ipairs(words) do
@@ -671,7 +751,9 @@ function D.filter(view, compat, query, family, by)
             end
         end
         if keep then
-            local b = buckets[(a.trusted and 0 or 3) + (RANK[a.fit] or 2)]
+            local rank = RANK[a.fit] or 2
+            if server then rank = a.server_key == server and 1 or 2 end
+            local b = buckets[(a.trusted and 0 or 3) + rank]
             b[#b + 1] = a
         end
     end
@@ -692,7 +774,31 @@ function D.filter(view, compat, query, family, by)
     return out
 end
 
+-- The day's featured addon: picked each day by the repository's VanaStore Featured workflow from the trusted addons (the
+-- newest, the latest updated, the most and the least downloaded) and put beside the launcher's files. Asked for with
+-- the catalog. Returns the addon and why it was picked ('new', 'updated', 'popular', 'hidden'); with no pick, or one
+-- that isn't in the catalog or isn't trusted, the site's own featured addon (no reason).
+local DAILY = 'https://launcher.catseyexi.com/vanastore/featured.json'
+D.daily = nil
+function D.fetch_daily()
+    local day = os.date('!%Y-%m-%d')
+    if D.daily_asked == day then return end
+    D.daily_asked = day
+    local ok, request = pcall(vana.http.json, DAILY .. '?d=' .. day, {
+        timeout = 15, max_time = 30, max_size = 16 * 1024, max_redirects = 2,
+    })
+    if not ok or type(request) ~= 'table' then return end
+    request:next(function (doc)
+        if type(doc) == 'table' and type(doc.slug) == 'string' then
+            D.daily = { slug = doc.slug, category = text_of(doc.category), date = text_of(doc.date) }
+        end
+    end, function (err)
+        vana.log('no featured addon: ' .. tostring(type(err) == 'table' and (err.status or err.message) or err))
+    end)
+end
 function D.featured()
+    local pick = D.daily and D.by_slug and D.by_slug[D.daily.slug]
+    if pick and pick.trusted then return pick, D.daily.category end
     for _, a in ipairs(D.addons) do if a.featured then return a end end
     return nil
 end

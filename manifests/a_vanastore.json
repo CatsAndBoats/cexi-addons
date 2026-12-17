@@ -6,12 +6,12 @@
  "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/vanacore/vanastore/",
  "files": {
   "catalog.lua": {
-   "h": "ad0268",
-   "s": 42606
+   "h": "c35f6d",
+   "s": 47653
   },
   "downloads.lua": {
-   "h": "7e28c3",
-   "s": 14510
+   "h": "d4b523",
+   "s": 14537
   },
   "fonts/Inter-Bold.ttf": {
    "h": "9461e7",
@@ -25,37 +25,33 @@
    "h": "b4bdaf",
    "s": 419744
   },
-  "fonts/JetBrainsMono-Medium.ttf": {
-   "h": "47efe4",
-   "s": 270316
-  },
-  "fonts/JetBrainsMono-Regular.ttf": {
-   "h": "2ec226",
-   "s": 270224
-  },
   "fonts/LICENSE-Inter.txt": {
    "h": "174b03",
    "s": 4380
   },
-  "fonts/LICENSE-JetBrainsMono.txt": {
-   "h": "2fb600",
-   "s": 4399
+  "fonts/LICENSE-Rajdhani.txt": {
+   "h": "061a0e",
+   "s": 4373
   },
-  "fonts/LICENSE-PressStart2P.txt": {
-   "h": "5e7817",
-   "s": 4413
+  "fonts/Rajdhani-Bold.ttf": {
+   "h": "fb82c1",
+   "s": 400680
   },
-  "fonts/PressStart2P-Regular.ttf": {
-   "h": "53d0ad",
-   "s": 118204
+  "fonts/Rajdhani-SemiBold.ttf": {
+   "h": "631daa",
+   "s": 390340
+  },
+  "gfx.lua": {
+   "h": "6d33b5",
+   "s": 38990
   },
   "install.lua": {
-   "h": "6b23bf",
-   "s": 26138
+   "h": "252d8e",
+   "s": 26383
   },
   "look.lua": {
-   "h": "8c636d",
-   "s": 28699
+   "h": "23a349",
+   "s": 13287
   },
   "pad.lua": {
    "h": "addc3a",
@@ -78,12 +74,12 @@
    "s": 15020
   },
   "vanastore.lua": {
-   "h": "a9a861",
-   "s": 30253
+   "h": "404c8c",
+   "s": 31741
   },
   "views.lua": {
-   "h": "d21b3a",
-   "s": 68210
+   "h": "87bf96",
+   "s": 64356
   }
  }
 }
