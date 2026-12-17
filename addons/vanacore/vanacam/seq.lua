@@ -579,6 +579,281 @@ return function (C)
         Q.touch()
     end
 
+    ---------------------------------------------------------------------------
+    -- Exports: sequences written to settings\addons\vanacam\exports\, a new file each time, in sequences.json's shape
+    -- ({ sequences = { ... } }), each with its zone's name beside its id
+    ---------------------------------------------------------------------------
+
+    Q.EXPORTS = 'exports'
+    Q.empty = empty
+
+    -- the keys recorded in it, the camera's and the scene tracks'
+    function Q.count(seq)
+        local n = type(seq.keys) == 'table' and #seq.keys or 0
+        if type(seq.tracks) == 'table' then
+            for _, track in pairs(seq.tracks) do
+                if type(track) == 'table' and type(track.keys) == 'table' then n = n + #track.keys end
+            end
+        end
+        return n
+    end
+
+    function Q.zone_name(id)
+        if id == nil then return 'No zone' end
+        local ok, name = pcall(vana.ashita.string, 'zones.names', id)
+        if ok and type(name) == 'string' and name ~= '' then return name end
+        return 'Zone ' .. id
+    end
+
+    -- a file name Windows takes
+    local function file_name(text)
+        text = tostring(text):gsub('[%c<>:"/\\|%?%*]', ''):gsub('%s+', ' '):gsub('^[%s%.]+', ''):gsub('[%s%.]+$', '')
+        if text == '' then return 'Sequence' end
+        local upper = text:upper()
+        if upper:match('^CON$') or upper:match('^PRN$') or upper:match('^AUX$') or upper:match('^NUL$')
+            or upper:match('^COM%d$') or upper:match('^LPT%d$') then
+            text = '_' .. text
+        end
+        return text
+    end
+
+    -- the exports folder's file for `base` not there yet: base.json, else base (2).json and on
+    local function free_name(base)
+        local name, n = base .. '.json', 1
+        while true do
+            local path = vana.settings.path(Q.EXPORTS .. '/' .. name)
+            if path == nil or not vana.fs.exists(path) then return name end
+            n = n + 1
+            name = string.format('%s (%d).json', base, n)
+        end
+    end
+
+    -- `list` written to a new file named for `base`: its name and how many, or nil and why
+    local function export(list, base)
+        local out = {}
+        for _, s in ipairs(list) do
+            local copy = {}
+            for k, v in pairs(s) do copy[k] = v end
+            if s.zone ~= nil then copy.zone_name = Q.zone_name(s.zone) end
+            out[#out + 1] = copy
+        end
+        local text, why = vana.json.encode({ vanacam = addon and addon.version or nil, exported = os.date('%Y-%m-%d %H:%M:%S'),
+            sequences = out })
+        if text == nil then return nil, why end
+        local name = free_name(file_name(base))
+        local ok, err = vana.settings.write(Q.EXPORTS .. '/' .. name, text)
+        if not ok then return nil, err end
+        return name, #out
+    end
+
+    -- the zone's sequence at `index` (its place in the Sequencer's list)
+    function Q.export_one(index)
+        local s = zone_list()[index]
+        if s == nil or empty(s) then return nil, 'nothing is recorded in it yet' end
+        return export({ s }, Q.zone_name(s.zone) .. ' - ' .. Q.name(s, index))
+    end
+
+    -- every sequence of the zone's with keys in it, in one file
+    function Q.export_zone()
+        local keep = {}
+        for _, s in ipairs((zone_list())) do
+            if not empty(s) then keep[#keep + 1] = s end
+        end
+        if #keep == 0 then return nil, 'no sequence in this zone has keys yet' end
+        return export(keep, Q.zone_name(zone()))
+    end
+
+    -- every zone's, in one file
+    function Q.export_all()
+        local keep = {}
+        for _, s in ipairs(all()) do
+            if type(s) == 'table' and not empty(s) then keep[#keep + 1] = s end
+        end
+        if #keep == 0 then return nil, 'no sequence has keys yet' end
+        return export(keep, 'All sequences')
+    end
+
+    -- An exported file's sequences (or a sequences.json's) added to the list, each in the zone it was made in, its name
+    -- given a (2) where that zone has one by it already; one that's here already, the same in every way, isn't added
+    -- again. `file` is a name in the exports folder, or a full path. Returns how many were added, how many of them are
+    -- this zone's (the first of those is picked) and how many were here already; or nil and why.
+    function Q.import(file)
+        file = tostring(file or ''):gsub('^%s+', ''):gsub('%s+$', ''):gsub('^"(.*)"$', '%1')
+        if file == '' then return nil, 'name a file first' end
+        local path = file
+        if not file:find('[\\/]') then -- (a name alone: the exports folder's)
+            if not file:lower():find('%.json$') then file = file .. '.json' end
+            path = vana.settings.path(Q.EXPORTS .. '/' .. file)
+        end
+        if path == nil or not vana.fs.exists(path) then return nil, 'there is no file called ' .. file end
+        local f = io.open(path, 'rb')
+        if f == nil then return nil, "the file couldn't be read" end
+        local text = f:read('*a')
+        f:close()
+        local got = vana.json.decode(text or '')
+        local list
+        if type(got) == 'table' then
+            if type(got.sequences) == 'table' then
+                list = got.sequences
+            elseif got[1] ~= nil then
+                list = got
+            elseif got.keys ~= nil then
+                list = { got }
+            end
+        end
+        if type(list) ~= 'table' or #list == 0 then return nil, 'there are no sequences in it' end
+        local seqs, z = all(), zone()
+        local taken, same = {}, {}
+        -- a sequence as text, its fields in order and its numbers rounded (a file has fewer digits than the game), to
+        -- tell one that's here already
+        local function canon(v)
+            if type(v) == 'number' then return string.format('%.4f', v) end
+            if type(v) ~= 'table' then return tostring(v) end
+            local names = {}
+            for k in pairs(v) do
+                if k ~= 'zone_name' then names[#names + 1] = k end
+            end
+            table.sort(names, function (a, b) return tostring(a) < tostring(b) end)
+            local parts = {}
+            for i, k in ipairs(names) do parts[i] = tostring(k) .. '=' .. canon(v[k]) end
+            return '{' .. table.concat(parts, ',') .. '}'
+        end
+        local function copy(v)
+            if type(v) ~= 'table' then return v end
+            local out = {}
+            for k, x in pairs(v) do out[k] = copy(x) end
+            return out
+        end
+        local function encoded(s) return canon(fix(copy(s))) end
+        for _, s in ipairs(seqs) do
+            if type(s) == 'table' then
+                taken[tostring(s.zone) .. '|' .. tostring(s.name)] = true
+                same[encoded(s)] = true
+            end
+        end
+        local added, here, skipped, first = 0, 0, 0, nil
+        for _, s in ipairs(list) do
+            if type(s) == 'table' and not empty(s) then
+                s.zone_name = nil
+                s = fix(s)
+                local key = encoded(s)
+                if same[key] then
+                    skipped = skipped + 1
+                else
+                    same[key] = true
+                    local base, n = s.name, 1
+                    while taken[tostring(s.zone) .. '|' .. s.name] do
+                        n = n + 1
+                        s.name = string.format('%s (%d)', base, n)
+                    end
+                    taken[tostring(s.zone) .. '|' .. s.name] = true
+                    seqs[#seqs + 1] = s
+                    added = added + 1
+                    if s.zone == nil or s.zone == z then
+                        here = here + 1
+                        first = first or s
+                    end
+                end
+            end
+        end
+        if added == 0 and skipped == 0 then return nil, 'there are no sequences with keys in it' end
+        if added > 0 then
+            shape = shape + 1
+            Q.touch()
+            Q.save()
+            if first ~= nil then
+                for i, s in ipairs(Q.sequences()) do
+                    if s == first then Q.pick(i) end
+                end
+            end
+        end
+        return added, here, skipped
+    end
+
+    -- Windows' Open dialog, in the exports folder, for a .json file: its full path, or nil when it's cancelled (or there's
+    -- no dialog: false). The game waits while it's open, as it does in /vana's Add font.
+    local dialog
+    local function open_dialog()
+        if dialog ~= nil then return dialog end
+        dialog = false
+        local ok, ffi = pcall(require, 'ffi')
+        if not ok then return false end
+        local defined = pcall(ffi.cdef, [[
+            typedef struct {
+                uint32_t lStructSize; void* hwndOwner; void* hInstance; const uint16_t* lpstrFilter;
+                uint16_t* lpstrCustomFilter; uint32_t nMaxCustFilter; uint32_t nFilterIndex; uint16_t* lpstrFile;
+                uint32_t nMaxFile; uint16_t* lpstrFileTitle; uint32_t nMaxFileTitle; const uint16_t* lpstrInitialDir;
+                const uint16_t* lpstrTitle; uint32_t Flags; uint16_t nFileOffset; uint16_t nFileExtension;
+                const uint16_t* lpstrDefExt; intptr_t lCustData; void* lpfnHook; const uint16_t* lpTemplateName;
+                void* pvReserved; uint32_t dwReserved; uint32_t FlagsEx;
+            } vanacam_ofn;
+            int __stdcall GetOpenFileNameW(vanacam_ofn* ofn);
+            void* __stdcall GetForegroundWindow(void);
+            int __stdcall MultiByteToWideChar(uint32_t page, uint32_t flags, const char* text, int n, uint16_t* out, int size);
+            int __stdcall WideCharToMultiByte(uint32_t page, uint32_t flags, const uint16_t* text, int n, char* out, int size,
+                const char* default_char, int* used_default);
+        ]])
+        local has_dlg, comdlg = pcall(ffi.load, 'comdlg32')
+        local has_user, user = pcall(ffi.load, 'user32')
+        if not (defined and has_dlg and has_user) then return false end
+        local UTF8 = 65001
+        -- (by length, not to the first \0: the filter has several; the +1 is the \0 Lua keeps after every string)
+        local function wide(text)
+            local n = ffi.C.MultiByteToWideChar(UTF8, 0, text, #text + 1, nil, 0)
+            local out = ffi.new('uint16_t[?]', math.max(n, 1))
+            ffi.C.MultiByteToWideChar(UTF8, 0, text, #text + 1, out, n)
+            return out
+        end
+        local function narrow(text)
+            local n = ffi.C.WideCharToMultiByte(UTF8, 0, text, -1, nil, 0, nil, nil)
+            if n <= 1 then return '' end
+            local out = ffi.new('char[?]', n)
+            ffi.C.WideCharToMultiByte(UTF8, 0, text, -1, out, n, nil, nil)
+            return ffi.string(out, n - 1)
+        end
+        -- the filter's pairs are split by \0, and it ends in two
+        local filter = wide('Sequences (*.json)\0*.json\0All files (*.*)\0*.*\0\0')
+        local title = wide('Import sequences')
+        dialog = function (folder)
+            local picked = ffi.new('uint16_t[?]', 1024)
+            local ofn = ffi.new('vanacam_ofn')
+            local dir = folder and wide(folder) or nil
+            ofn.lStructSize = ffi.sizeof(ofn)
+            ofn.hwndOwner = user.GetForegroundWindow()
+            ofn.lpstrFilter, ofn.lpstrFile, ofn.nMaxFile = filter, picked, 1024
+            ofn.lpstrInitialDir, ofn.lpstrTitle = dir, title
+            ofn.Flags = 0x1000 + 0x800 + 0x4 + 0x8 -- (the file and its folder must be there, no read-only box, the folder isn't changed)
+            if comdlg.GetOpenFileNameW(ofn) == 0 then return nil end
+            return narrow(picked)
+        end
+        return dialog
+    end
+
+    -- whether there's an Open dialog to show
+    function Q.can_browse() return open_dialog() ~= false end
+
+    function Q.browse()
+        local open = open_dialog()
+        if not open then return false end
+        local folder = vana.settings.path(Q.EXPORTS)
+        if folder ~= nil then pcall(vana.fs.create_dir, folder) end
+        local ok, path = pcall(open, folder)
+        if not ok then
+            C.fail('the Open dialog', path)
+            return false
+        end
+        return path
+    end
+
+    -- the exports folder, made if it isn't there, opened in Explorer
+    function Q.open_exports()
+        local path = vana.settings.path(Q.EXPORTS)
+        if path == nil then return false end
+        pcall(vana.fs.create_dir, path)
+        local ok, opened = pcall(vana.ashita.execute, path)
+        return ok and opened == true
+    end
+
     -- Once a frame, window or not: playback, and the camera held while the sequence sets it. Returns whether the
     -- sequence has the camera this frame.
     function Q.update(now, cs)

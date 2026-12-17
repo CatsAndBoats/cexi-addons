@@ -17,7 +17,8 @@ for name, cp in pairs({
     water = 0xF773, lightbulb = 0xF0EB, person = 0xF183, list = 0xF03A, half = 0xF042, star = 0xF005,
     chev_left = 0xF053, image = 0xF03E, grid = 0xF00A, expand = 0xF065, bookmark = 0xF02E, keyboard = 0xF11C,
     orbit = 0xF021, user = 0xF007, magic = 0xF0D0, crop = 0xF125, stopwatch = 0xF2F2, walking = 0xF554, warn = 0xF071,
-    lens = 0xF002, snowflake = 0xF2DC, compass = 0xF14E, floppy = 0xF0C7,
+    lens = 0xF002, snowflake = 0xF2DC, compass = 0xF14E, floppy = 0xF0C7, file_export = 0xF56E, folder_open = 0xF07C,
+    download = 0xF019,
 }) do G.CP[name] = cp end
 local CP = G.CP
 

@@ -1,4 +1,4 @@
--- VanaCam's window: the header, its three tabs (Sequencer, Scene & Pose, Camera) and, under the last two, their own
+-- VanaCam's window: the header, its four tabs (Sequencer, Scene & Pose, Camera, Export / Import) and, under the middle two, their own
 -- (V.SUBS): a page for each, and one for the settings, behind the header's gear. Each page draws from the top down and returns where it ended; the window is as tall as the
 -- page was the frame before (vanacam.lua).
 return function (C)
@@ -18,7 +18,7 @@ return function (C)
 
     V.TABS = {
         { 'sequencer', 'Sequencer', CP.route }, { 'scene', 'Scene & Pose', CP.cloud_sun },
-        { 'camera', 'Camera', CP.video },
+        { 'camera', 'Camera', CP.video }, { 'exports', 'Export / Import', CP.file_export },
     }
     -- a tab's own tabs, the first one shown till another is picked (cfg.sub: tab -> the one picked); a third name is the
     -- short one, for a window too narrow for the full ones
@@ -1751,6 +1751,103 @@ return function (C)
         return y + S(20) + rows * S(23)
     end
 
+    ---------------------------------------------------------------------------
+    -- Export / Import: this zone's sequences, each with its Export, and above them the zone's and every zone's at once,
+    -- each to a file of its own in settings\addons\vanacam\exports, and Import, which adds an exported file's back
+    ---------------------------------------------------------------------------
+
+    local function exported(name, n)
+        if name ~= nil then
+            C.say(string.format('Exported %d sequence%s to %s.', n, n == 1 and '' or 's', name))
+        else
+            C.say('Nothing exported: ' .. tostring(n) .. '.')
+        end
+    end
+
+    local function plural(n, one) return n == 1 and ('1 ' .. one) or (n .. ' ' .. one .. 's') end
+
+    local function imported(file)
+        local added, here, skipped = SQ.import(file)
+        if added == nil then
+            C.say('Nothing imported: ' .. tostring(here) .. '.')
+        elseif added == 0 then
+            C.say(skipped == 1 and 'That sequence is here already.' or 'Those sequences are here already.')
+        else
+            local text = 'Imported ' .. plural(added, 'sequence')
+            if here == added and added > 1 then
+                text = text .. ', all of them this zone\'s'
+            elseif here > 0 and here < added then
+                text = text .. ', ' .. here .. ' of them this zone\'s'
+            elseif here == 0 then
+                text = text .. ': ' .. (added == 1 and 'it is' or 'they are') .. ' in the Sequencer in ' .. (added == 1 and 'its zone' or 'their zones')
+            end
+            if skipped > 0 then text = text .. ' (' .. skipped .. (skipped == 1 and ' was' or ' were') .. ' here already)' end
+            C.say(text .. '.')
+        end
+    end
+
+    local function export_rows(dl, x, y, w)
+        local gap = S(8)
+        local bw = (w - gap * 2) / 3
+        local labels = { 'Export Zone Sequences', 'Export All Sequences', 'Import Sequences' }
+        local icons = { CP.file_export, CP.file_export, CP.download }
+        for k, label in ipairs(labels) do
+            if G.button_w(label, icons[k]) > bw then
+                labels = { 'Export Zone', 'Export All', 'Import' }
+                break
+            end
+        end
+        local cy = y + S(ROW) / 2
+        if G.button(dl, '##vc_export_zone', x, cy, labels[1], icons[1], 'ghost', P.accent, true,
+            'Every sequence of this zone with keys in it, in one file.', bw) then
+            exported(SQ.export_zone())
+        end
+        if G.button(dl, '##vc_export_all', x + bw + gap, cy, labels[2], icons[2], 'solid', P.ok, true,
+            'Every sequence with keys in it, of every zone, in one file.', bw) then
+            exported(SQ.export_all())
+        end
+        if G.button(dl, '##vc_import', x + (bw + gap) * 2, cy, labels[3], icons[3], 'ghost', P.accent, SQ.can_browse(),
+            "Pick an exported file (or a sequences.json): its sequences are added, each to the zone it was made in.", bw) then
+            local path = SQ.browse()
+            if path == false then
+                C.say("Windows' Open dialog couldn't be shown.")
+            elseif path ~= nil then
+                imported(path)
+            end
+        end
+        y = y + S(ROW) + S(6)
+        y = caption(dl, x, y, w, SQ.zone_name(SQ.zone()) .. "'s sequences", nil, CP.pin)
+        local export
+        local ew = G.button_w('Export', CP.file_export)
+        for i, seq in ipairs(SQ.sequences()) do
+            local keys = SQ.count(seq)
+            local mid = y + S(13)
+            G.icon(dl, x + S(9), mid, CP.route, keys > 0 and P.accent2 or P.faint, T.tiny)
+            local detail = keys == 0 and 'Empty' or plural(keys, 'key')
+            local dw = U.measure(detail, F.text, T.tiny)
+            local nw = w - S(22) - ew - dw - S(20)
+            U.text_mid(dl, x + S(22), mid, U.fit(SQ.name(seq, i), F.text, T.small, nw), keys > 0 and P.text or P.dim, F.text, T.small)
+            U.text_mid(dl, x + w - ew - S(10) - dw, mid, detail, P.faint, F.text, T.tiny)
+            if G.button(dl, '##vc_export' .. i, x + w - ew, mid, 'Export', CP.file_export, 'plain', nil, keys > 0,
+                keys > 0 and 'This sequence alone, in a file of its own.' or 'Nothing is recorded in it yet.', ew) then
+                export = i
+            end
+            y = y + S(28)
+        end
+        if export ~= nil then exported(SQ.export_one(export)) end
+        return y + S(4)
+    end
+
+    local function page_exports(dl, x, y, w)
+        y = export_rows(dl, x, y + S(4), w)
+        local fy = y + S(2)
+        imgui.SetCursorScreenPos({ x, fy })
+        local pressed, _, hv = U.hit('##vc_exports_open', w, S(20), S(6))
+        y = caption(dl, x, fy, w, 'Files are in settings\\addons\\vanacam\\exports. Click to open the folder.', mix(P.faint, P.accent, hv), CP.folder_open)
+        if pressed and not SQ.open_exports() then C.say("The exports folder couldn't be opened.") end
+        return y
+    end
+
     local function page_settings(dl, x, y, w)
         local open
         y, open = part(dl, 'window', x, y, w, 'WINDOW')
@@ -1761,7 +1858,7 @@ return function (C)
     end
 
     local PAGES = {
-        sequencer = page_sequencer, settings = page_settings,
+        sequencer = page_sequencer, settings = page_settings, exports = page_exports,
         scene = { weather = page_weather, sun = page_sun, character = page_character, world = page_world,
             colour = page_colour, focus = page_focus, effects = page_effects },
         camera = { flight = page_flight, orbit = page_orbit, guides = page_guides, spots = page_spots, shutter = page_shutter },

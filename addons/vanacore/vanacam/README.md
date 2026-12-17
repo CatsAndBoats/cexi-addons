@@ -4,7 +4,7 @@ VanaCore's free camera as a photo studio, opened with `/photo` (or `/freecam`, o
 character and flies; a small window beside it has everything for the picture. It takes the place of VanaCore's own
 `freecam` addon, and takes its sequences and keys over the first time it runs.
 
-The window has three tabs, the last two with tabs of their own, and its settings behind the gear by the X:
+The window has four tabs, Scene & Pose and Camera with tabs of their own, and its settings behind the gear by the X:
 
 - **Sequencer.** Fly somewhere, press the Camera row's red **•KF** (or R), fly on, add another, *Play* (P). A timeline to
   drag keys and the playhead along, smooth curves or straight lines, ease in and out, loop, playback speed, and any number of named sequences.
@@ -60,6 +60,14 @@ The window has three tabs, the last two with tabs of their own, and its settings
   - **Spots.** Where the camera is, kept by zone under a name; a click goes back.
   - **Shutter.** The camera button, `/photo shot` or a key of your own takes VanaCore's screenshot with the interface out
     of the way (*Clean shot*), after a countdown if one is set. VanaCam's window is never in it.
+- **Export / Import.** *Export Zone Sequences* (every sequence of this zone, in one file), *Export All Sequences*
+  (every zone's) and *Import Sequences*; under them this zone's sequences, each with an *Export* button that writes it to
+  a file of its own. Only sequences with keys are exported. Each export is a new file in
+  `settings\addons\vanacam\exports` (named for the zone or the sequence, with (2), (3) and on rather than replacing one
+  there), in `sequences.json`'s shape, each sequence with its zone's name. *Import Sequences* opens Windows' Open dialog
+  in that folder for an exported file from anywhere (a `sequences.json` works too): each sequence goes to the zone it
+  was made in, a name that zone has already gets a (2), and one that's here already, the same in every way, isn't added
+  again. The first one for this zone is picked. The line at the bottom opens the exports folder.
 - **Settings** (the gear).
   - **Window.** The family's themes, size and opacity, and *Fade when idle* (the window fades while the pointer is off it).
   - **Keys.** The keys that record, play and take a photo, and the ones that fly the camera.
@@ -110,8 +118,8 @@ shared controls (`tools/gfx.lua`), `controls.lua` its own;
 and the looks; `tools.lua` Orbit, the spots, the guides, the shutter and the timelapse; `npcs.lua` the stored NPCs; `scene.lua` a sequence's saved scene; `weather.lua`, `daytime.lua`, `anim.lua` and `animdata.lua` the weather, the hour and the animations
 (VanaCore's, from its `freecam` addon); `ui.lua` the family's kit (`tools/make_ui.py`).
 
-Settings: `settings\addons\vanacam\settings.json`, `sequences.json` (each sequence's scene tracks with it) and
-`npcs.json` (the stored NPCs, by zone).
+Settings: `settings\addons\vanacam\settings.json`, `sequences.json` (each sequence's scene tracks with it),
+`npcs.json` (the stored NPCs, by zone) and `exports\` (the Export / Import tab's files).
 
 `luajit tools/vanacam_tracks_test.lua`, from the repository's root, runs the sequencer and its tracks with no game.
 
