@@ -29,7 +29,7 @@ Settings and the block list are kept per character in config\addons\partyfinder-
 
 addon.name    = 'partyfinder-vanacore'
 addon.author  = 'Carver'
-addon.version = '2.2.3'
+addon.version = '2.2.4'
 addon.desc    = "CatsEyeXI's Party Finder: listings, join requests, Duty Roulette and Mission Help."
 
 local imgui = vana.imgui

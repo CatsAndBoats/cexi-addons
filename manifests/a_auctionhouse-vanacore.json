@@ -6,7 +6,7 @@
  "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/vanacore/auctionhouse-vanacore/",
  "files": {
   "auctionhouse-vanacore.lua": {
-   "h": "860fe2",
+   "h": "1da710",
    "s": 247255
   },
   "bf_tables.lua": {
