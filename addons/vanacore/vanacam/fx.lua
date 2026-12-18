@@ -147,6 +147,7 @@ return function (C)
     local CP = C.G.CP
     X.DOF_SWITCH = { key = 'dof', on = 12, default = 0 }
     X.GRADE_SWITCH = { key = 'grade', on = 1, default = 1 }
+    X.FOG_SWITCH = { key = 'fog', on = 0.01, default = 0.01 }
     X.DOF = {
         { key = 'dof', label = 'Strength', icon = CP.bullseye, default = 0, min = 1, max = 40, step = 1, fmt = '%.0f px',
           tip = 'How blurred the farthest things get, in pixels.' },
@@ -179,6 +180,24 @@ return function (C)
           tip = 'How strong reflections are on floors and flat ground. Direct3D 12.' },
         { key = 'bloom', label = 'Bloom', icon = CP.lightbulb, default = 1.5, on = 1.5, min = 0.05, max = 5, step = 0.05,
           tip = 'How strongly bright lights glow.' },
+    }
+    -- the height fog (VanaCore's; the game's own distance fog isn't touched), as /vana's panel has it: a row's value reads
+    -- `times` what vanacore.ini keeps. (Its density stops short of 0, which is the switch's off.)
+    X.FOG = {
+        { key = 'fog', label = 'Density', icon = CP.cloud, default = 0.01, min = 0.0005, max = 0.05, step = 0.0005, times = 2000,
+          fmt = '%.0f', tip = 'How thick the fog is.' },
+        { key = 'fog_max', label = 'Thickness', icon = CP.half, default = 0.6, min = 0, max = 1, step = 0.05, fmt = '%.2f',
+          tip = 'The most fog that can ever cover something.' },
+        { key = 'fog_falloff', label = 'Thinning', icon = CP.sliders, default = 0.08, min = 0, max = 0.5, step = 0.005, times = 200,
+          fmt = '%.0f', tip = 'How quickly the fog thins as you go higher.' },
+        { key = 'fog_height', label = 'Distance', icon = CP.video, default = 2, min = 0, max = 20, step = 0.5, fmt = '%.1f',
+          tip = 'How far below the camera the density is measured. Higher thins the fog round the camera.' },
+        { key = 'fog_floor', label = 'Stops below', icon = CP.chev_down, default = 4, min = 0, max = 30, step = 0.5, fmt = '%.1f',
+          tip = 'How far below the camera the fog keeps thickening; lower down it stays that thick.' },
+        { key = 'fog_sunlight', label = 'Sunlight', icon = CP.sun, default = 2.5, min = 0, max = 10, step = 0.5, fmt = '%.1f',
+          tip = 'How much the sun lights up the fog.' },
+        { fog = 'glow', label = 'Sun glow', icon = CP.lightbulb, tip = 'How wide the fog glows when you look toward the sun.' },
+        { fog = 'colour', label = 'Colour', icon = CP.palette, tip = "The fog's colour." },
     }
 
     ---------------------------------------------------------------------------
@@ -222,6 +241,32 @@ return function (C)
     -- turned on with no focus chosen yet, depth of field is on Player
     function X.DOF_SWITCH.turned_on()
         if vana.config.get(FX, 'dof_player') == nil and X.number('dof_focus', 0) <= 0 then X.set('dof_player', '1') end
+    end
+
+    ---------------------------------------------------------------------------
+    -- The height fog's glow (fog_glow: a word, or a number, which is the nearest word's) and colour (fog_color: the zone's
+    -- own, the sky's, or fog_custom's)
+    ---------------------------------------------------------------------------
+
+    X.FOG_CUSTOM = '#B8C8DC' -- VanaCore's default
+
+    function X.fog_glow()
+        local text = tostring(vana.config.get(FX, 'fog_glow') or ''):lower()
+        if text == 'low' or text == 'medium' or text == 'high' then return text end
+        local value = tonumber(text)
+        if value == nil or value >= 0.85 then return 'low' end
+        return value >= 0.675 and 'medium' or 'high'
+    end
+
+    function X.fog_colour()
+        local text = tostring(vana.config.get(FX, 'fog_color') or ''):lower()
+        return (text == 'sky' or text == 'custom') and text or 'game'
+    end
+
+    -- the custom colour, as #RRGGBB
+    function X.fog_custom()
+        local digits = tostring(vana.config.get(FX, 'fog_custom') or ''):match('^#?(%x%x%x%x%x%x)$')
+        return digits ~= nil and '#' .. digits or X.FOG_CUSTOM
     end
 
     ---------------------------------------------------------------------------
@@ -413,14 +458,15 @@ return function (C)
     }
 
     local STEPS = {}
-    for _, list in ipairs({ X.DOF, X.GRADE, X.GFX }) do
+    for _, list in ipairs({ X.DOF, X.GRADE, X.GFX, X.FOG }) do
         for _, row in ipairs(list) do
             if row.key then STEPS[row.key] = row.step end
         end
     end
 
     -- every key a look of the player's own keeps: the rows' and their switches'
-    local OWN_KEYS = { 'dof.enabled', 'grade.enabled', 'grade', 'dof_focus', 'dof_player' }
+    local OWN_KEYS = { 'dof.enabled', 'grade.enabled', 'grade', 'dof_focus', 'dof_player', 'fog.enabled', 'fog_glow', 'fog_color',
+        'fog_custom' }
     for key in pairs(STEPS) do OWN_KEYS[#OWN_KEYS + 1] = key end
     for _, row in ipairs(X.GFX) do OWN_KEYS[#OWN_KEYS + 1] = row.key .. '.enabled' end
 

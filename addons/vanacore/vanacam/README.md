@@ -49,7 +49,8 @@ The window has four tabs, Scene & Pose and Camera with tabs of their own, and it
     grade, depth of field and effects as they are), and the colour grade. These three are for the camera only: your own
     settings come back when it goes off.
   - **Depth of field.** Focus on your character, the centre, or a distance of your own.
-  - **Effects.** The strengths of ambient occlusion, shadows, sun, reflections and bloom.
+  - **Effects.** The strengths of ambient occlusion, shadows, sun, reflections and bloom, and the height fog: off, or its
+    density, thickness, thinning, distance from the camera, sunlight, glow and colour (the zone's, the sky's or your own).
 - **Camera.** The camera itself.
   - **Flight.** Where it is, how fast it flies, *Floaty* (it glides to a stop) and its lag, and the field of view (with
     Use true zoom).
