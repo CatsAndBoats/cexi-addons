@@ -398,14 +398,12 @@ return function (C)
         -- Cloud speed: VanaCore's clouds (True Sky), from still to ten times as fast
         cy = y + S(ROW) / 2
         local clouds = FX.clouds_on()
-        local speed, cloud_saved = FX.cloud_speed(), FX.saved('g:sky.clouds.speed')
-        local cloud_was = cloud_saved ~= nil and (tonumber(cloud_saved) or 1) or nil
-        local cloud_moved = cloud_was ~= nil and math.abs(cloud_was - speed) > 0.01
+        local speed, cloud_moved = FX.cloud_speed(), FX.cloud_moved()
         G.label(dl, x, cy, CP.cloud, 'Cloud speed', cloud_moved, clouds, clouds and CLOUD_TIP or CLOUD_OFF, S(LBL))
         local cv, cslid, _, creset = G.slider(dl, '##vc_clouds', cx, cy, cw, speed, 0, FX.CLOUD_MAX,
             { step = FX.CLOUD_STEP, text = speed < 0.01 and 'Still' or string.format('%.4g\195\151', speed), enabled = clouds, marks = { 1 },
               reset = cloud_moved, reset_tip = 'Yours again' })
-        if creset then FX.reset('g:sky.clouds.speed') elseif cslid then FX.set_cloud_speed(cv) end
+        if creset then FX.reset_cloud_speed() elseif cslid then FX.set_cloud_speed(cv) end
         y = y + S(ROW)
 
         -- Time: the knob is at the hour the game draws: the zone's own till it's dragged, which holds the day there

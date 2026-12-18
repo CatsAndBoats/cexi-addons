@@ -359,12 +359,34 @@ return function (C)
         return d3d12 and config_on(vana.config.get('graphics', 'sky')) and config_on(vana.config.get('graphics', 'sky.clouds') or '1')
     end
 
+    -- (VanaCore after 0.9.67 picks a zone's speed between sky.clouds.speed.min and .max: both are set to the one asked for, with
+    -- the one older ones read)
+    local CLOUD_KEYS = { 'sky.clouds.speed', 'sky.clouds.speed.min', 'sky.clouds.speed.max' }
+
     function X.cloud_speed()
-        return math.max(0, math.min(X.CLOUD_MAX, tonumber(vana.config.get('graphics', 'sky.clouds.speed') or '') or 1))
+        local least = tonumber(vana.config.get('graphics', 'sky.clouds.speed.min') or '')
+        local most = tonumber(vana.config.get('graphics', 'sky.clouds.speed.max') or '')
+        local speed = least ~= nil and most ~= nil and (least + most) / 2 or least or most
+            or tonumber(vana.config.get('graphics', 'sky.clouds.speed') or '') or 1
+        return math.max(0, math.min(X.CLOUD_MAX, speed))
     end
 
     function X.set_cloud_speed(speed)
-        X.put('g:sky.clouds.speed', X.text(math.max(0, math.min(X.CLOUD_MAX, speed)), X.CLOUD_STEP))
+        local text = X.text(math.max(0, math.min(X.CLOUD_MAX, speed)), X.CLOUD_STEP)
+        for _, key in ipairs(CLOUD_KEYS) do X.put('g:' .. key, text) end
+    end
+
+    -- whether the clouds' speed is VanaCam's now, and it put back as the player had it
+    function X.cloud_moved()
+        for _, key in ipairs(CLOUD_KEYS) do
+            local was = X.saved('g:' .. key)
+            if was ~= nil and was ~= tostring(vana.config.get('graphics', key) or '') then return true end
+        end
+        return false
+    end
+
+    function X.reset_cloud_speed()
+        for _, key in ipairs(CLOUD_KEYS) do X.reset('g:' .. key) end
     end
 
     ---------------------------------------------------------------------------

@@ -367,6 +367,20 @@ FX.set_cloud_speed(0.35)
 check('slowed', FX.cloud_speed(), 0.35)
 FX.restore()
 check('restored: the player\'s own', ini['graphics|sky.clouds.speed'], '2.5')
+-- (newer VanaCores pick a zone's speed between two: held at one, both the player's own after)
+ini['graphics|sky.clouds.speed.min'], ini['graphics|sky.clouds.speed.max'] = '0.5', '1.5'
+check('between the two', FX.cloud_speed(), 1)
+check('not moved', FX.cloud_moved(), false)
+FX.set_cloud_speed(4)
+check('both held: least', ini['graphics|sky.clouds.speed.min'], '4')
+check('both held: most', ini['graphics|sky.clouds.speed.max'], '4')
+check('moved', FX.cloud_moved(), true)
+FX.reset_cloud_speed()
+check('reset: least', ini['graphics|sky.clouds.speed.min'], '0.5')
+check('reset: most', ini['graphics|sky.clouds.speed.max'], '1.5')
+check('reset: not moved', FX.cloud_moved(), false)
+FX.restore()
+ini['graphics|sky.clouds.speed.min'], ini['graphics|sky.clouds.speed.max'] = nil, nil
 ini['graphics|sky'], ini['graphics|sky.clouds.speed'] = nil, nil
 
 ---------------------------------------------------------------------------------------------------------------------------
