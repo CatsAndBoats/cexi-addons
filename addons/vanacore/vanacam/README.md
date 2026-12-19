@@ -36,7 +36,7 @@ The window has four tabs, Scene & Pose and Camera with tabs of their own, and it
     12; a VanaCore up to 0.9.68 has none in rain, thunder, heat or dust). *Rain* makes it rain whatever the weather, or stops the rain in a rainy one. With either off, the game's own
     doesn't fall. *Cloud speed* holds the clouds still or sends them by up to ten times as fast; it shows VanaCore's own
     clouds (True Sky, DirectX 12), as the game's have no speed to set.
-  - **Sun and shadows.** The sun the shadows are cast by, placed by hand: its direction and height, whatever the hour.
+    *Sun* places by hand the sun the shadows are cast by: its direction and height, whatever the hour.
   - **Character.** Any of your race's animations played on your character: play, pause, loop, a frame at a time, its
     speed, which way you face. Star a clip to play it again with one click.
   - **World.** Nameplates, far scenery, far effects (fountains, lamps' flames and smoke played from ten times as far

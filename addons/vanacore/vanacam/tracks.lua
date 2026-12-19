@@ -25,7 +25,7 @@ return function (C)
         { id = 'fov', name = 'Field of view', short = 'FOV', eased = true,
           tip = 'The lens: Field of view (Camera & Settings, Flight), eased from key to key.' },
         { id = 'sun', name = 'Shadows', short = 'Sun', eased = true,
-          tip = 'Where the sun that casts the shadows is: Scene & Pose, Sun and shadows, placed by hand; eased from key to key.' },
+          tip = 'Where the sun that casts the shadows is: Scene & Pose, Weather and time, placed by hand; eased from key to key.' },
         { id = 'weather', name = 'Weather', short = 'Weather', eased = false,
           tip = 'The weather, Falling snow and Rain (Scene & Pose, Weather and time), from each key to the next. The game fades between weathers over a couple of seconds.' },
         { id = 'time', name = 'Time', short = 'Time', eased = true,
@@ -340,7 +340,7 @@ return function (C)
         if id == 'fov' then
             return { v = st.fov_value or SQ.fov() }
         elseif id == 'sun' then
-            if not FX.sun_placed() then return nil, 'Place the sun first (Scene & Pose, Sun and shadows).' end
+            if not FX.sun_placed() then return nil, 'Place the sun first (Scene & Pose, Weather and time).' end
             local az, el = FX.sun_angles()
             return { az = az, el = el }
         elseif id == 'weather' then

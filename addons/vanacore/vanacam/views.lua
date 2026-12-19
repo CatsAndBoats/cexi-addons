@@ -22,7 +22,7 @@ return function (C)
     -- a tab's own tabs, the first one shown till another is picked (cfg.sub: tab -> the one picked); a third name is the
     -- short one, for a window too narrow for the full ones
     V.SUBS = {
-        scene = { { 'weather', 'Weather and time', 'Weather' }, { 'sun', 'Sun and shadows', 'Sun' }, { 'character', 'Character' },
+        scene = { { 'weather', 'Weather and time', 'Weather' }, { 'character', 'Character' },
             { 'world', 'World' }, { 'colour', 'Looks and colour', 'Looks' }, { 'focus', 'Depth of field', 'Focus' }, { 'effects', 'Effects' } },
         camera = { { 'flight', 'Flight' }, { 'orbit', 'Orbit' }, { 'guides', 'Guides' }, { 'spots', 'Spots' }, { 'shutter', 'Shutter' } },
     }
@@ -325,6 +325,45 @@ return function (C)
         .. "Turns Shadows on (Scene & Pose, Effects). Put back when the camera goes off."
     local HOURS = { { 360, 'Dawn' }, { 720, 'Noon' }, { 1080, 'Dusk' }, { 0, 'Midnight' } }
 
+    -- the sun the shadows are cast by, placed by hand, on one row: its switch, its direction and its height. In a narrow
+    -- window icons stand for their names, and the switch is nearer, for longer sliders.
+    local function sun_row(dl, x, y, w)
+        local cy, fx_on, placed = y + S(ROW) / 2, FX.running(), FX.sun_placed()
+        local tip = fx_on and SUN_TIP or FX_OFF
+        local named = w >= S(490)
+        local sx = x + S(named and LBL or 46)
+        G.label(dl, x, cy, CP.sun, 'Sun', placed, fx_on, tip, sx - x)
+        local place, flipped = G.switch(dl, '##vc_sun_free', sx, cy, nil, placed, fx_on, tip)
+        if flipped then FX.place_sun(place) end
+        local az, el = FX.sun_angles()
+        local at, gap = sx + S(G.SWITCH_W) + S(12), S(10)
+        local names = named and { S(56), S(42) } or { S(20), S(20) }
+        local sw = (x + w - at - gap - names[1] - names[2]) / 2
+        for i, r in ipairs({
+            { 'sun_free_az', 'Direction', CP.compass, az, 0, 360, 1, 'Direction: its bearing round the horizon, in degrees.' },
+            { 'sun_free_el', 'Height', CP.caret_up, el, FX.SUN_EL_MIN, FX.SUN_EL_MAX, 0.5,
+              'Height: how high over the horizon, in degrees. 90 is straight down, below 0 under it.' },
+        }) do
+            local lw = names[i]
+            -- (a label's name is 20 in from its icon: with none, it starts where the icon would)
+            G.label(dl, named and at - S(20) or at, cy, not named and r[3] or nil, named and r[2] or '', placed, fx_on, nil)
+            if G.over(at, cy - S(12), lw, S(24)) then G.tip(fx_on and r[8] or FX_OFF) end
+            local saved = FX.saved(r[1])
+            local mine = saved ~= nil and tonumber(saved) or nil
+            local v, slid, _, reset = G.slider(dl, '##vc_' .. r[1], at + lw, cy, sw, clamp(r[4], r[5], r[6]), r[5], r[6],
+                { step = r[7], text = string.format('%.0f\194\176', r[4]), enabled = fx_on, alpha = placed and 1 or 0.6,
+                  reset = mine ~= nil and math.abs(mine - r[4]) > r[7] / 2, reset_tip = 'Yours again' })
+            if reset then
+                FX.reset(r[1])
+            elseif slid then
+                -- (moved, the sun is placed: the shadows follow it)
+                if i == 1 then FX.set_sun(v, el) else FX.set_sun(az, v) end
+            end
+            at = at + lw + sw + gap
+        end
+        return y + S(ROW)
+    end
+
     local function page_weather(dl, x, y, w, ctx)
         local cx, cw = x + S(LBL), w - S(LBL)
         local W, D = C.W, C.T
@@ -378,24 +417,6 @@ return function (C)
                 U.text_mid(dl, cx + sel_w + S(10), cy, U.fit(tag, F.text, T.tiny, cw - sel_w - S(10)), color, F.text, T.tiny)
             end
         end
-        y = y + S(ROW)
-
-        -- Falling snow: on while snow is made to fall in the weather shown, whatever it is
-        cy = y + S(ROW) / 2
-        local shown = held or (W ~= nil and W.now()) or nil
-        local snowing = FX.snowing(shown, held ~= nil)
-        G.label(dl, x, cy, CP.snowflake, 'Falling snow', snowing, true, SNOW_TIP, S(LBL))
-        local snow, flipped = G.switch(dl, '##vc_snow', cx, cy, nil, snowing, true, SNOW_TIP)
-        if flipped then FX.force_snow(snow, shown, held ~= nil) end
-        y = y + S(ROW)
-
-        -- Rain: on while it rains, the weather's own or made to; off, none falls in a rainy weather either
-        cy = y + S(ROW) / 2
-        local rainy = W ~= nil and held == nil and W.in_zone(W.zone_id()) or nil -- (a held Rain rains in any zone)
-        local raining = FX.raining(shown, rainy)
-        G.label(dl, x, cy, CP.droplet, 'Rain', raining, true, RAIN_TIP, S(LBL))
-        local rain, turned = G.switch(dl, '##vc_rain', cx, cy, nil, raining, true, RAIN_TIP)
-        if turned then FX.set_rain(rain, shown, rainy) end
         y = y + S(ROW)
 
         -- Cloud speed: VanaCore's clouds (True Sky), from still to ten times as fast; no row where they can't be drawn (DirectX 12)
@@ -454,40 +475,24 @@ return function (C)
         if let_go then C.keep() end
         y = y + S(ROW)
 
-        return y
-    end
+        -- Falling snow and Rain, side by side. Falling snow: on while snow is made to fall in the weather shown, whatever it is
+        cy = y + S(ROW) / 2
+        local now_weather = held or (W ~= nil and W.now()) or nil
+        local snowing = FX.snowing(now_weather, held ~= nil)
+        G.label(dl, x, cy, CP.snowflake, 'Falling snow', snowing, true, SNOW_TIP, S(LBL))
+        local snow, snow_moved = G.switch(dl, '##vc_snow', cx, cy, nil, snowing, true, SNOW_TIP)
+        if snow_moved then FX.force_snow(snow, now_weather, held ~= nil) end
+        -- Rain: on while it rains, the weather's own or made to; off, none falls in a rainy weather either
+        local rx = x + w / 2
+        local rainy = W ~= nil and held == nil and W.in_zone(W.zone_id()) or nil -- (a held Rain rains in any zone)
+        local raining = FX.raining(now_weather, rainy)
+        G.label(dl, rx, cy, CP.droplet, 'Rain', raining, true, RAIN_TIP, S(LBL))
+        local rain, turned = G.switch(dl, '##vc_rain', rx + S(LBL), cy, nil, raining, true, RAIN_TIP)
+        if turned then FX.set_rain(rain, now_weather, rainy) end
+        y = y + S(ROW)
 
-    -- the sun the shadows are cast by, placed by hand: its switch, then where it is
-    local function page_sun(dl, x, y, w)
-        local cx, cw = x + S(LBL), w - S(LBL)
-        local cy
-        local fx_on = FX.running()
-        if not fx_on then y = caption(dl, x, y, w, FX_OFF, P.warn, CP.warn) end
-        local placed = FX.sun_placed()
-        local place, moved_sun
-        y, place, moved_sun = switch_row(dl, '##vc_sun_free', x, y, CP.pin, 'By hand', placed, fx_on, fx_on and SUN_TIP or FX_OFF)
-        if moved_sun then FX.place_sun(place) end
-        local az, el = FX.sun_angles()
-        for _, r in ipairs({
-            { 'sun_free_az', 'Direction', CP.compass, az, 0, 360, 1, 'Its bearing round the horizon, in degrees.', { 90, 180, 270 } },
-            { 'sun_free_el', 'Height', CP.sun, el, FX.SUN_EL_MIN, FX.SUN_EL_MAX, 0.5,
-              'How high over the horizon, in degrees: 90 is straight down, below 0 under it.', { 0 } },
-        }) do
-            cy = y + S(ROW) / 2
-            G.label(dl, x, cy, r[3], r[2], placed, fx_on, fx_on and r[8] or FX_OFF, S(LBL))
-            local saved = FX.saved(r[1])
-            local mine = saved ~= nil and tonumber(saved) or nil
-            local v, slid, _, reset = G.slider(dl, '##vc_' .. r[1], cx, cy, cw, clamp(r[4], r[5], r[6]), r[5], r[6],
-                { step = r[7], text = string.format('%.0f\194\176', r[4]), enabled = fx_on, alpha = placed and 1 or 0.6, marks = r[9],
-                  reset = mine ~= nil and math.abs(mine - r[4]) > r[7] / 2, reset_tip = 'Yours again' })
-            if reset then
-                FX.reset(r[1])
-            elseif slid then
-                -- (moved, the sun is placed: the shadows follow it)
-                if r[1] == 'sun_free_az' then FX.set_sun(v, el) else FX.set_sun(az, v) end
-            end
-            y = y + S(ROW)
-        end
+        y = sun_row(dl, x, y, w)
+
         return y
     end
 
@@ -1867,7 +1872,7 @@ return function (C)
 
     local PAGES = {
         sequencer = page_sequencer, settings = page_settings, exports = page_exports,
-        scene = { weather = page_weather, sun = page_sun, character = page_character, world = page_world,
+        scene = { weather = page_weather, character = page_character, world = page_world,
             colour = page_colour, focus = page_focus, effects = page_effects },
         camera = { flight = page_flight, orbit = page_orbit, guides = page_guides, spots = page_spots, shutter = page_shutter },
     }
