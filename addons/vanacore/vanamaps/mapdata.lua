@@ -147,6 +147,104 @@ end
 M.SIZE = SIZE
 
 -------------------------------------------------------------------------------
+-- On a ferry, a barge or an airship
+-------------------------------------------------------------------------------
+
+-- Aboard, you stay where you are and the game slides the whole zone past you: where the zone is now is a matrix it keeps
+-- (the identity while nothing slides), so where the boat is in the zone is that matrix undone. The map has the boat's way
+-- drawn by hand, with the real one's turns at other lengths, and the game's table has no place for it; boats.lua matches
+-- the two, so the boat is put on the line that's drawn, and turned as that line is.
+local ROUTES = require('boats')
+local SLIDE_SIG = '68 ?? ?? ?? ?? F3 A5 8D B3 ?? ?? ?? ?? 8B CB 56 E8 ?? ?? ?? ?? B9 10 00 00 00 BF ?? ?? ?? ?? F3 A5'
+local BOAT = { m = ffi.new('float[16]') }
+
+-- the matrix, or nil ashore (and where the client isn't the one this was written for)
+local function slide()
+    if BOAT.matrix == nil then
+        local at = mem.find('FFXiMain.dll', 0, SLIDE_SIG, 0, 0)
+        BOAT.matrix = at ~= nil and at ~= 0 and mem.read_uint32(at + 1) or 0
+    end
+    if BOAT.matrix == 0 then return nil end
+    local raw = mem.read_bytes(BOAT.matrix, 64)
+    if raw == nil or #raw < 64 then return nil end
+    local m = BOAT.m
+    ffi.copy(m, raw, 64)
+    -- (a turn and a place, nothing else; and not the identity)
+    if not (math.abs(m[0] * m[0] + m[2] * m[2] - 1) < 0.01 and math.abs(m[8] * m[8] + m[10] * m[10] - 1) < 0.01) then return nil end
+    if not (math.abs(m[12]) < 1e5 and math.abs(m[14]) < 1e5) then return nil end
+    if m[0] > 0.999999 and m[12] == 0 and m[14] == 0 then return nil end
+    return m
+end
+
+-- the spot of a route nearest a place of the zone: how far off it is, the spot on the map, and the line's turn there
+local function nearest(route, x, y)
+    local best, bx, by, turn = math.huge, nil, nil, nil
+    for i = 1, #route - 5, 5 do
+        local ax, ay = route[i], route[i + 1]
+        local dx, dy = route[i + 5] - ax, route[i + 6] - ay
+        local len = dx * dx + dy * dy
+        local t = len > 0 and math.max(0, math.min(1, ((x - ax) * dx + (y - ay) * dy) / len)) or 0
+        local ox, oy = ax + dx * t - x, ay + dy * t - y
+        local d = ox * ox + oy * oy
+        if d < best then
+            best = d
+            bx, by = route[i + 2] + (route[i + 7] - route[i + 2]) * t, route[i + 3] + (route[i + 8] - route[i + 3]) * t
+            turn = route[i + 4] + (route[i + 9] - route[i + 4]) * t
+        end
+    end
+    return math.sqrt(best), bx, by, turn
+end
+
+-- Aboard in `zone`, with you at x, y of the deck: how places of the deck are to be read for the zone's map, for
+-- M.aboard and M.aboard_heading; nil anywhere else. You are on the drawn line, what's round you round you.
+function M.boat(zone, x, y)
+    local routes, z = ROUTES[zone], M.zones[zone]
+    if routes == nil or z == nil then BOAT.zone = nil return nil end
+    if BOAT.zone ~= zone then BOAT.zone, BOAT.route, BOAT.now = zone, nil, nil end
+    local m = slide()
+    if m == nil then
+        -- (as it docks the slide may end before you're ashore: you're still where it left you)
+        if BOAT.now then BOAT.now.px, BOAT.now.py = x, y end
+        return BOAT.now
+    end
+    local zx = -(m[12] * m[0] + m[13] * m[1] + m[14] * m[2])
+    local zy = -(m[12] * m[8] + m[13] * m[9] + m[14] * m[10])
+    -- the ways share stretches and cross, so the one it's on stands until it has plainly left it
+    local pick, d, mx, my, turn = nil, math.huge, nil, nil, nil
+    for i, route in ipairs(routes) do
+        local rd, rx, ry, rt = nearest(route, zx, zy)
+        if i == BOAT.route then rd = math.max(0, rd - 8) end
+        if rd < d then pick, d, mx, my, turn = i, rd, rx, ry, rt end
+    end
+    if pick == nil or d > 150 then return nil end
+    BOAT.route = pick
+    local f = z.floors[1]
+    local now = BOAT.now or {}
+    BOAT.now = now
+    now.px, now.py = x, y
+    now.x, now.y = M.to_world(f, mx, my)
+    -- the deck's right and up, in the zone and then turned as the line is
+    local c, s = math.cos(turn), math.sin(turn)
+    now.rx, now.ry = m[0] * c - m[8] * s, m[0] * s + m[8] * c
+    now.ux, now.uy = m[2] * c - m[10] * s, m[2] * s + m[10] * c
+    return now
+end
+
+-- a place of the deck as the zone's map has it (as it is, with no boat)
+function M.aboard(boat, x, y)
+    if boat == nil then return x, y end
+    local dx, dy = x - boat.px, y - boat.py
+    return boat.x + dx * boat.rx + dy * boat.ux, boat.y + dx * boat.ry + dy * boat.uy
+end
+
+-- and a heading (0 the map's right, clockwise)
+function M.aboard_heading(boat, h)
+    if boat == nil or h == nil then return h end
+    local dx, dy = math.cos(h), -math.sin(h)
+    return math.atan2(-(dx * boat.ry + dy * boat.uy), dx * boat.rx + dy * boat.ux)
+end
+
+-------------------------------------------------------------------------------
 -- Where the map DATs are
 -------------------------------------------------------------------------------
 

@@ -44,7 +44,7 @@ Settings: settings\addons\vanamaps\settings.json; pins: settings\addons\vanamaps
 
 addon.name    = 'vanamaps'
 addon.author  = 'Carver'
-addon.version = '1.6.1'
+addon.version = '1.6.2'
 addon.desc    = 'VanaMaps: interactive maps of every zone, with pins you can share in chat; on CatsEyeXI, every zone\'s monsters and a card for the one you target.'
 
 local imgui = vana.imgui
@@ -280,7 +280,7 @@ end
 -- draws with: read from the device, nothing written. The last one known where it looks straight down, or can't be read.
 local ffi = require('ffi')
 local CAM = { heading = nil }
-function C.camera_heading()
+local function camera_heading()
     if CAM.off then return CAM.heading end
     local ok = pcall(function ()
         local dev = vana.ashita.object('device')
@@ -302,6 +302,7 @@ function C.camera_heading()
     if not ok then CAM.off = true end
     return CAM.heading
 end
+function C.camera_heading() return DATA.aboard_heading(TRACK.boat, camera_heading()) end
 
 -- What else is near you, for the dots: the monsters, NPCs and other players the game has about you now and would let you
 -- target (nothing it keeps hidden), within 60 yalms; you and your party aren't among them (they have their own marks).
@@ -361,7 +362,8 @@ local function nearby(t, zone, me, party)
                     f = c.floor
                 end
                 local cid = kind == 'mob' and (e.claim_id or 0) or 0
-                list[#list + 1] = { kind = kind, x = e.x, y = e.y, floor = f, name = e.name,
+                local x, y = DATA.aboard(TRACK.boat, e.x, e.y)
+                list[#list + 1] = { kind = kind, x = x, y = y, floor = f, name = e.name,
                     claim = cid ~= 0 and (ours[cid] and 'you' or 'other') or nil }
             end
         end
@@ -391,7 +393,11 @@ local function track(t)
     local refresh = t - TRACK.floors_at > 0.3
     if refresh then TRACK.floors_at = t end
     if TRACK.zone ~= zone then TRACK.zone, TRACK.floors = zone, {} end
-    me.ok, me.zone, me.x, me.y, me.z, me.heading, me.name = true, zone, e.x, e.y, e.z, e.heading or 0, m1.name
+    -- (on a boat the zone slides past you: every place and heading from here on is as the map has it, see DATA.boat)
+    local boat = DATA.boat(zone, e.x, e.y)
+    TRACK.boat = boat
+    me.ok, me.zone, me.z, me.heading, me.name = true, zone, e.z, DATA.aboard_heading(boat, e.heading or 0), m1.name
+    me.x, me.y = DATA.aboard(boat, e.x, e.y)
     -- moving: your place changed since the last frame, with a moment's grace so a pause between steps doesn't flicker
     -- (a jump of twenty yalms in one frame is a warp, not a walk)
     if TRACK.px ~= nil and TRACK.pzone == zone then
@@ -423,7 +429,8 @@ local function track(t)
             if m and m.active and m.zone == zone and (m.target_index or 0) ~= 0 then
                 local pe = vana.game.entity(m.target_index)
                 if pe ~= nil and not (pe.x == 0 and pe.y == 0) then
-                    list[#list + 1] = { name = m.name or '?', job = m.main_job, x = pe.x, y = pe.y, group = math.floor((i - 1) / 6),
+                    local px, py = DATA.aboard(boat, pe.x, pe.y)
+                    list[#list + 1] = { name = m.name or '?', job = m.main_job, x = px, y = py, group = math.floor((i - 1) / 6),
                         floor = floor_of('p' .. i, pe, refresh) or me.floor, hpp = m.hpp }
                 end
             end
@@ -435,7 +442,8 @@ local function track(t)
         if okt and tg and tg.active and (tg.index or 0) ~= 0 and tg.index ~= m1.target_index then
             local te = vana.game.entity(tg.index)
             if te ~= nil then
-                C.target = { name = te.name and vana.encoding.from_shift_jis(te.name) or '', x = te.x, y = te.y,
+                local tx, ty = DATA.aboard(boat, te.x, te.y)
+                C.target = { name = te.name and vana.encoding.from_shift_jis(te.name) or '', x = tx, y = ty,
                     floor = floor_of('t' .. tg.index, te, refresh) or me.floor }
             end
         end

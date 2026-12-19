@@ -1,5 +1,11 @@
 # VanaMaps changes
 
+## 1.6.2 (2026-12-19)
+
+- **The map works on boats.** On the ferries, the Phanauet Channel barge, the Manaclipper and the airships your arrow now
+  moves along the route drawn on the map and faces the way you do, with your party and what's near you around you. It
+  used to sit in the map's corner for the whole ride. The minimap and its grid square follow too.
+
 ## 1.6.1 (2026-12-17)
 
 - **The minimap stays on the screen once its settings close.** The Minimap tab of the settings showed it even when it

@@ -12,6 +12,8 @@ anywhere, drop pins with notes, and share a pin in chat.
   letters and numbers run along the edges, where the map's own have gone out of view.)
 - **You are on it.** Your arrow with the way you face, your party and alliance members in the zone, and your target.
   The map follows you until you move it, and changes floor and zone with you.
+- **On boats too.** On the ferries, the barge, the Manaclipper and the airships your arrow moves along the route drawn on
+  the map as you travel, and faces the way you do. (The game itself has no place for you on those maps.)
 - **What's near you.** The monsters about you as dots, as the Minimap plugin draws them: red, orange once you or your
   party have claimed one, purple once someone else has; and, if you want them, NPCs (green) and other players (blue).
   Only what the game has about you and would let you target, nothing it hides. Point at a dot for its name. Settings >
