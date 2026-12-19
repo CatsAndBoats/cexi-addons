@@ -520,41 +520,47 @@ return function (C)
             C.keep()
         end
         y = y + S(ROW)
-        -- stored NPCs: the ones you've passed, shown wherever the camera is (npcs.lua)
+        -- recorded NPCs: the ones you've passed, shown wherever the camera is (npcs.lua)
         local NP = C.NP
         cy = y + S(ROW) / 2
-        on, turned = cell(dl, '##vc_npcs_show', x, cy, half, CP.person, 'Stored NPCs', cfg.npcs_show ~= false, true,
-            "While the camera is on, every NPC stored for this zone is shown, as it was when you passed it, with its name, as far as the game draws characters (/vana, Graphics). On your screen only.")
+        on, turned = cell(dl, '##vc_npcs_show', x, cy, half, CP.person, 'Recorded NPCs', cfg.npcs_show ~= false, true,
+            "While the camera is on, every NPC recorded for this zone is shown, as it was when you passed it, with its name, as far as the game draws characters (/vana, Graphics). On your screen only.")
         if turned then
             cfg.npcs_show = on
             C.keep()
         end
         local storing = NP.storing()
-        local label = storing and 'Stop storing' or 'Store NPCs'
-        local bw = math.max(G.button_w('Store NPCs', CP.walking), G.button_w('Stop storing', CP.stop))
+        local label = storing and 'Stop recording' or 'Record NPCs'
+        local bw = math.max(G.button_w('Record NPCs', CP.walking), G.button_w('Stop recording', CP.stop))
         local bx = x + half + S(6)
         if storing then
             if G.button(dl, '##vc_npcs_store', bx, cy, label, CP.stop, 'ghost', P.danger, true,
-                st.npc_return ~= nil and 'Stops storing, and the camera comes back where it was (/photo does too).' or nil, bw) then
+                st.npc_return ~= nil and 'Stops recording, and the camera comes back where it was (/photo does too).' or nil, bw) then
                 C.npcs_store(false)
             end
         elseif G.button(dl, '##vc_npcs_store', bx, cy, label, CP.walking, 'ghost', P.accent, true,
-            'Your character runs past the NPCs (the camera goes off till you stop, and comes back where it was): each is kept for this zone (/photo npcs store).', bw) then
+            'Your character runs past the NPCs (the camera goes off till you stop, and comes back where it was): each is kept for this zone (/photo npcs record).', bw) then
             C.npcs_store(true)
         end
         local count = NP.count()
-        if G.tool(dl, '##vc_npcs_clear', bx + bw + S(6), cy, CP.trash, false, count > 0, "Forget this zone's stored NPCs") then NP.clear() end
+        if G.tool(dl, '##vc_npcs_clear', bx + bw + S(6), cy, CP.trash, false, count > 0, "Forget this zone's recorded NPCs") then NP.clear() end
         y = y + S(ROW)
         local text
         if storing then
-            text = 'Storing: run past them. ' .. count .. ' NPC' .. (count == 1 and '' or 's') .. ' kept for this zone so far.'
+            text = 'Recording: run past them. ' .. count .. ' NPC' .. (count == 1 and '' or 's') .. ' kept for this zone so far.'
         elseif count > 0 then
-            text = count .. ' NPC' .. (count == 1 and '' or 's') .. ' stored for this zone' ..
+            text = count .. ' NPC' .. (count == 1 and '' or 's') .. ' recorded for this zone' ..
                 (camera.state().on and NP.shown() > 0 and (', ' .. NP.shown() .. ' shown.') or '.')
         else
-            text = 'No NPCs stored in this zone: press Store NPCs and run around.'
+            text = 'No NPCs recorded in this zone: press Record NPCs and run around.'
         end
-        y = caption(dl, x, y, w, text, storing and P.gold or nil, CP.info)
+        local shade = storing and P.gold or mix(P.dim, P.text, 0.6)
+        G.icon(dl, x + S(7), y + S(11), CP.info, shade, T.small)
+        for _, line in ipairs(U.wrap(text, F.text, T.small, w - S(20))) do
+            U.text_mid(dl, x + S(20), y + S(11), line, shade, F.text, T.small)
+            y = y + S(18)
+        end
+        y = y + S(4)
         return y
     end
 

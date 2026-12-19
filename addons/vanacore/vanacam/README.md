@@ -27,7 +27,7 @@ The window has four tabs, Scene & Pose and Camera with tabs of their own, and it
     (depth of field, colour and look, effects, the sun, snow, rain, nameplates, far scenery and effects), the weather and the
     hour, your character's animation, the World page's switches, and the camera's speed, Floaty, lag, field of view,
     Orbit, guides and shutter. Picking the sequence with the camera on, or the camera coming on with it picked, puts
-    them all back. Stored NPCs stay the zone's: the sequence keeps only whether they're shown.
+    them all back. Recorded NPCs stay the zone's: the sequence keeps only whether they're shown.
 - **Scene & Pose.** What the world, your character and the picture look like, on your screen only.
   - **Weather and time.** Any weather and any hour of the Vana'diel day, and a timelapse that runs the day through.
     What is picked here wins over anything in /vana (its Weather preview, snow, rain, clouds and Time of Day), and shows as
@@ -41,13 +41,13 @@ The window has four tabs, Scene & Pose and Camera with tabs of their own, and it
     speed, which way you face. Star a clip to play it again with one click.
   - **World.** Nameplates, far scenery, far effects (fountains, lamps' flames and smoke played from ten times as far
     off), grass round the camera, and the interface hidden while a path plays.
-    **Stored NPCs:** the server only sends the NPCs near your character, so a camera flown elsewhere finds the streets
-    empty. Press *Store NPCs* and run past them: each NPC you pass is kept for that zone (its model, name, where it stood),
-    the ones already round you too. With the camera on, it goes off while you store, so your character can run (the
-    window, weather, hour and look stay); *Stop storing*, or `/photo`, brings it back where it was.
-    While the camera is on, every NPC stored for the zone is shown, with its name, as it was when you passed it, as far
+    **Recorded NPCs:** the server only sends the NPCs near your character, so a camera flown elsewhere finds the streets
+    empty. Press *Record NPCs* and run past them: each NPC you pass is kept for that zone (its model, name, where it stood),
+    the ones already round you too. With the camera on, it goes off while you record, so your character can run (the
+    window, weather, hour and look stay); *Stop recording*, or `/photo`, brings it back where it was.
+    While the camera is on, every NPC recorded for the zone is shown, with its name, as it was when you passed it, as far
     as the game draws characters (`/vana`, Graphics: the characters' draw distance), and taken off again when the camera
-    goes off. Monsters, players, pets and trusts aren't stored.
+    goes off. Monsters, players, pets and trusts aren't recorded.
   - **Looks and colour.** Looks (Vivid, Warm, Cool, Dusk, Faded, Noir, Dream, and your own, saved from the
     grade, depth of field and effects as they are), and the colour grade. These three are for the camera only: your own
     settings come back when it goes off.
@@ -95,7 +95,7 @@ Nothing is sent to the server: the weather, the hour, the animations and the cam
 | `/photo orbit [me, target, off]` | The camera circles |
 | `/photo spot [name]` | Keeps where the camera is; `spot go <number or name>`, `spot list`, `spot delete <number>` |
 | `/photo look <name or off>` | A look; alone, their names |
-| `/photo npcs store`, `stop`, `clear`, `on`, `off` | Stored NPCs: keeps the ones you pass, forgets this zone's, shows them with the camera or not |
+| `/photo npcs record`, `stop`, `clear`, `on`, `off` | Recorded NPCs: keeps the ones you pass, forgets this zone's, shows them with the camera or not |
 | `/photo grid <name>`, `/photo frame <name>` | The guides |
 | `/photo scale <pct or auto>` | The window's size, 60 to 250 |
 | `/photo help` | The list |
@@ -119,11 +119,11 @@ Nothing is sent to the server: the weather, the hour, the animations and the cam
 `vanacam.lua` the camera's lifecycle, the window and the commands; `views.lua` the pages; `gfx.lua` the Vana addons'
 shared controls (`tools/gfx.lua`), `controls.lua` its own;
 `seq.lua` the paths; `tracks.lua` their scene tracks; `fx.lua` the picture's settings (the sun, the falling snow and the rain too)
-and the looks; `tools.lua` Orbit, the spots, the guides, the shutter and the timelapse; `npcs.lua` the stored NPCs; `scene.lua` a sequence's saved scene; `weather.lua`, `daytime.lua`, `anim.lua` and `animdata.lua` the weather, the hour and the animations
+and the looks; `tools.lua` Orbit, the spots, the guides, the shutter and the timelapse; `npcs.lua` the recorded NPCs; `scene.lua` a sequence's saved scene; `weather.lua`, `daytime.lua`, `anim.lua` and `animdata.lua` the weather, the hour and the animations
 (VanaCore's, from its `freecam` addon); `ui.lua` the family's kit (`tools/make_ui.py`).
 
 Settings: `settings\addons\vanacam\settings.json`, `sequences.json` (each sequence's scene tracks with it),
-`npcs.json` (the stored NPCs, by zone) and `exports\` (the Export / Import tab's files).
+`npcs.json` (the recorded NPCs, by zone) and `exports\` (the Export / Import tab's files).
 
 `luajit tools/vanacam_tracks_test.lua`, from the repository's root, runs the sequencer and its tracks with no game.
 

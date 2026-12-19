@@ -1,5 +1,5 @@
--- Stored NPCs: the server only tells the game about the NPCs near your character, so a camera flown elsewhere finds the
--- streets empty. While storing (World page, Store NPCs), every NPC whose update the server sends is kept, by zone, as
+-- Recorded NPCs: the server only tells the game about the NPCs near your character, so a camera flown elsewhere finds the
+-- streets empty. While recording (World page, Record NPCs), every NPC whose update the server sends is kept, by zone, as
 -- the packet that spawns it (incoming 0x00E: its model, name, where it stands and which way it faces). While the camera is
 -- on, every stored NPC of the zone is handed to the game as if the server had sent it (how far they're drawn is the
 -- game's character draw distance, [graphics] drawdistance.mobs), and the server's own despawns of stored NPCs are held
@@ -270,7 +270,7 @@ return function (C)
         recs, fresh, mobs = {}, {}, {}
         dirty = true
         save(true)
-        C.say("This zone's stored NPCs cleared.")
+        C.say("This zone's recorded NPCs cleared.")
     end
 
     function N.unload()
