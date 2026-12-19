@@ -27,10 +27,10 @@ local I = require('bestiary.items')
 
 -- x, y: where the floating card was dragged, as fractions of the screen; -1 = beside the target window.
 -- docked: the card is a drawer on a side of the screen (edge), its tab at tab_y (a fraction of the screen's height);
--- open: the drawer is pulled out
+-- open: the drawer is pulled out; tab: its tab shows at the side while it's shut
 local DEFAULTS = {
     auto = true, scale = 0, opacity = 100, bg_opacity = 100, rows = 6, theme = 'aurora', drops = true, nm = true, compact = false,
-    x = -1, y = -1, docked = false, open = true, edge = 'right', tab_y = -1,
+    x = -1, y = -1, docked = false, open = true, edge = 'right', tab_y = -1, tab = true,
     hide_engaged = true, -- the card goes while you fight (your weapon drawn), and comes back after
 }
 local config = vana.settings.register({ name = 'bestiary', defaults = DEFAULTS })
@@ -257,7 +257,7 @@ end
 -------------------------------------------------------------------------------
 
 local PAD_X = 16
-local HEAD_H = 42 -- (the card's head; the drawer's tab lines up with its middle)
+local HEAD_H = 42 -- (the card's head; the drawer's tab has its top where the card's is)
 
 local function chip(dl, key, x, y, label, color, glyphs, tooltip, strong, pulse)
     local th = S(T.tiny + 9)
@@ -840,11 +840,11 @@ local function anchor(w, h)
     return sw - w - S(24), sh * 0.62 - h
 end
 
-local TAB_W, TAB_H = 34, 116
+local TAB_W, TAB_H = 34, 106
 
 local function clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
 
--- the drawer's middle on its edge (the tab's, and the card's head when it's out): dragged, or kept, or by the
+-- the card's head's middle on its edge (the tab's top is the card's): dragged, or kept, or by the
 -- target window
 local function tab_mid()
     local _, sh = vana.ui.screen()
@@ -1023,6 +1023,8 @@ local function draw_card(t, dt, e)
                 if act == 'close' then
                     if cfg.docked then set_open(false)
                     else dock((wx + w / 2 < sw / 2) and 'left' or 'right', wy + S(HEAD_H / 2), false) end
+                    -- (no tab to click: say how it comes back)
+                    if not cfg.tab then U.toast('info', 'Bestiary Card closed', '/bes open brings it back', 4, 'circle-check') end
                 elseif act == 'undock' then undock()
                 elseif act == 'book' then st.book_req = { mob = mob, e = e } end
             end
@@ -1038,9 +1040,21 @@ end
 -- Docked: the drawer's tab
 -------------------------------------------------------------------------------
 
--- While the drawer is shut, the tab sits on the screen's side with the monster's sigil, HP ring and level: a click pulls
--- the card out (its × puts it away again), a drag moves the drawer up or down. Out, the tab gives way to the card.
+-- a level range as a % sign is set: the lowest up on the left, a slash, the highest down on the right
+local function draw_level_range(dl, cx, cy, lo, hi, color)
+    lo, hi = tostring(lo), tostring(hi)
+    local size = (#lo > 2 or #hi > 2) and T.small or T.body
+    local lw = U.measure(lo, F.dispb, size)
+    U.text_mid(dl, cx - S(1.5) - lw, cy - S(6), lo, color, F.dispb, size)
+    U.text_mid(dl, cx + S(1.5), cy + S(6), hi, color, F.dispb, size)
+    dl:AddLine({ cx - S(6), cy + S(10.5) }, { cx + S(6), cy - S(10.5) }, u32(color, 0.6), S(1.2))
+end
+
+-- While the drawer is shut, the tab sits on the screen's side with the monster's sigil, /check and level: a click pulls
+-- the card out (its × puts it away again), a drag moves the drawer up or down. Out, the tab gives way to the card. Its
+-- background is the card's (the panel, the head's glow, both opacities).
 local function draw_tab(t, dt, e)
+    if not cfg.tab then st.tab, st.tab_hover = nil, 0 return end
     local show = U.ease(st.tab_show) * U.ease(st.anim)
     if show < 0.01 then return end
     local sw, sh = vana.ui.screen()
@@ -1059,59 +1073,48 @@ local function draw_tab(t, dt, e)
     local poke = S(5) * st.tab_hover
     local hidden = (1 - show) * (tw + S(14))
     local vx = right and (sw - tw - poke + hidden) or (poke - hidden)
-    local y = clamp(tab_mid() - th / 2, S(8), sh - th - S(8))
-    local under = S(3) -- it runs a little under the card (or past the screen's side)
+    local y = clamp(tab_mid() - S(HEAD_H / 2), S(8), sh - th - S(8)) -- (its top is the card's, so one gives way to the other in place)
 
     imgui.SetNextWindowPos({ vx - S(12), y - S(10) }, U.ALWAYS)
     imgui.SetNextWindowSize({ tw + S(24), th + S(20) }, U.ALWAYS)
-    U.set_window_alpha(show * math.max(0.5, math.min(1, (cfg.opacity or 100) / 100)))
+    U.set_window_alpha(show * math.max(0.35, math.min(1, (cfg.opacity or 100) / 100)))
     U.push_theme()
     if imgui.Begin('##bestiary_tab', nil, U.WINDOW_FLAGS + 4 + U.NO_SAVE + U.NO_FOCUS + 8192) then
         local ok, err = pcall(function ()
             local dl = imgui.GetWindowDrawList()
-            local bx0 = right and vx or vx - under - poke
-            local bx1 = right and vx + tw + under + poke or vx + tw
-            local r = S(12)
-            local corners = right and 80 or 160 -- (the corners facing the screen: top and bottom left, or right)
-            local m = S(14)
-            dl:PushClipRect({ vx - m, y - m }, { vx + tw + m, y + th + m }, false)
-            for i = 3, 1, -1 do
-                dl:AddRectFilled({ bx0 - S(i), y + S(i) }, { bx1 + S(i), y + th + S(i) * 1.5 }, u32('#000000', 0.08), r + S(i), corners)
+            -- (as the docked card: the panel runs on past its side, so only the corners facing the screen are round)
+            local ext, m = S(22), S(14)
+            local px0, pw = right and vx or vx - ext, tw + ext
+            local bg = bg_opacity() / 100
+            if bg > 0 then
+                dl:PushClipRect({ vx - m, y - m }, { vx + tw + m, y + th + m }, false)
+                U.shadow(dl, px0, y, pw, th, S(14), bg)
+                U.panel(dl, px0, y, pw, th, P.bg, 0.96 * bg, S(14), P.line)
+                GFX.glow(dl, px0, y, pw, S(HEAD_H), t, S(14), bg)
+                dl:PopClipRect()
             end
-            dl:AddRectFilled({ bx0, y }, { bx1, y + th }, u32(P.bg, 0.97), r, corners)
-            dl:AddRect({ bx0, y }, { bx1, y + th }, u32(P.line, 1), r, corners, 1)
-            dl:PopClipRect()
-            -- the difficulty's colour: a glow at the top and a line down the inner side
-            dl:AddRectFilledMultiColor({ vx + S(2), y + S(1) }, { vx + tw - S(2), y + S(44) },
-                u32(dcol, 0.12), u32(dcol, 0.12), u32(dcol, 0), u32(dcol, 0))
-            local lx = right and vx + S(1) or vx + tw - S(3)
-            dl:AddRectFilledMultiColor({ lx, y + S(12) }, { lx + S(2), y + th / 2 },
-                u32(dcol, 0), u32(dcol, 0), u32(dcol, 0.75), u32(dcol, 0.75))
-            dl:AddRectFilledMultiColor({ lx, y + th / 2 }, { lx + S(2), y + th - S(12) },
-                u32(dcol, 0.75), u32(dcol, 0.75), u32(dcol, 0), u32(dcol, 0))
 
+            -- down the tab, the same gap between each: the sigil, the /check, the level, the arrow
             local cx = vx + tw / 2
             do
-                -- shut: the sigil with its ring of HP, and the level (exact once /checked; else the range, or its top)
-                local cy = y + S(25)
-                local hpp = math.max(0, math.min(100, e.hpp or 0)) / 100
-                U.ring(dl, cx, cy, S(13), hpp, hp_color(hpp), mix(P.line, P.ink, 0.3), S(2.5))
-                dl:AddCircleFilled({ cx, cy }, S(10), u32(mix(dcol, P.ink, 0.78)), 24)
+                -- shut: the sigil, and the level (exact once /checked; else the range, or its top)
                 local sigil = (mob and mob.family_key and FAMILY_GLYPH[mob.family_key]) or G.paw
                 if sigil ~= G.paw and not has_glyph(sigil) then sigil = G.paw end
-                glyph(dl, cx, cy, is_nm and G.crown or (e.hpp == 0 and G.skull or sigil), is_nm and P.gold or dcol, T.small)
+                glyph(dl, cx, y + S(19.5), is_nm and G.crown or (e.hpp == 0 and G.skull or sigil), is_nm and P.gold or dcol, T.h2)
+                -- the /check it would give, as the card's head says it (a range's harder end, the colour's); LV with none
+                local code = checked and checked.itg and 'ITG' or (d_hi and D.DIFFICULTY[d_hi].code)
+                U.text_center(dl, vx, y + S(41), tw, code or 'LV', code and dcol or P.dim, F.semi, T.tiny)
                 local lv = checked and checked.level and tostring(checked.level) or (checked and checked.itg and '??')
-                if not lv and mob and mob.max_level then
-                    lv = mob.min_level == mob.max_level and tostring(mob.max_level) or (mob.min_level .. '–' .. mob.max_level)
-                    if U.measure(lv, F.dispb, T.small) > tw - S(6) then lv = tostring(mob.max_level) end
+                if not lv and mob and mob.min_level and mob.max_level and mob.min_level ~= mob.max_level then
+                    draw_level_range(dl, cx, y + S(65), mob.min_level, mob.max_level, dcol)
+                else
+                    lv = lv or (mob and mob.max_level and tostring(mob.max_level))
+                    U.text_center(dl, vx, y + S(65), tw, lv or '…', lv and dcol or P.faint, F.dispb, T.h2)
                 end
-                U.text_center(dl, vx, y + S(50), tw, 'LV', P.faint, F.semi, T.tiny)
-                local size = lv and U.measure(lv, F.dispb, T.body) <= tw - S(6) and T.body or T.small
-                U.text_center(dl, vx, y + S(66), tw, lv or '…', lv and dcol or P.faint, F.dispb, size)
             end
             -- the arrow: out of the side
             local hv = st.tab_hover
-            glyph(dl, cx + (right and -1 or 1) * S(2) * hv, y + th - S(18), right and G.left or G.right, mix(P.faint, P.text, hv), T.tiny)
+            glyph(dl, cx + (right and -1 or 1) * S(2) * hv, y + S(90), right and G.left or G.right, mix(P.dim, P.text, hv), T.tiny)
 
             -- a click: the card out; a drag: up and down the side
             imgui.SetCursorScreenPos({ vx, y })
@@ -1199,6 +1202,7 @@ local function draw_settings(t, dt)
         end
         cy = GFX.section(dl, cx, cy, cw, 'THE CARD', G.paw)
         switch('##bes_auto', cx, 'Enable Bestiary Card', 'auto')
+        switch('##bes_tab_on', cx + cw / 2, 'Side tab when closed', 'tab')
         cy = cy + S(ROW)
         switch('##bes_engaged', cx, 'Hide during combat', 'hide_engaged')
         cy = cy + S(ROW)
@@ -1381,7 +1385,7 @@ vana.events.on('command', function (e)
     elseif what == 'dock' then
         local side = (rest == 'left' or rest == 'right') and rest or nil
         dock(side, st.px and st.py and st.py + S(HEAD_H / 2), true)
-        say('the card is docked to the ' .. cfg.edge .. ' edge: its tab slides it in and out')
+        say('the card is docked to the ' .. cfg.edge .. ' edge' .. (cfg.tab and ': its tab slides it in and out' or ''))
     elseif what == 'undock' then
         undock()
         say('the card floats: drag it by its head')

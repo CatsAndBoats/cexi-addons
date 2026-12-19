@@ -1,5 +1,14 @@
 # VanaMaps changes
 
+## 1.6.3 (2026-12-19)
+
+- **The Bestiary Card's side tab has the card's background:** the same panel and colours, and the Opacity and Background
+  sliders work on it too.
+- **Side tab when closed** (the card's settings) shows or hides it. With it off, `/bes open` brings a closed card back.
+- **The tab's level range is stacked like a % sign**, the lowest up on the left and the highest down on the right, and
+  its icon (now without the HP ring), level and arrow are evenly spaced.
+- **The tab says what a `/check` would** (EP, DC, EM, T...) over the level, where it said LV.
+
 ## 1.6.2 (2026-12-19)
 
 - **The map works on boats.** On the ferries, the Phanauet Channel barge, the Manaclipper and the airships your arrow now

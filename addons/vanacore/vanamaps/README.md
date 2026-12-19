@@ -152,7 +152,8 @@ the Bestiary addon). Elsewhere neither is there: their data is CatsEyeXI's (cats
   monsters. Pick one and the pane shows every monster that drops it, where and how often; a dropper opens its zone's map
   at it, and a drop on a monster's page opens that item.
 - **The card.** Target a monster and a card by the target window says what it is, its exact HP and drops; it goes while
-  you fight, steps aside while the map is open, and can be docked into the screen's edge. Its map button opens the
+  you fight, steps aside while the map is open, and can be docked into the screen's edge, where a small side tab opens it again
+  (Side tab when closed, in its settings, hides the tab: `/bes open` opens the card then). Its map button opens the
   Monsters tab at it. `/bes` (or `/bestiary`) for its settings, `/bes help` for the rest; Settings > Monsters turns it
   off.
 
