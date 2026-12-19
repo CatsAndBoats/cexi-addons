@@ -690,5 +690,87 @@ check('leaving: the empty ones there go', left, 0)
 check('... the others stay', #store_data.sequences.sequences, 3)
 vana.game = nil
 
+---------------------------------------------------------------------------------------------------------------------------
+-- Weather presets: what's on the screen kept, and put back
+---------------------------------------------------------------------------------------------------------------------------
+
+do
+    local D12 = vana.graphics
+    local zone, real, minute = 100, 18, 1120
+    local clouds = '0.600 0.800 1.200 0.900 1'
+    ini = {}
+    cfg.fx_restore, cfg.presets = nil, nil
+    weather.held, hour.held = nil, nil
+    D12.sky_clouds = function () return clouds end
+    W.ready = function () return true end
+    W.shown = function () return weather.held or real end
+    W.zone_id = function () return zone end
+    W.in_zone = function () return nil end
+    D.now = function () return hour.held or minute end
+    D.name = function (m) return string.format('%02d:%02d', math.floor(m / 60), m % 60) end
+    C.set_weather = function (id)
+        weather.held = id
+        if id ~= nil then FX.weather_picked(id) end
+        return true
+    end
+    C.set_daytime = function (m) hour.held = m return true end
+    C.U = { S = function (v) return v end, P = {}, fonts = function () return {} end }
+    C.G.clamp = function (v, lo, hi) return math.max(lo, math.min(hi, v)) end
+    vana.imgui = {}
+    local TL = dofile(dir .. 'tools.lua')(C)
+    ini['graphics|sky'], ini['graphics|rain.force'] = '1', '1'
+
+    check('preset: saved with nothing held', TL.preset_save(''), true)
+    local p = TL.presets()[1]
+    check('preset: named for what it is', p.name, 'weather 18, 18:40')
+    check('preset: its weather', p.weather, 18)
+    check('preset: its hour', p.time, 1120)
+    check('preset: its rain', p.rain, true)
+    check('preset: its clouds', p.clouds, clouds)
+    check('preset: no sun placed', p.sun, nil)
+    check('preset: none of its own cloud speed', p.speed, nil)
+    check('preset: nothing changed by saving', weather.held == nil and hour.held == nil and not FX.changed(), true)
+    TL.preset_save('')
+    check('preset: a name taken here gets a number', TL.presets()[2].name, 'weather 18, 18:40 (2)')
+    TL.preset_save('  Dusk  ')
+    check('preset: a name typed', TL.presets()[3].name, 'Dusk')
+
+    zone, real, minute = 200, 0, 300
+    ini['graphics|rain.force'], ini['graphics|sky'] = nil, nil
+    check('preset: none shown', TL.preset_shown(), nil)
+    check('preset: shown', TL.preset_show(1), true)
+    check('preset: the weather held', weather.held, 18)
+    check('preset: the hour held', hour.held, 1120)
+    check('preset: rain made to fall', FX.raining(18), true)
+    check('preset: no snow', FX.snowing(18, true), false)
+    check('preset: the clouds held', ini['graphics|sky.clouds.held'], clouds)
+    check('preset: True Sky on for them', ini['graphics|sky'], '1')
+    check('preset: which is shown', TL.preset_shown(), 1)
+    hour.held = 720
+    check('preset: not once the hour is another', TL.preset_shown(), nil)
+    C.set_weather(2)
+    check('preset: another weather lets go of its clouds', ini['graphics|sky.clouds.held'], nil)
+    TL.preset_show(1)
+    TL.preset_off()
+    check('preset: off', weather.held == nil and hour.held == nil and TL.preset_shown() == nil, true)
+    check('preset: off, its rain too', FX.raining(0), false)
+    check('preset: off, its clouds too', ini['graphics|sky.clouds.held'], nil)
+    TL.preset_show(1)
+    FX.restore()
+    check('preset: the camera off puts the settings back', ini['graphics|sky.clouds.held'] == nil and ini['graphics|sky'] == nil and ini['graphics|rain.force'] == nil, true)
+    FX.set_sun(200, 35)
+    TL.preset_save('Sun')
+    FX.restore()
+    check('preset: the sun gone with the camera', FX.sun_placed(), false)
+    TL.preset_show(4)
+    check('preset: the sun placed again', FX.sun_placed() and select(1, FX.sun_angles()) .. ' ' .. select(2, FX.sun_angles()), '200 35')
+    TL.preset_show(1)
+    check('preset: one without it lets go of it', FX.sun_placed(), false)
+    FX.restore()
+    TL.preset_delete(4)
+    TL.preset_delete(1)
+    check('preset: deleted', #TL.presets(), 2)
+end
+
 print(('%d checks, %d failed'):format(ran, failed))
 os.exit(failed == 0 and 0 or 1)

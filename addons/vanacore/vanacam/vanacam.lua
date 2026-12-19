@@ -13,6 +13,7 @@ In game (/vanacam and /freecam work as well as /photo):
   /photo play | stop | rewind   the path (P while the camera is on)
   /photo seq <number or name>   picks a sequence
   /photo weather <name|0-19|off>     any weather, on your screen only
+  /photo weather save [name]         keeps the weather and time on your screen now as a preset
   /photo time <hour|hh:mm|word|off>  any hour of the day, held on your screen only
   /photo orbit [off]            the camera circles your character or your target
   /photo spot [name]            keeps where the camera is, for this zone; /photo spot go <number or name> goes back
@@ -64,6 +65,7 @@ local DEFAULTS = {
     looks = {},          -- your own looks: { name, v = { key -> text } }
     favs = {},           -- starred animation clips: { race, cat, entry, stem, name }
     spots = {},          -- camera spots by zone: zone -> { { name, x, y, z, yaw, tilt, roll, fov } }
+    presets = {},        -- weathers and hours kept: { name, zone, weather, time, snow, rain, sun, clouds, speed } (tools.lua)
     npcs_show = true,    -- recorded NPCs shown while the camera is on (npcs.lua)
     seeded = false,      -- the freecam addon's keys taken over, once
 }
@@ -76,7 +78,7 @@ local C = {
         -- the path: the playhead, playing, the timeline's drag
         head = 0, playing = false, pending_play = false, rate = 1, last = 0, scrub = false, drag = nil, driving = false,
         selected = 1, sel_track = nil, sel_tkey = 1, we_hid = false, quiet_on = false, binds_on = false, bound = {}, confirm_delete = 0,
-        key_time = { 0 }, name_buf = { '' }, spot_buf = { '' }, catch = nil, key_taken = nil,
+        key_time = { 0 }, name_buf = { '' }, spot_buf = { '' }, preset_buf = { '' }, catch = nil, key_taken = nil,
         -- the pose
         anim_cat = 0, anim_entry = 0, anim_stem = '', anim_loop = true, anim_speed = 1, anim_loaded = true,
         weather_changing = 0, page_h = {}, typing = false,
@@ -121,7 +123,7 @@ function C.me()
 end
 
 -- (settings of an earlier version, or edited by hand: every table the pages index is one)
-for _, key in ipairs({ 'sub', 'guides', 'orbit', 'shot', 'fold', 'looks', 'favs', 'spots' }) do
+for _, key in ipairs({ 'sub', 'guides', 'orbit', 'shot', 'fold', 'looks', 'favs', 'spots', 'presets' }) do
     if type(cfg[key]) ~= 'table' then
         cfg[key] = {}
         for k, v in pairs(DEFAULTS[key]) do cfg[key][k] = v end
@@ -561,6 +563,7 @@ local HELP = {
     '/photo key: records a key of the path  |  /photo play, stop, rewind  |  /photo seq <number or name>',
     '/photo key <fov, sun, weather, time, dof or anim>: a key of that scene track, from what is set now',
     '/photo weather <name, 0 to 19, or off>  |  /photo time <hour, hh:mm, a word, or off>: on your screen only',
+    '/photo weather save [name]: keeps the weather and time on your screen now as a preset',
     '/photo orbit [off]: the camera circles your character or your target',
     '/photo spot [name]: keeps where the camera is  |  /photo spot go <number or name>  |  /photo spot list',
     '/photo look <name or off>  |  /photo grid <name>  |  /photo frame <name>  |  /photo scale <pct or auto>',
@@ -584,8 +587,11 @@ end
 
 local function command_weather(wanted)
     local W = C.W
+    local word, name = wanted:match('^(%S+)%s*(.*)$')
     if W == nil then
         tell("Weather couldn't load (vanacore.log says why).")
+    elseif word ~= nil and word:lower() == 'save' then
+        TL.preset_save(name)
     elseif wanted == '' then
         local held, has = W.held(), W.now()
         tell('the weather is ' .. (has ~= nil and W.name(has) or 'not known yet')

@@ -458,6 +458,7 @@ return function (C)
         if rain_force() > 0 and X.rain_held() == nil then X.put('g:rain.force', '0') end
         if (weather == 6 or weather == 7) and rain_force() < 0 then X.hold_rain(nil) end
         if X.snowy(weather) and X.snow_kept_out() then X.force_snow(nil) end
+        X.put('g:sky.clouds.held', nil) -- (a preset's clouds were that weather's)
     end
 
     -- the switch: the weather's own rain, or lack of it, where that is as asked; else held so
@@ -497,13 +498,17 @@ return function (C)
         return math.max(0, math.min(X.CLOUD_MAX, speed))
     end
 
-    function X.set_cloud_speed(speed)
-        local text = X.text(math.max(0, math.min(X.CLOUD_MAX, speed)), X.CLOUD_STEP)
-        for _, key in ipairs(CLOUD_KEYS) do X.put('g:' .. key, text) end
+    local function show_clouds()
         if not X.clouds_on() then
             X.put('g:sky', '1')
             X.put('g:sky.clouds', '1')
         end
+    end
+
+    function X.set_cloud_speed(speed)
+        local text = X.text(math.max(0, math.min(X.CLOUD_MAX, speed)), X.CLOUD_STEP)
+        for _, key in ipairs(CLOUD_KEYS) do X.put('g:' .. key, text) end
+        show_clouds()
         if config_on(vana.config.get('graphics', 'sky.gameclouds')) then X.put('g:sky.gameclouds', '0') end
     end
 
@@ -521,6 +526,22 @@ return function (C)
 
     function X.reset_cloud_speed()
         for _, key in ipairs(CLOUD_ALL) do X.reset('g:' .. key) end
+    end
+
+    -- VanaCore's clouds as they're drawn now, for a preset (vana.graphics.sky_clouds: the zone's own amount, size, height and
+    -- streaks, as text); nil when they aren't on, or with a VanaCore without it
+    function X.clouds_now()
+        if not X.clouds_on() or vana.graphics.sky_clouds == nil then return nil end
+        local ok, text = pcall(vana.graphics.sky_clouds)
+        return ok and type(text) == 'string' and text or nil
+    end
+
+    -- ... put back while a weather is held ([graphics] sky.clouds.held), at `speed` where VanaCam had set one; nil, the zone's own
+    function X.hold_clouds(text, speed)
+        if X.cloud_moved() then X.reset_cloud_speed() end
+        X.put('g:sky.clouds.held', text)
+        if not X.clouds_can() then return end
+        if speed ~= nil then X.set_cloud_speed(speed) elseif text ~= nil then show_clouds() end
     end
 
     ---------------------------------------------------------------------------

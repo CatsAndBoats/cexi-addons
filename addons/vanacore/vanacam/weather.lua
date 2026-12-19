@@ -142,6 +142,20 @@ function W.now()
     return world ~= nil and world.weather or nil
 end
 
+-- the weather on the screen: the one held, else /vana's Weather preview or Randomise, else the game's
+function W.shown()
+    if st.held ~= nil then
+        return st.held
+    end
+    for _, key in ipairs(VANA_KEYS) do
+        local id = tonumber(vana.config.get('graphics', key) or '') or -1
+        if id >= 0 and (key ~= 'weather.roll.id' or (tonumber(vana.config.get('graphics', 'weather.random') or '') or 0) ~= 0) then
+            return math.floor(id)
+        end
+    end
+    return W.now()
+end
+
 -- the zone's own weather: while one is held, the server's last; else what the game has
 function W.zone()
     if st.held ~= nil and st.real ~= nil then

@@ -1,4 +1,5 @@
 -- The camera's tools: Orbit (the camera circling your character or your target), Spots (camera poses kept by zone),
+-- the weather presets (the weather and the hour on the screen, kept under a name),
 -- the framing guides (a grid and a picture's shape over the view), the shutter (a screenshot with the interface out
 -- of the way, after a countdown if one is set) and the timelapse (the Vana'diel day run through on this screen alone).
 return function (C)
@@ -161,6 +162,101 @@ return function (C)
         if list[index] ~= nil then
             table.remove(list, index)
             cfg.spots[key] = #list > 0 and list or nil
+            C.keep()
+        end
+    end
+
+    ---------------------------------------------------------------------------
+    -- Weather presets: the weather and the hour on the screen as they were when saved, the zone's own or not, with the snow,
+    -- the rain, the sun placed by hand and VanaCore's clouds; put back on this screen in any zone
+    ---------------------------------------------------------------------------
+
+    function L.presets()
+        if type(cfg.presets) ~= 'table' then cfg.presets = {} end
+        return cfg.presets
+    end
+
+    local function preset_name(name, zone, weather, minute)
+        name = tostring(name or ''):gsub('^%s+', ''):gsub('%s+$', '')
+        if name == '' then name = C.W.name(weather) .. (minute ~= nil and ', ' .. C.T.name(minute) or '') end
+        local taken = {}
+        for _, p in ipairs(L.presets()) do
+            if p.zone == zone then taken[p.name] = true end
+        end
+        local free, n = name, 2
+        while taken[free] do free, n = name .. ' (' .. n .. ')', n + 1 end
+        return free
+    end
+
+    function L.preset_save(name)
+        local W, D, FX = C.W, C.T, C.FX
+        local ok, why = false, "weather couldn't load"
+        if W ~= nil then ok, why = W.ready() end
+        local weather = ok and W.shown() or nil
+        if weather == nil then
+            C.say("The weather can't be saved: " .. tostring(why or "it isn't known yet") .. '.')
+            return false
+        end
+        local held, zone = W.held() ~= nil, W.zone_id()
+        local minute = D ~= nil and D.now() or nil
+        local preset = { name = preset_name(name, zone, weather, minute), zone = zone, weather = weather, time = minute,
+            snow = FX.snowing(weather, held), rain = FX.raining(weather, not held and W.in_zone(zone) or nil),
+            sun = FX.sun_placed() and { FX.sun_angles() } or nil, clouds = FX.clouds_now(), speed = FX.cloud_moved() and FX.cloud_speed() or nil }
+        local list = L.presets()
+        list[#list + 1] = preset
+        st.preset_options = nil
+        C.keep()
+        C.say(preset.name .. ' saved.')
+        return true
+    end
+
+    function L.preset_show(index)
+        local p = L.presets()[index]
+        if type(p) ~= 'table' then return false end
+        local FX = C.FX
+        if not C.set_weather(p.weather, true) then return false end
+        FX.force_snow(nil)
+        if FX.snowing(p.weather, true) ~= p.snow then FX.force_snow(p.snow, p.weather, true) end
+        FX.set_rain(p.rain, p.weather, nil)
+        if type(p.sun) == 'table' then
+            FX.set_sun(p.sun[1], p.sun[2])
+        elseif FX.sun_placed() then
+            FX.place_sun(false)
+        end
+        FX.hold_clouds(p.clouds, p.speed)
+        if p.time ~= nil then
+            L.lapse(false)
+            C.set_daytime(p.time, true)
+        end
+        st.preset = p
+        return true
+    end
+
+    -- the one on the screen (its place in the list), till another weather or hour is picked; nil, none
+    function L.preset_shown()
+        local p = st.preset
+        if p == nil or C.W == nil or C.W.held() ~= p.weather then return nil end
+        if p.time ~= nil and (C.T == nil or C.T.held() ~= p.time) then return nil end
+        for i, other in ipairs(L.presets()) do
+            if other == p then return i end
+        end
+        return nil
+    end
+
+    -- the zone's own weather and hour again
+    function L.preset_off()
+        st.preset = nil
+        C.set_weather(nil, true)
+        C.set_daytime(nil, true)
+        C.FX.force_snow(nil)
+        C.FX.hold_rain(nil)
+        C.FX.hold_clouds(nil)
+        for _, key in ipairs({ 'sun_free', 'sun_free_az', 'sun_free_el' }) do C.FX.reset(key) end
+    end
+
+    function L.preset_delete(index)
+        if table.remove(L.presets(), index) ~= nil then
+            st.preset_options = nil
             C.keep()
         end
     end

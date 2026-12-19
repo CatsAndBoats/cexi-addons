@@ -37,6 +37,11 @@ The window has four tabs, Scene & Pose and Camera with tabs of their own, and it
     doesn't fall. *Cloud speed* holds the clouds still or sends them by up to ten times as fast; it shows VanaCore's own
     clouds (True Sky, DirectX 12), as the game's have no speed to set.
     *Sun* places by hand the sun the shadows are cast by: its direction and height, whatever the hour.
+    *Save Current Weather & Time* keeps what's on your screen now, the zone's own weather and hour too, as a preset: with
+    the falling snow, the rain, the sun placed by hand, and True Sky's clouds (how many, how big and how high; from the
+    VanaCore after 0.9.69).
+    Type a name first, or it's named for them ("Gloom, 18:40"). *Presets* shows one again in any zone, *None* goes back
+    to the zone's own, and the bin deletes the one that's on. `/photo weather save [name]` saves one with the window shut.
   - **Character.** Any of your race's animations played on your character: play, pause, loop, a frame at a time, its
     speed, which way you face. Star a clip to play it again with one click.
   - **World.** Nameplates, far scenery, far effects (fountains, lamps' flames and smoke played from ten times as far
@@ -91,6 +96,7 @@ Nothing is sent to the server: the weather, the hour, the animations and the cam
 | `/photo play`, `stop`, `rewind` | The path |
 | `/photo seq <number or name>` | Picks a sequence |
 | `/photo weather <name, 0 to 19, or off>` | A weather on your screen only; alone, which it is and the names |
+| `/photo weather save [name]` | Keeps the weather and time on your screen now as a preset |
 | `/photo time <hour, hh:mm, a word, or off>` | An hour held on your screen only |
 | `/photo orbit [me, target, off]` | The camera circles |
 | `/photo spot [name]` | Keeps where the camera is; `spot go <number or name>`, `spot list`, `spot delete <number>` |
@@ -119,7 +125,7 @@ Nothing is sent to the server: the weather, the hour, the animations and the cam
 `vanacam.lua` the camera's lifecycle, the window and the commands; `views.lua` the pages; `gfx.lua` the Vana addons'
 shared controls (`tools/gfx.lua`), `controls.lua` its own;
 `seq.lua` the paths; `tracks.lua` their scene tracks; `fx.lua` the picture's settings (the sun, the falling snow and the rain too)
-and the looks; `tools.lua` Orbit, the spots, the guides, the shutter and the timelapse; `npcs.lua` the recorded NPCs; `scene.lua` a sequence's saved scene; `weather.lua`, `daytime.lua`, `anim.lua` and `animdata.lua` the weather, the hour and the animations
+and the looks; `tools.lua` Orbit, the spots, the weather presets, the guides, the shutter and the timelapse; `npcs.lua` the recorded NPCs; `scene.lua` a sequence's saved scene; `weather.lua`, `daytime.lua`, `anim.lua` and `animdata.lua` the weather, the hour and the animations
 (VanaCore's, from its `freecam` addon); `ui.lua` the family's kit (`tools/make_ui.py`).
 
 Settings: `settings\addons\vanacam\settings.json`, `sequences.json` (each sequence's scene tracks with it),

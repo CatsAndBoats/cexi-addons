@@ -364,6 +364,34 @@ return function (C)
         return y + S(ROW)
     end
 
+    -- the presets for the picker, under their zones' names: this zone's first; made again when one is saved or deleted, or the
+    -- zone changes
+    local function preset_options()
+        local here = SQ.zone()
+        if st.preset_options == nil or st.preset_zone ~= here then
+            local zones, by = {}, {}
+            for i, p in ipairs(TL.presets()) do
+                local key = p.zone or -1
+                if by[key] == nil then
+                    by[key] = { name = SQ.zone_name(p.zone), here = p.zone == here }
+                    zones[#zones + 1] = by[key]
+                end
+                table.insert(by[key], { i, tostring(p.name) })
+            end
+            table.sort(zones, function (a, b)
+                if a.here ~= b.here then return a.here end
+                return a.name < b.name
+            end)
+            local options = { { -1, 'None' } }
+            for _, zone in ipairs(zones) do
+                options[#options + 1] = { header = zone.name }
+                for _, option in ipairs(zone) do options[#options + 1] = option end
+            end
+            st.preset_options, st.preset_zone = options, here
+        end
+        return st.preset_options
+    end
+
     local function page_weather(dl, x, y, w, ctx)
         local cx, cw = x + S(LBL), w - S(LBL)
         local W, D = C.W, C.T
@@ -492,6 +520,30 @@ return function (C)
         y = y + S(ROW)
 
         y = sun_row(dl, x, y, w)
+
+        -- Presets: what's on the screen now kept under a name, and the ones kept, this zone's first
+        cy = y + S(ROW) / 2
+        local bw = G.button_w('Save Current Weather & Time', CP.bookmark)
+        imgui.SetCursorScreenPos({ x, cy - S(12) })
+        G.field('##vc_preset_name', 'Name', st.preset_buf, w - bw - S(8), T.small, 32)
+        if G.button(dl, '##vc_preset_save', x + w - bw, cy, 'Save Current Weather & Time', CP.bookmark, 'ghost', P.accent, enabled,
+            "Keeps the weather and time on your screen now, the zone's own too, as a preset (/photo weather save).", bw) then
+            if TL.preset_save(st.preset_buf[1]) then st.preset_buf[1] = '' end
+        end
+        y = y + S(ROW)
+        if #TL.presets() > 0 then
+            cy = y + S(ROW) / 2
+            local on = TL.preset_shown()
+            G.label(dl, x, cy, CP.bookmark, 'Presets', on ~= nil, enabled, 'Your saved weathers and times, for any zone. They end with the camera.', S(LBL))
+            local which, chosen = G.dropdown(dl, '##vc_presets', cx, cy, cw - S(G.TOOL_W) - S(6), preset_options(), on or -1, enabled)
+            if chosen and which > 0 then
+                TL.preset_show(which)
+            elseif chosen and on ~= nil then
+                TL.preset_off()
+            end
+            if G.tool(dl, '##vc_preset_del', x + w - S(G.TOOL_W), cy, CP.trash, false, on ~= nil, 'Delete this preset') then TL.preset_delete(on) end
+            y = y + S(ROW)
+        end
 
         return y
     end
