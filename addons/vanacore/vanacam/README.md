@@ -9,7 +9,7 @@ The window has four tabs, Scene & Pose and Camera with tabs of their own, and it
 - **Sequencer.** Fly somewhere, press the Camera row's red **•KF** (or R), fly on, add another, *Play* (P). A timeline to
   drag keys and the playhead along, smooth curves or straight lines, ease in and out, loop, playback speed, and any number of named sequences.
   - **Scene tracks.** Under the camera's path on the timeline, a track each for the **field of view**, the **shadows** (the
-    sun placed by hand), the **weather** (with *Falling snow*), the **time** of day, **depth of field** and your
+    sun placed by hand), the **weather** (with *Falling snow* and *Rain*), the **time** of day, **depth of field** and your
     character's **animation**. Set it on its own page, put the playhead where it should happen and press the row's **•KF**
     (or `/photo key weather` and so on): the key holds what is set now. The field of view, the sun,
     the hour and depth of field's strength and distance ease from key to key (the hour the short way round the clock); the
@@ -24,14 +24,14 @@ The window has four tabs, Scene & Pose and Camera with tabs of their own, and it
     delete it. Under it, how fast it plays. A sequence belongs to the zone it was made in: the list
     shows only this zone's. One from an older VanaCam shows in every zone till a key is recorded into it.
   - **Save scene.** The disk by the sequence (or Ctrl+S) keeps the Scene & Pose and Camera settings with it: the picture
-    (depth of field, colour and look, effects, the sun, snow, nameplates, far scenery and effects), the weather and the
+    (depth of field, colour and look, effects, the sun, snow, rain, nameplates, far scenery and effects), the weather and the
     hour, your character's animation, the World page's switches, and the camera's speed, Floaty, lag, field of view,
     Orbit, guides and shutter. Picking the sequence with the camera on, or the camera coming on with it picked, puts
     them all back. Stored NPCs stay the zone's: the sequence keeps only whether they're shown.
 - **Scene & Pose.** What the world, your character and the picture look like, on your screen only.
   - **Weather and time.** Any weather and any hour of the Vana'diel day, and a timelapse that runs the day through.
     *Falling snow* makes snow fall whatever the weather (outdoors; VanaCore's settling snow, so it lies too with Direct3D
-    12; not in rain, thunder, heat or dust, which VanaCore draws instead). *Cloud speed* holds the clouds still or sends
+    12; not in rain, thunder, heat or dust, which VanaCore draws instead). *Rain* makes it rain whatever the weather, or stops the rain in a rainy one. *Cloud speed* holds the clouds still or sends
     them by up to ten times as fast (VanaCore's own clouds: True Sky, DirectX 12).
   - **Sun and shadows.** The sun the shadows are cast by, placed by hand: its direction and height, whatever the hour.
   - **Character.** Any of your race's animations played on your character: play, pause, loop, a frame at a time, its
@@ -114,7 +114,7 @@ Nothing is sent to the server: the weather, the hour, the animations and the cam
 
 `vanacam.lua` the camera's lifecycle, the window and the commands; `views.lua` the pages; `gfx.lua` the Vana addons'
 shared controls (`tools/gfx.lua`), `controls.lua` its own;
-`seq.lua` the paths; `tracks.lua` their scene tracks; `fx.lua` the picture's settings (the sun and the falling snow too)
+`seq.lua` the paths; `tracks.lua` their scene tracks; `fx.lua` the picture's settings (the sun, the falling snow and the rain too)
 and the looks; `tools.lua` Orbit, the spots, the guides, the shutter and the timelapse; `npcs.lua` the stored NPCs; `scene.lua` a sequence's saved scene; `weather.lua`, `daytime.lua`, `anim.lua` and `animdata.lua` the weather, the hour and the animations
 (VanaCore's, from its `freecam` addon); `ui.lua` the family's kit (`tools/make_ui.py`).
 

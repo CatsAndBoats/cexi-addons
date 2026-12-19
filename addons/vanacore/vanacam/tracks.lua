@@ -1,12 +1,13 @@
 -- The scene tracks of a sequence: beside the camera's keys, keys of their own on the same timeline for the field of view,
--- the sun the shadows are cast by, the weather (and snow made to fall in it), the hour, depth of field and your character's
+-- the sun the shadows are cast by, the weather (and snow or rain made to fall in it, or rain kept out), the hour, depth of field and your character's
 -- animation. A key is recorded from what is set now (the Scene & Pose and Camera tabs) at the playhead, and played
 -- back with the path, or as the playhead is dragged. A track switched off keeps its keys and plays nothing.
 --
 -- In sequences.json, beside a sequence's keys: tracks = { <id> = { on, keys = { { t, ... }... } } }, the keys as:
 --   fov      { t, v }                               degrees; eased between keys (needs Use true zoom)
 --   sun      { t, az, el }                          the shadows' light placed by hand, degrees; eased between keys
---   weather  { t, id, snow }                        id 0 to 19, -1 the zone's own; snow: snow falls in it too. Held to the next
+--   weather  { t, id, snow, rain }                  id 0 to 19, -1 the zone's own; snow: snow falls in it too; rain: true it
+--                                                   rains, false it doesn't, not there the weather's own. Held to the next
 --   time     { t, minute }                          the hour held (0 to 1439); eased the short way round the clock
 --   dof      { t, on, mode, focus, px, range }      depth of field: on and the focus (1 Player, 2 Centre, 3 Free) held to the
 --                                                   next key; the strength, the distance and the sharp zone eased
@@ -25,7 +26,7 @@ return function (C)
         { id = 'sun', name = 'Shadows', short = 'Sun', eased = true,
           tip = 'Where the sun that casts the shadows is: Scene & Pose, Sun and shadows, placed by hand; eased from key to key.' },
         { id = 'weather', name = 'Weather', short = 'Weather', eased = false,
-          tip = 'The weather and Falling snow (Scene & Pose, Weather and time), from each key to the next. The game fades between weathers over a couple of seconds.' },
+          tip = 'The weather, Falling snow and Rain (Scene & Pose, Weather and time), from each key to the next. The game fades between weathers over a couple of seconds.' },
         { id = 'time', name = 'Time', short = 'Time', eased = true,
           tip = 'The hour of the day held, eased from key to key the short way round the clock: two keys an hour apart run that hour through.' },
         { id = 'dof', name = 'Depth of field', short = 'DOF', eased = true,
@@ -70,6 +71,7 @@ return function (C)
             k.id = math.floor(k.id)
             if k.id < -1 or k.id > 19 then k.id = -1 end
             k.snow = k.snow == true
+            if type(k.rain) ~= 'boolean' then k.rain = nil end
             return true
         end,
         time = function (k)
@@ -185,7 +187,7 @@ return function (C)
         local word = tostring(text or ''):lower():gsub('[%s_%-]', '')
         if word == '' then return nil end
         local ALSO = { lens = 'fov', zoom = 'fov', shadow = 'sun', shadows = 'sun', light = 'sun', hour = 'time', day = 'time',
-            focus = 'dof', depth = 'dof', blur = 'dof', pose = 'anim', animation = 'anim', clip = 'anim', snow = 'weather' }
+            focus = 'dof', depth = 'dof', blur = 'dof', pose = 'anim', animation = 'anim', clip = 'anim', snow = 'weather', rain = 'weather' }
         if ALSO[word] then return ALSO[word] end
         for _, def in ipairs(R.LIST) do
             if def.id == word or def.short:lower() == word or def.name:lower():gsub('%s', '') == word then return def.id end
@@ -343,7 +345,7 @@ return function (C)
         elseif id == 'weather' then
             local W = C.W
             if W == nil then return nil, "Weather couldn't load (vanacore.log says why)." end
-            return { id = W.held() or -1, snow = FX.snow_forced() }
+            return { id = W.held() or -1, snow = FX.snow_forced(), rain = FX.rain_held() }
         elseif id == 'time' then
             local D = C.T
             local minute = D ~= nil and (D.held() or D.now()) or nil
@@ -385,7 +387,8 @@ return function (C)
             return string.format('%.0f\194\176 / %.0f\194\176', k.az, k.el)
         elseif id == 'weather' then
             local name = k.id < 0 and "Zone's own" or (C.W ~= nil and C.W.name(k.id) or ('weather ' .. k.id))
-            return k.snow and (name .. ' + snow') or name
+            if k.snow then name = name .. ' + snow' end
+            return k.rain ~= nil and name .. (k.rain and ' + rain' or ', no rain') or name
         elseif id == 'time' then
             return string.format('%02d:%02d', math.floor(k.minute / 60) % 24, math.floor(k.minute) % 60)
         elseif id == 'dof' then
@@ -435,6 +438,7 @@ return function (C)
             end
         end
         if FX.snow_forced() ~= k.snow then FX.force_snow(k.snow) end
+        if FX.rain_held() ~= k.rain then FX.hold_rain(k.rain) end
     end
 
     local function apply_time(minute)

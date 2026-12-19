@@ -1,7 +1,7 @@
 -- A sequence's scene: Save scene (the disk by the sequence, or Ctrl+S) keeps the Scene & Pose and Camera settings with the
 -- picked sequence, and picking it with the camera on (or the camera coming on with it picked) puts them all back:
 --   the picture: every /vana setting VanaCam has changed (depth of field, the colour grade and look, the effects, the sun
---     placed by hand, falling snow, cloud speed, nameplates, far scenery, far effects), as fx.lua keeps them
+--     placed by hand, falling snow, rain, cloud speed, nameplates, far scenery, far effects), as fx.lua keeps them
 --   the weather and the hour held on this screen, and your character's animation
 --   the World page's switches (grass round the camera, Hide UI on play, Stored NPCs: the NPCs are the zone's, not the
 --     sequence's)

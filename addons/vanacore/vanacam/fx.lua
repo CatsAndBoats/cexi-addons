@@ -305,6 +305,58 @@ return function (C)
     end
 
     ---------------------------------------------------------------------------
+    -- Rain, whatever the weather: VanaCore's ([graphics] rain.force 1; Direct3D 11 or 12), or none in a rainy one (-1: the
+    -- game's own faint rain is left out too; a VanaCore without -1 takes rain 0, which still shows that one). The weather's
+    -- own sky, light and sound stay.
+    ---------------------------------------------------------------------------
+
+    local RAIN_KEYS = { 'g:rain.force', 'g:rain', 'g:water', 'g:water.style', 'g:water.mirror' }
+
+    local function rain_force() return tonumber(vana.config.get('graphics', 'rain.force') or '') or 0 end
+
+    -- whether `weather` rains by itself: rain and squalls, and the thunder weathers with VanaCore's rain in them, in a zone
+    -- whose files have a rainy weather (`set`: W.in_zone's; nil, not known)
+    local function rains(weather, set)
+        if set ~= nil and not set[6] and not set[7] then return false end
+        if weather == 6 or weather == 7 then return true end
+        local function on(key, default) return config_on(vana.config.get('graphics', key) or default) end
+        return (weather == 14 or weather == 15) and on('water', '0') and on('rain', '1') and on('rain.thunder', '1')
+    end
+
+    function X.raining(weather, set)
+        local force = rain_force()
+        if force ~= 0 then return force > 0 end
+        return rains(weather, set)
+    end
+
+    -- what VanaCam has made of the rain: true falling, false none, nil the weather's own
+    function X.rain_held()
+        local force, saved = rain_force(), X.saved('g:rain.force')
+        if saved == nil or force == 0 or force == (tonumber(saved) or 0) then return nil end
+        return force > 0
+    end
+
+    -- rain made to fall (true), kept out (false), or the weather's own again (nil)
+    function X.hold_rain(on)
+        for _, key in ipairs(RAIN_KEYS) do X.reset(key) end
+        if on == nil then return end
+        X.put('g:rain.force', on and '1' or '-1')
+        X.put('g:rain', on and '1' or '0')
+        -- (VanaCore's rain needs its Water Shader on: turned on for it, the water is left the game's own)
+        if on and not config_on(vana.config.get('graphics', 'water')) then
+            X.put('g:water', '1')
+            X.put('g:water.style', '0')
+            X.put('g:water.mirror', '0')
+        end
+    end
+
+    -- the switch: the weather's own rain, or lack of it, where that is as asked; else held so
+    function X.set_rain(on, weather, set)
+        X.hold_rain(nil)
+        if X.raining(weather, set) ~= on then X.hold_rain(on) end
+    end
+
+    ---------------------------------------------------------------------------
     -- How fast the clouds go: VanaCore's own (True Sky, Direct3D 12; [graphics] sky and sky.clouds), sky.clouds.speed, 0
     -- (still) to 10 (VanaCore 0.9.52 and older stop at 4). They go on from where they are at any speed. The game's own clouds have no speed to set.
     ---------------------------------------------------------------------------

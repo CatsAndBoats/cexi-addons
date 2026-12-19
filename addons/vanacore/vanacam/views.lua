@@ -321,6 +321,7 @@ return function (C)
     local DAY_MARKS = { 360, 720, 1080 }
     local SNOW_TIP = 'Snow falls whatever the weather (outdoors; not in rain, thunder, heat or dust), and settles with '
         .. "Direct3D 12: VanaCore's settling snow, made to lie in every weather. Put back when the camera goes off."
+    local RAIN_TIP = 'On, it rains whatever the weather; off, no rain falls. Put back when the camera goes off.'
     local SUN_TIP = 'The sun the shadows are cast by, placed by hand: they fall where you put it, whatever the hour. '
         .. "Needs Shadows (Scene & Pose, Effects). Put back when the camera goes off."
     local HOURS = { { 360, 'Dawn' }, { 720, 'Noon' }, { 1080, 'Dusk' }, { 0, 'Midnight' } }
@@ -393,6 +394,15 @@ return function (C)
             U.text_mid(dl, tx, cy, U.fit('Not in ' .. W.name(shown):lower() .. ': VanaCore draws that instead', F.text, T.tiny, x + w - tx),
                 P.warn, F.text, T.tiny)
         end
+        y = y + S(ROW)
+
+        -- Rain: on while it rains, the weather's own or made to; off, none falls in a rainy weather either
+        cy = y + S(ROW) / 2
+        local rainy = W ~= nil and held == nil and W.in_zone(W.zone_id()) or nil -- (a held Rain rains in any zone)
+        local raining = FX.raining(shown, rainy)
+        G.label(dl, x, cy, CP.droplet, 'Rain', raining, true, RAIN_TIP, S(LBL))
+        local rain, turned = G.switch(dl, '##vc_rain', cx, cy, nil, raining, true, RAIN_TIP)
+        if turned then FX.set_rain(rain, shown, rainy) end
         y = y + S(ROW)
 
         -- Cloud speed: VanaCore's clouds (True Sky), from still to ten times as fast
