@@ -562,49 +562,8 @@ return function (C)
         { 2, 'Centre', 'Whatever is nearest at the middle of the view stays sharp.' },
         { 3, 'Free', 'A distance of your own from the camera.' } }
 
-    local FOG_GLOW = { { 'low', 'Low' }, { 'medium', 'Medium' }, { 'high', 'High' } }
-    local FOG_ZONE = { 'game', 'Zone', "The zone's own: it follows the weather and the time of day." }
-    local FOG_SKY = { 'sky', 'Sky', 'The colour of the sky you can see. Direct3D 12.' }
-    local FOG_OWN = { 'custom', 'Custom', 'The colour in the box.' }
-    local FOG_COLOURS, FOG_COLOURS_11 = { FOG_ZONE, FOG_SKY, FOG_OWN }, { FOG_ZONE, FOG_OWN }
-
-    -- the height fog's glow and colour: a few choices each, and a custom colour's box at the row's right (ImGui's picker)
-    local function fog_row(dl, x, cy, w, row, enabled, on)
-        local cx, cw = x + S(LBL), w - S(LBL)
-        G.label(dl, x, cy, row.icon, row.label, enabled and on, enabled, enabled and row.tip or FX_OFF, S(LBL))
-        if row.fog == 'glow' then
-            local pick = G.chips(dl, '##vc_fog_glow', cx, cy, cw, FOG_GLOW, FX.fog_glow(), nil, enabled)
-            if pick ~= nil then FX.set('fog_glow', pick) end
-            return pick ~= nil
-        end
-        local now, _, d3d12 = FX.fog_colour(), FX.running()
-        local pick = G.chips(dl, '##vc_fog_colour', cx, cy, cw - S(26), (d3d12 or now == 'sky') and FOG_COLOURS or FOG_COLOURS_11, now, nil, enabled)
-        if pick ~= nil then FX.set('fog_color', pick) end
-        if now ~= 'custom' or not enabled then return pick ~= nil end
-        local was = FX.fog_custom()
-        local rgb = U.rgba(was)
-        local picked = { rgb[1], rgb[2], rgb[3] }
-        imgui.SetCursorScreenPos({ x + w - S(24), cy - S(9.5) })
-        imgui.PushStyleVar(11, { S(3), S(3) })
-        local ok, edited = pcall(U.with_font, F.text, T.small, imgui.ColorEdit3, '##vc_fog_custom', picked, 32 + 128) -- (no inputs, no label)
-        imgui.PopStyleVar(1)
-        if ok and edited then
-            local function b(c) return math.floor(clamp(c, 0, 1) * 255 + 0.5) end
-            local text = string.format('#%02X%02X%02X', b(picked[1]), b(picked[2]), b(picked[3]))
-            if text ~= was:upper() then
-                FX.set('fog_custom', text)
-                return true
-            end
-        end
-        return pick ~= nil
-    end
-
     local function fx_row(dl, x, cy, w, row, sw, enabled, on)
         local cx, cw = x + S(LBL), w - S(LBL)
-        if row.fog then
-            if fog_row(dl, x, cy, w, row, enabled, on) and not on then FX.turn(sw, true) end
-            return
-        end
         if row.focus == 'mode' then
             G.label(dl, x, cy, row.icon, row.label, enabled and on, enabled, enabled and 'What stays sharp.' or FX_OFF, S(LBL))
             local pick = G.chips(dl, '##vc_focus', cx, cy, cw, FOCUS, FX.focus_mode(), nil, enabled)
@@ -635,14 +594,14 @@ return function (C)
         local saved = FX.saved(row.key)
         local mine = saved ~= nil and (tonumber(saved) or row.default) or nil
         local v, changed, _, reset = G.slider(dl, '##vc_fx_' .. row.key, cx, cy, cw, clamp(value, row.min, row.max), row.min, row.max,
-            { step = row.step, text = string.format(row.fmt, value * (row.times or 1)), enabled = enabled, alpha = on and 1 or 0.6,
+            { step = row.step, text = string.format(row.fmt, value), enabled = enabled, alpha = on and 1 or 0.6,
               reset = mine ~= nil and math.abs(mine - value) > row.step / 4, reset_tip = 'Yours again' })
         if reset then
             FX.reset(row.key)
-            if sw ~= FX.FOG_SWITCH then st.look = nil end -- (no look that comes with VanaCam sets the fog)
+            st.look = nil
         elseif changed then
             FX.set(row.key, FX.text(v, row.step))
-            if sw ~= FX.FOG_SWITCH then st.look = nil end
+            st.look = nil
             if not on then FX.turn(sw, true) end
         end
     end
@@ -660,7 +619,7 @@ return function (C)
         local mine = saved ~= nil and (tonumber(saved) or row.default) or nil
         local lx = sx + S(G.SWITCH_W) + S(12)
         local v, changed, _, reset = G.slider(dl, '##vc_fx_' .. row.key, lx, cy, x + w - lx, clamp(value, row.min, row.max), row.min, row.max,
-            { step = row.step, text = string.format('%.2f', value), enabled = usable, alpha = on and 1 or 0.6,
+            { step = row.step, text = string.format(row.fmt or '%.2f', value * (row.times or 1)), enabled = usable, alpha = on and 1 or 0.6,
               reset = mine ~= nil and math.abs(mine - value) > row.step / 4, reset_tip = 'Yours again' })
         if reset then
             FX.reset(row.key)
@@ -671,7 +630,7 @@ return function (C)
         end
     end
 
-    -- a group of the picture's settings (depth of field, the colour grade, the height fog): its switch, then its rows
+    -- a group of the picture's settings (depth of field, the colour grade): its switch, then its rows
     local function fx_group(dl, x, y, w, cp, label, rows, sw, tip, enabled)
         local on = FX.switched(sw)
         local turned, flipped
@@ -736,10 +695,7 @@ return function (C)
             gfx_row(dl, x, y + S(ROW) / 2, w, row, enabled, d3d12)
             y = y + S(ROW)
         end
-        local open
-        y, open = part(dl, 'fog', x, y, w, 'HEIGHT FOG')
-        if not open then return y end
-        return fx_group(dl, x, y, w, CP.cloud, 'Fog', FX.FOG, FX.FOG_SWITCH, 'Fog that is thicker near the ground.', enabled)
+        return y
     end
 
     ---------------------------------------------------------------------------
