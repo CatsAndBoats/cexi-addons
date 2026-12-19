@@ -1045,6 +1045,7 @@ local function draw_level_range(dl, cx, cy, lo, hi, color)
     lo, hi = tostring(lo), tostring(hi)
     local size = (#lo > 2 or #hi > 2) and T.small or T.body
     local lw = U.measure(lo, F.dispb, size)
+    cx = cx + S(1.5) -- (on its true middle it looks left of what's over and under it)
     U.text_mid(dl, cx - S(1.5) - lw, cy - S(6), lo, color, F.dispb, size)
     U.text_mid(dl, cx + S(1.5), cy + S(6), hi, color, F.dispb, size)
     dl:AddLine({ cx - S(6), cy + S(10.5) }, { cx + S(6), cy - S(10.5) }, u32(color, 0.6), S(1.2))
