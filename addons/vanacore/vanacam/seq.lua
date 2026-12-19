@@ -365,6 +365,11 @@ return function (C)
         return zoom == '1' or zoom == 'on' or zoom == 'distance'
     end
 
+    -- ... turned on for a field of view set here, and put back with the rest when the camera goes off
+    function Q.use_true_zoom()
+        if not Q.true_zoom() then C.FX.put('c:zoom', '1') end
+    end
+
     function Q.fov()
         return tonumber(vana.config.get('camera', 'fov')) or Q.FOV_DEFAULT
     end
@@ -372,7 +377,8 @@ return function (C)
     -- the FOV track's field of view while the sequence plays or is scrubbed: previewed, as the FOV slider's drag is, and
     -- the user's own put back when the sequence lets go of the camera
     function Q.drive_fov(fov)
-        if fov == nil or not Q.true_zoom() then return end
+        if fov == nil then return end
+        Q.use_true_zoom()
         if st.fov_before == nil then st.fov_before = Q.fov() end
         camera.preview('fov', clamp(fov, 10, 120))
     end

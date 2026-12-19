@@ -120,7 +120,8 @@ return function (C)
         L.orbit_stop()
         C.SQ.stop()
         camera.set_pose(spot.x, spot.y, spot.z, spot.yaw, spot.tilt, spot.roll or 0)
-        if type(spot.fov) == 'number' and C.SQ.true_zoom() then
+        if type(spot.fov) == 'number' then
+            C.SQ.use_true_zoom()
             camera.preview('fov', clamp(spot.fov, 10, 120))
             vana.config.set('camera', 'fov', string.format('%.1f', spot.fov))
         end

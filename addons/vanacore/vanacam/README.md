@@ -30,9 +30,12 @@ The window has four tabs, Scene & Pose and Camera with tabs of their own, and it
     them all back. Stored NPCs stay the zone's: the sequence keeps only whether they're shown.
 - **Scene & Pose.** What the world, your character and the picture look like, on your screen only.
   - **Weather and time.** Any weather and any hour of the Vana'diel day, and a timelapse that runs the day through.
-    *Falling snow* makes snow fall whatever the weather (outdoors; VanaCore's settling snow, so it lies too with Direct3D
-    12; not in rain, thunder, heat or dust, which VanaCore draws instead). *Rain* makes it rain whatever the weather, or stops the rain in a rainy one. *Cloud speed* holds the clouds still or sends
-    them by up to ten times as fast (VanaCore's own clouds: True Sky, DirectX 12).
+    What is picked here wins over anything in /vana (its Weather preview, snow, rain, clouds and Time of Day), and shows as
+    it's named in any zone; /vana's own come back when it ends.
+    *Falling snow* makes snow fall whatever the weather, over /vana's snow settings (outdoors; it settles too with Direct3D
+    12; a VanaCore up to 0.9.68 has none in rain, thunder, heat or dust). *Rain* makes it rain whatever the weather, or stops the rain in a rainy one. With either off, the game's own
+    doesn't fall. *Cloud speed* holds the clouds still or sends them by up to ten times as fast; it shows VanaCore's own
+    clouds (True Sky, DirectX 12), as the game's have no speed to set.
   - **Sun and shadows.** The sun the shadows are cast by, placed by hand: its direction and height, whatever the hour.
   - **Character.** Any of your race's animations played on your character: play, pause, loop, a frame at a time, its
     speed, which way you face. Star a clip to play it again with one click.
@@ -49,7 +52,8 @@ The window has four tabs, Scene & Pose and Camera with tabs of their own, and it
     grade, depth of field and effects as they are), and the colour grade. These three are for the camera only: your own
     settings come back when it goes off.
   - **Depth of field.** Focus on your character, the centre, or a distance of your own.
-  - **Effects.** The strengths of ambient occlusion, shadows, sun, reflections, bloom and the height fog.
+  - **Effects.** The strengths of ambient occlusion, shadows, sun, reflections, bloom and the height fog. With
+    /vana's Effects off, what you turn on here shows by itself.
 - **Camera.** The camera itself.
   - **Flight.** Where it is, how fast it flies, *Floaty* (it glides to a stop) and its lag, and the field of view (with
     Use true zoom).

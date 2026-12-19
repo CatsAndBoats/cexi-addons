@@ -12,8 +12,8 @@ DisableGameTimer right after it, 0x1018ACA0 SetCurrentDateTime; the time at 0x10
 second). Tried in game 2026-11-11: noon held from 03:14 for a minute, the connection fine, the zone's hour back when turned on.
 
 Turned off (Zone's own), the free camera going off, the addon unloading and a zone change (0x00B, 0x00A) turn the game timer
-back on: the zone's own hour comes back at once. A cutscene that ends turns it on itself, which ends a held hour too. One that
-sets an hour of its own meanwhile (the clock no longer the held one) is left alone when Time is turned off.
+back on: the zone's own hour comes back at once. While an hour is held it wins over anything else that sets the clock or turns the
+timer on (/vana's Time of Day and its play button, a cutscene): it's set again each frame.
 
 Never move the server's time instead (FFXiMain.dll 0x10490CA0's clock): the game takes it for the server gone quiet and drops the
 connection (FFXI-4001, tried 2026-11-11).
@@ -44,7 +44,7 @@ local WORDS = {
 local fn -- the game's calls and its clock, once found; false: not in this client
 local st = {
     held = nil, -- the minute of the day held (0 to 1439), else nil: the zone's own
-    ticks = nil, -- the clock as set, to tell whether something else (a cutscene) set it since
+    ticks = nil, -- the clock as set, to tell whether something else set it since
 }
 
 local function calls()
@@ -77,16 +77,7 @@ function T.name(minute)
     return string.format('%02d:%02d', math.floor(minute / 60), minute % 60)
 end
 
--- a held hour ends by itself when the game turns its timer back on (a cutscene's end)
-local function check()
-    if st.held ~= nil and fn and fn.flag[0] ~= 0 then
-        st.held, st.ticks = nil, nil
-        vana.events.off('packet_in', KEY)
-    end
-end
-
 function T.held()
-    check()
     return st.held
 end
 
@@ -133,8 +124,18 @@ end
 
 local function on_packet(e)
     if not e.injected and (e.id == 0x00B or e.id == 0x00A) then
-        T.off(true) -- a new zone has its own hour (the timer has to go back on: nothing else turns it on)
+        T.off() -- a new zone has its own hour (the timer has to go back on: nothing else turns it on)
     end
+end
+
+-- each frame while an hour is held: held again if anything else has moved the clock or turned the game's timer on
+local function on_present()
+    if st.held == nil or (fn.flag[0] == 0 and fn.clock[0] == st.ticks) or not T.ready() then
+        return
+    end
+    fn.disable()
+    fn.set(st.ticks)
+    st.ticks = fn.clock[0]
 end
 
 -- whether a time can be held now: the game's calls found, and a character in a zone
@@ -159,12 +160,12 @@ function T.set(minute)
     if not ok then
         return false, why
     end
-    check()
     local f = fn
     local now = f.clock[0]
     local ticks = now - now % TICKS_DAY + math.floor(minute) * TICKS_MINUTE
     if st.held == nil then
         vana.events.on('packet_in', on_packet, KEY)
+        vana.events.on('present', on_present, KEY)
     end
     f.disable()
     f.set(ticks)
@@ -172,17 +173,15 @@ function T.set(minute)
     return true
 end
 
--- ends the held time: the game timer on again, the zone's own hour back at once. `force`: even if something else (a cutscene) has
--- set the clock since (a zone change). Returns whether one was held.
-function T.off(force)
-    check()
+-- ends the held time: the game timer on again, the zone's own hour back at once. Returns whether one was held.
+function T.off()
     if st.held == nil then
         return false
     end
-    local mine = fn.clock[0] == st.ticks
     st.held, st.ticks = nil, nil
     vana.events.off('packet_in', KEY)
-    if fn.flag[0] == 0 and (mine or force) then
+    vana.events.off('present', KEY)
+    if fn.flag[0] == 0 then
         fn.enable()
     end
     return true

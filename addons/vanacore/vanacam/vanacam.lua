@@ -172,6 +172,7 @@ function C.set_weather(id, quiet)
         return true
     end
     local ok, why = W.set(id)
+    if ok then FX.weather_picked(id) end
     if ok and quiet then
         st.weather_changing = clock() + 3
     elseif ok then
@@ -664,7 +665,7 @@ local function command_look(wanted)
         return
     end
     if not FX.running() then
-        tell("looks need VanaCore's effects: /vana, Graphics, Effects (Direct3D 11 or 12).")
+        tell('looks need DirectX 11 or 12: /vana, Graphics, Renderer.')
         return
     end
     for _, look in ipairs(FX.LOOKS) do

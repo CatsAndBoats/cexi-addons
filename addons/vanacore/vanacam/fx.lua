@@ -23,10 +23,11 @@ return function (C)
         return (string.format('%.4f', value):gsub('0+$', ''):gsub('%.$', ''))
     end
 
-    -- a key's section and name: 'g:<key>' is [graphics] <key> (the nameplates' hide settings, the far scenery), the rest
+    -- a key's section and name: 'g:<key>' is [graphics] <key> (the nameplates' hide settings, the far scenery), 'c:<key>' [camera], the rest
     -- [graphics.effects]; all are kept and put back the same way
     local function place(key)
         if key:sub(1, 2) == 'g:' then return 'graphics', key:sub(3) end
+        if key:sub(1, 2) == 'c:' then return 'camera', key:sub(3) end
         if key:sub(1, 3) == 'np:' then return 'graphics', key:sub(4) end -- (as the freecam addon kept the nameplates')
         return FX, key
     end
@@ -53,9 +54,10 @@ return function (C)
         return saved
     end
 
-    -- one key put back as the user had it
+    -- one key put back as the user had it (with /vana's Effects off they have no effect showing: its switch goes off)
     function X.reset(key)
         local saved = X.saved(key)
+        if saved ~= nil and key:match('%.enabled$') and X.woken() then saved = '0' end
         if saved ~= nil then X.set(key, saved ~= '' and saved or nil) end
     end
 
@@ -91,12 +93,13 @@ return function (C)
 
     -- a snapshot put back: its keys as they were, and the ones it doesn't have as the user has them
     function X.apply_snapshot(snap)
+        snap = X.wake_for(snap)
         local keys = {}
         for key in pairs(type(cfg.fx_restore) == 'table' and cfg.fx_restore or {}) do keys[key] = true end
         for key in pairs(snap) do keys[key] = true end
         for key in pairs(keys) do
             local want = snap[key]
-            if want == nil then want = X.saved(key) end -- (not in it: the user's own)
+            if want == nil then want = X.mine(key) end -- (not in it: the user's own)
             if want ~= nil then
                 if want == false then want = '' end
                 local section, name = place(key)
@@ -117,10 +120,49 @@ return function (C)
         return tonumber(vana.config.get(FX, key) or '') or default
     end
 
-    -- an effect's switch: /vana's (its strength above 0, <key>.enabled not 0); sw { key, on (the strength it's turned on
-    -- at), default }
+    ---------------------------------------------------------------------------
+    -- /vana's Effects switch ([graphics] effects): off, none of them shows, whatever its own switch says. One turned on here
+    -- turns it on with every other effect's switch off, so what shows is what's picked here and nothing more of /vana's.
+    ---------------------------------------------------------------------------
+
+    -- /vana's effects, and the strength of those that are on unless set
+    local EFFECTS = { ao = 1, sun = 0.6, fog = 0.01, bloom = 1.5, rays = 0.6, elight = 2.5, grade = 1, refl = 0, gear = 0, gi = 0,
+        outline = 0, bands = 0, dof = 0, normalmap = 0, night = 0, night_bright = 0, day_bright = 0, indoor_lighting = 0,
+        player_light = 0, sun_disc = 0 }
+
+    local function asleep()
+        local on = vana.config.get('graphics', 'effects')
+        return on ~= nil and on ~= '' and not config_on(on)
+    end
+
+    -- whether VanaCam has them on over a /vana that has them off
+    function X.woken()
+        local was = X.saved('g:effects')
+        return was ~= nil and was ~= '' and not config_on(was)
+    end
+
+    function X.wake()
+        if not asleep() then return end
+        for key, default in pairs(EFFECTS) do
+            if X.number(key, default) > 0 then X.put(key .. '.enabled', '0') end
+        end
+        X.put('g:effects', '1')
+    end
+
+    -- the user's own for a key a sequence's scene doesn't have: with their Effects off, its switch off and Effects left on for the
+    -- scene's own
+    function X.mine(key)
+        if X.woken() then
+            if key == 'g:effects' then return '1' end
+            if key:match('%.enabled$') and EFFECTS[key:sub(1, -9)] ~= nil then return '0' end
+        end
+        return X.saved(key)
+    end
+
+    -- an effect's switch: /vana's (Effects on, its strength above 0, <key>.enabled not 0); sw { key, on (the strength it's
+    -- turned on at), default }
     function X.switched(sw)
-        return tonumber(vana.config.get(FX, sw.key .. '.enabled') or '') ~= 0 and X.number(sw.key, sw.default) > 0
+        return not asleep() and tonumber(vana.config.get(FX, sw.key .. '.enabled') or '') ~= 0 and X.number(sw.key, sw.default) > 0
     end
 
     function X.turn(sw, on)
@@ -128,12 +170,44 @@ return function (C)
             X.set(sw.key .. '.enabled', '0')
             return
         end
+        X.wake()
         if vana.config.get(FX, sw.key .. '.enabled') ~= nil then X.set(sw.key .. '.enabled', nil) end
         if X.number(sw.key, sw.default) <= 0 then X.set(sw.key, tostring(sw.on)) end
+        X.clear_way(sw.stops)
         if sw.turned_on ~= nil then sw.turned_on() end
     end
 
-    -- whether VanaCore's effects are running (/vana's Effects on, Direct3D 11 or 12), and whether it's Direct3D 12
+    -- What in /vana would keep a row from showing as it says is put right with it: `stops`, what leaves nothing of the effect,
+    -- as it's turned on; `limits`, what holds its strength back, and `also`, a key that takes the same strength, as its slider
+    -- moves. Each { key, default, least or most: the ends it's let be between }: past them it's put at its default.
+    function X.clear_way(list)
+        for _, need in ipairs(list or {}) do
+            local value = X.number(need[1], need[2])
+            if value < (need.least or value) or value > (need.most or value) then X.put(need[1], X.text(need[2], 0.0001)) end
+        end
+    end
+
+    -- a row's slider moved to `value`
+    function X.moved(row, value)
+        X.set(row.key, X.text(value, row.step))
+        X.clear_way(row.stops)
+        X.clear_way(row.limits)
+        if row.also then X.put(row.also, X.text(value, row.step)) end
+    end
+
+    -- ... and put back as the player has it
+    function X.unmoved(row)
+        X.reset(row.key)
+        for _, other in ipairs(row.limits ~= nil and row.limits.of or {}) do -- (shared: kept while another row of them is moved)
+            if X.saved(other.key) ~= nil and X.saved(other.key) ~= tostring(vana.config.get(FX, other.key) or '') then return end
+        end
+        for _, list in ipairs({ row.stops or {}, row.limits or {} }) do
+            for _, need in ipairs(list) do X.reset(need[1]) end
+        end
+        if row.also then X.reset(row.also) end
+    end
+
+    -- whether VanaCore's effects can run (Direct3D 11 or 12; its Effects switch is X.wake's), and whether it's Direct3D 12
     function X.running()
         local ok, info = pcall(vana.graphics.info)
         local good = ok and type(info) == 'table'
@@ -155,6 +229,7 @@ return function (C)
         { key = 'dof_range', label = 'Sharp zone', icon = CP.arrows_h, default = 0.5, min = 0, max = 3, step = 0.05, fmt = '%.2f',
           tip = 'How deep the sharp part round the focus is before the blur starts.' },
     }
+    local WHOLE = { { 'grade', 1, least = 1 } } -- (the grade at part strength shows only part of what its sliders say)
     X.GRADE = {
         { key = 'sat', label = 'Saturation', icon = CP.droplet, default = 1.12, min = 0, max = 2, step = 0.02, fmt = '%.2f',
           tip = '0 is black and white, 1 the colours as they are.' },
@@ -172,17 +247,22 @@ return function (C)
         { key = 'ao', label = 'Occlusion', icon = CP.cube, default = 1.0, on = 1.0, min = 0.05, max = 2, step = 0.05,
           tip = 'Ambient occlusion: how dark corners and creases get.' },
         { key = 'sun', label = 'Shadows', icon = CP.half, default = 0.6, on = 0.6, min = 0.05, max = 1, step = 0.05,
-          tip = "How dark VanaCore's sun shadows are." },
+          also = 'sun_moon_strength', stops = { { 'sun_moon', 1, least = 1 }, { 'sun_moon_strength', 0.6, least = 0.05 } },
+          tip = "How dark VanaCore's shadows are, the sun's by day and the moon's by night." },
         { key = 'day_bright', label = 'Sun', icon = CP.sun, default = 0, on = 1, min = 0, max = 3, step = 0.05,
           tip = 'A stronger sun outdoors by day: what faces it is lit brighter.' },
         { key = 'refl', label = 'Reflections', icon = CP.water, default = 0, on = 1, min = 0.05, max = 2, step = 0.05, dx12 = true,
           tip = 'How strong reflections are on floors and flat ground. Direct3D 12.' },
         { key = 'bloom', label = 'Bloom', icon = CP.lightbulb, default = 1.5, on = 1.5, min = 0.05, max = 5, step = 0.05,
-          tip = 'How strongly bright lights glow.' },
+          stops = { { 'threshold', 0.75, most = 0.95 } }, tip = 'How strongly bright lights glow.' },
         -- (shown as /vana's Density, 0 to 100: `times` what vanacore.ini keeps)
         { key = 'fog', label = 'Height fog', icon = CP.cloud, default = 0.01, on = 0.01, min = 0.0005, max = 0.05, step = 0.0005,
-          times = 2000, fmt = '%.0f', tip = 'How thick the fog near the ground is.' },
+          times = 2000, fmt = '%.0f', stops = { { 'fog_max', 0.6, least = 0.05 } },
+          limits = { { 'fog_max', 0.6, least = 0.6 }, { 'fog_start', 0, most = 0 } }, tip = 'How thick the fog near the ground is.' },
     }
+
+    WHOLE.of = X.GRADE
+    for _, row in ipairs(X.GRADE) do row.limits = WHOLE end
 
     ---------------------------------------------------------------------------
     -- Depth of field's focus. /vana's own ("You") is the nearest thing just below the screen's middle, where the game's
@@ -253,54 +333,76 @@ return function (C)
         if now ~= text then X.set(key, text) end
     end
 
+    local SHADOWS
+    for _, row in ipairs(X.GFX) do
+        if row.key == 'sun' then SHADOWS = row end
+    end
+
     function X.place_sun(on)
+        if on and not X.switched(SHADOWS) then X.turn(SHADOWS, true) end -- (nothing to see of it with no shadows)
         if on then X.put('sun_free', '1') else X.reset('sun_free') end
         if not on and X.sun_placed() then X.put('sun_free', '0') end -- (it was on before VanaCam: off is off)
     end
 
     function X.set_sun(az, el)
-        X.put('sun_free', '1')
+        X.place_sun(true)
         X.put('sun_free_az', X.text(az % 360, 0.1))
         X.put('sun_free_el', X.text(math.max(X.SUN_EL_MIN, math.min(X.SUN_EL_MAX, el)), 0.1))
     end
 
     ---------------------------------------------------------------------------
-    -- Falling snow, whatever the weather: VanaCore's settling snow (Direct3D 12; [graphics] weather.snow.settle) lies in
-    -- the weathers ticked for it (weather.snow.in.*), and in one that isn't snow it makes snow fall as well, as much as in a
-    -- snowfall. All of them ticked, and not kept to snow zones (weather.snow.zones), snow falls outdoors in clear skies,
-    -- sunshine, clouds, fog, wind, auroras and gloom. Not in rain, thunder, heat or dust: VanaCore draws one of those in
-    -- its place. Snow and blizzards fall as they do, where the zone's own files have them.
+    -- Falling snow, whatever the weather: VanaCore's ([graphics] weather.snow.force), outdoors, over the weathers ticked for
+    -- its settling snow (weather.snow.in.*). A VanaCore without that key goes by the ticks: all of them on, and not kept to
+    -- snow zones (weather.snow.zones), it falls in any weather but rain, thunder, heat and dust. It settles with Direct3D 12.
     ---------------------------------------------------------------------------
 
     local SNOW_IN = { 'clear', 'sun', 'clouds', 'fog', 'wind', 'light', 'dark' }
-    -- the weathers (0x057's ids) snow can be made to fall in
-    X.SNOW_WEATHERS = { [0] = true, [1] = true, [2] = true, [3] = true, [10] = true, [11] = true, [16] = true, [17] = true,
-        [18] = true, [19] = true }
+    -- the tick each weather (0x057's ids) goes by
+    local SNOW_TICK = { [0] = 'clear', [1] = 'sun', [2] = 'clouds', [3] = 'fog', [10] = 'wind', [11] = 'wind', [16] = 'light',
+        [17] = 'light', [18] = 'dark', [19] = 'dark' }
 
-    function X.snow_forced()
+    local function snow_force() return tonumber(vana.config.get('graphics', 'weather.snow.force') or '') or 0 end
+    function X.snow_forced() return snow_force() > 0 end
+    function X.snow_kept_out() return snow_force() < 0 end
+
+    -- snow and blizzards, which snow by themselves
+    function X.snowy(weather) return weather == 12 or weather == 13 end
+
+    -- whether it snows in `weather`: made to by VanaCam, the weather's own, or by the player's own ticks, which don't count in
+    -- a weather VanaCam holds (`held`)
+    function X.snowing(weather, held)
+        local force = snow_force()
+        if force ~= 0 then return force > 0 end
+        if X.snowy(weather) then return held or config_on(vana.config.get('graphics', 'weather') or '1') end
+        if held then return false end
+        local name = SNOW_TICK[weather or -1]
+        if name == nil or not config_on(vana.config.get('graphics', 'weather') or '1') then return false end
         if not config_on(vana.config.get('graphics', 'weather.snow.settle') or '1') then return false end
         if config_on(vana.config.get('graphics', 'weather.snow.zones')) then return false end
-        for _, name in ipairs(SNOW_IN) do
-            local value = vana.config.get('graphics', 'weather.snow.in.' .. name)
-            if not config_on(value ~= nil and value ~= '' and value or (name == 'clouds' and '1' or '0')) then return false end
-        end
-        return true
+        local value = vana.config.get('graphics', 'weather.snow.in.' .. name)
+        return config_on(value ~= nil and value ~= '' and value or (name == 'clouds' and '1' or '0'))
     end
 
-    function X.force_snow(on)
+    -- snow made to fall (true), kept out of `weather` (false: -1 where it would snow with the player's own settings back, and
+    -- their ticks off, for a VanaCore without -1), or the weather's own again (nil)
+    function X.force_snow(on, weather, held)
         if on then
             X.put('g:weather', '1')
+            X.put('g:weather.snow.force', '1')
             X.put('g:weather.snow.settle', '1')
             X.put('g:weather.snow.zones', '0')
             for _, name in ipairs(SNOW_IN) do X.put('g:weather.snow.in.' .. name, '1') end
             return
         end
         for _, name in ipairs(SNOW_IN) do X.reset('g:weather.snow.in.' .. name) end
+        X.reset('g:weather.snow.force')
         X.reset('g:weather.snow.zones')
         X.reset('g:weather.snow.settle')
         X.reset('g:weather')
-        if X.snow_forced() then -- (the player has snow everywhere of their own: off is the clear skies' and the sun's off)
-            for _, name in ipairs({ 'clear', 'sun', 'fog', 'wind', 'light', 'dark' }) do X.put('g:weather.snow.in.' .. name, '0') end
+        if X.snow_forced() then X.put('g:weather.snow.force', '0') end
+        if on == false and X.snowing(weather, held) then
+            X.put('g:weather.snow.force', '-1')
+            for _, name in ipairs(SNOW_IN) do X.put('g:weather.snow.in.' .. name, '0') end
         end
     end
 
@@ -350,6 +452,14 @@ return function (C)
         end
     end
 
+    -- a weather picked in VanaCam is shown as it's named: /vana's Preview rain doesn't rain in it, and Rain or Snow isn't kept dry
+    -- or bare by a switch turned off in the weather before
+    function X.weather_picked(weather)
+        if rain_force() > 0 and X.rain_held() == nil then X.put('g:rain.force', '0') end
+        if (weather == 6 or weather == 7) and rain_force() < 0 then X.hold_rain(nil) end
+        if X.snowy(weather) and X.snow_kept_out() then X.force_snow(nil) end
+    end
+
     -- the switch: the weather's own rain, or lack of it, where that is as asked; else held so
     function X.set_rain(on, weather, set)
         X.hold_rain(nil)
@@ -358,15 +468,21 @@ return function (C)
 
     ---------------------------------------------------------------------------
     -- How fast the clouds go: VanaCore's own (True Sky, Direct3D 12; [graphics] sky and sky.clouds), sky.clouds.speed, 0
-    -- (still) to 10 (VanaCore 0.9.52 and older stop at 4). They go on from where they are at any speed. The game's own clouds have no speed to set.
+    -- (still) to 10 (VanaCore 0.9.52 and older stop at 4). They go on from where they are at any speed. The game's own clouds have
+    -- no speed to set: a speed picked here turns VanaCore's on in their place (and Game's clouds over them off).
     ---------------------------------------------------------------------------
 
     X.CLOUD_MAX, X.CLOUD_STEP = 10, 0.5
 
-    -- whether VanaCore's clouds are drawn
-    function X.clouds_on()
+    -- whether VanaCore's clouds can be drawn
+    function X.clouds_can()
         local _, d3d12 = X.running()
-        return d3d12 and config_on(vana.config.get('graphics', 'sky')) and config_on(vana.config.get('graphics', 'sky.clouds') or '1')
+        return d3d12
+    end
+
+    -- whether they are, as /vana has it or as VanaCam does
+    function X.clouds_on()
+        return X.clouds_can() and config_on(vana.config.get('graphics', 'sky')) and config_on(vana.config.get('graphics', 'sky.clouds') or '1')
     end
 
     -- (VanaCore after 0.9.67 picks a zone's speed between sky.clouds.speed.min and .max: both are set to the one asked for, with
@@ -384,11 +500,19 @@ return function (C)
     function X.set_cloud_speed(speed)
         local text = X.text(math.max(0, math.min(X.CLOUD_MAX, speed)), X.CLOUD_STEP)
         for _, key in ipairs(CLOUD_KEYS) do X.put('g:' .. key, text) end
+        if not X.clouds_on() then
+            X.put('g:sky', '1')
+            X.put('g:sky.clouds', '1')
+        end
+        if config_on(vana.config.get('graphics', 'sky.gameclouds')) then X.put('g:sky.gameclouds', '0') end
     end
+
+    local CLOUD_ALL = { 'sky', 'sky.clouds', 'sky.gameclouds' }
+    for _, key in ipairs(CLOUD_KEYS) do CLOUD_ALL[#CLOUD_ALL + 1] = key end
 
     -- whether the clouds' speed is VanaCam's now, and it put back as the player had it
     function X.cloud_moved()
-        for _, key in ipairs(CLOUD_KEYS) do
+        for _, key in ipairs(CLOUD_ALL) do
             local was = X.saved('g:' .. key)
             if was ~= nil and was ~= tostring(vana.config.get('graphics', key) or '') then return true end
         end
@@ -396,7 +520,7 @@ return function (C)
     end
 
     function X.reset_cloud_speed()
-        for _, key in ipairs(CLOUD_KEYS) do X.reset('g:' .. key) end
+        for _, key in ipairs(CLOUD_ALL) do X.reset('g:' .. key) end
     end
 
     ---------------------------------------------------------------------------
@@ -417,7 +541,8 @@ return function (C)
         for _, name in ipairs(NAMEPLATE_HIDES) do
             local key = 'g:nameplates.' .. name
             if on then
-                X.reset(key) -- (as they were: some of them may have been hidden already)
+                X.reset(key)
+                if config_on(vana.config.get('graphics', 'nameplates.' .. name)) then X.put(key, '0') end -- (hidden in /vana: on is on)
             else
                 X.set(key, '1')
             end
@@ -426,8 +551,12 @@ return function (C)
 
     -- Scenery detail: Farther ([graphics] lod=range) and Draw the whole zone in view (drawdistance.full), the two a far
     -- view needs
+    -- /vana's Draw distance, which both far settings here go by: its switch on (and, for the scenery, past the game's own)
+    local function distance_on() return config_on(vana.config.get('graphics', 'drawdistance.enabled') or '1') end
+    local function distance() return tonumber(vana.config.get('graphics', 'drawdistance') or '') or 5 end
+
     function X.scenery_on()
-        return tostring(vana.config.get('graphics', 'lod') or 'game'):lower() == 'range'
+        return distance_on() and distance() > 1 and tostring(vana.config.get('graphics', 'lod') or 'game'):lower() == 'range'
             and config_on(vana.config.get('graphics', 'drawdistance.full'))
     end
 
@@ -435,6 +564,10 @@ return function (C)
         if on then
             X.set('g:lod', 'range')
             X.set('g:drawdistance.full', '1')
+            X.put('g:drawdistance.enabled', '1')
+            X.put('g:drawdistance.large_off', '0') -- (Al'Taieu, held at the game's own distance)
+            if distance() <= 1 then X.put('g:drawdistance', '5') end
+            if (tonumber(vana.config.get('graphics', 'lod.range') or '') or 2) <= 1 then X.put('g:lod.range', '2') end
         elseif X.saved('g:lod') ~= nil and (X.saved('g:lod'):lower() ~= 'range' or not config_on(X.saved('g:drawdistance.full'))) then
             X.reset('g:lod') -- as it was before VanaCam turned it on
             X.reset('g:drawdistance.full')
@@ -449,13 +582,14 @@ return function (C)
     X.EFFECTS_FAR = 10
 
     function X.effects_far()
-        return (tonumber(vana.config.get('graphics', 'drawdistance.effects') or '') or 0) > 1
+        return distance_on() and (tonumber(vana.config.get('graphics', 'drawdistance.effects') or '') or 0) > 1
     end
 
     function X.set_effects_far(on)
         local saved = X.saved('g:drawdistance.effects')
         if on then
             X.set('g:drawdistance.effects', tostring(X.EFFECTS_FAR))
+            X.put('g:drawdistance.enabled', '1')
         elseif saved ~= nil and (tonumber(saved) or 0) <= 1 then
             X.reset('g:drawdistance.effects') -- as it was before VanaCam turned it up
         else
@@ -496,14 +630,47 @@ return function (C)
         end
     end
 
-    -- every key a look of the player's own keeps: the rows' and their switches'
-    local OWN_KEYS = { 'dof.enabled', 'grade.enabled', 'grade', 'dof_focus', 'dof_player' }
+    -- the rest of /vana's colour grade, which a look that comes with VanaCam leaves out: it's the same whatever /vana has
+    local REST = { 'shadows', 'highlights', 'midtones', 'whites', 'rolloff', 'light_tint', 'clarity', 'day_night_warmth' }
+
+    -- every key a look of the player's own keeps: the rows' and their switches', and what those put right
+    local OWN_KEYS = { 'dof.enabled', 'grade.enabled', 'grade', 'dof_focus', 'dof_player', 'sun_moon', 'sun_moon_strength', 'threshold',
+        'fog_max', 'fog_start' }
+    for _, key in ipairs(REST) do OWN_KEYS[#OWN_KEYS + 1] = key end
     for key in pairs(STEPS) do OWN_KEYS[#OWN_KEYS + 1] = key end
     for _, row in ipairs(X.GFX) do OWN_KEYS[#OWN_KEYS + 1] = row.key .. '.enabled' end
 
-    -- a built-in look: the grade on, its values set (and bloom's, for the one that has it)
+    -- A sequence's scene made with Effects on, for a player with them off: they're woken, and what it has a setting of is switched on
+    -- (its own switch, where the scene has one, says otherwise)
+    local PART_OF = { dof_range = 'dof', dof_focus = 'dof', dof_player = 'dof', sun_free = 'sun', sun_free_az = 'sun', sun_free_el = 'sun',
+        sun_moon = 'sun', sun_moon_strength = 'sun', threshold = 'bloom', fog_max = 'fog', fog_start = 'fog' }
+    for _, row in ipairs(X.GRADE) do PART_OF[row.key] = 'grade' end
+    for _, key in ipairs(REST) do PART_OF[key] = 'grade' end
+
+    function X.wake_for(snap)
+        if not (asleep() or X.woken()) then return snap end
+        local out, parts = {}, {}
+        for key, value in pairs(snap) do
+            out[key] = value
+            local own = key:match('^(.*)%.enabled$')
+            local effect = PART_OF[key] or EFFECTS[key] ~= nil and key or own ~= nil and EFFECTS[own] ~= nil and value ~= '0' and own
+            if effect then parts[effect] = true end
+        end
+        if next(parts) == nil then return snap end
+        X.wake()
+        for effect in pairs(parts) do
+            if out[effect .. '.enabled'] == nil then out[effect .. '.enabled'] = false end
+        end
+        return out
+    end
+
+    -- a built-in look: the grade on, whole and with nothing else in it, its values set (and bloom's, for the one that has it)
     function X.apply_look(look)
         X.turn(X.GRADE_SWITCH, true)
+        X.clear_way(WHOLE)
+        for _, key in ipairs(REST) do
+            if X.number(key, 0) ~= 0 then X.put(key, '0') end
+        end
         for key, value in pairs(look.v) do
             if key == 'bloom' then
                 if vana.config.get(FX, 'bloom.enabled') ~= nil then X.set('bloom.enabled', nil) end
@@ -515,6 +682,7 @@ return function (C)
 
     -- one of the player's own: every key as it was saved (false: not set)
     function X.apply_own(look)
+        X.wake()
         for _, key in ipairs(OWN_KEYS) do
             local value = look.v[key]
             if value ~= nil then
@@ -534,6 +702,7 @@ return function (C)
         for _, key in ipairs(OWN_KEYS) do
             local now = vana.config.get(FX, key)
             if now == nil or now == '' then v[key] = false else v[key] = now end
+            if asleep() and key:match('%.enabled$') then v[key] = '0' end -- (none of them shows)
         end
         if type(cfg.looks) ~= 'table' then cfg.looks = {} end
         cfg.looks[#cfg.looks + 1] = { name = name, v = v }
@@ -546,6 +715,7 @@ return function (C)
         for _, key in ipairs({ 'sat', 'contrast', 'brightness', 'warmth', 'hue', 'grade', 'grade.enabled', 'bloom', 'bloom.enabled' }) do
             X.reset(key)
         end
+        for _, key in ipairs(REST) do X.reset(key) end
         st.look = nil
     end
 

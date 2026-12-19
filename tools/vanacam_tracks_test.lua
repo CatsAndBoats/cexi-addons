@@ -60,6 +60,7 @@ local W = {
     held = function () return weather.held end,
     name = function (id) return 'weather ' .. id end,
     now = function () return weather.held or 0 end,
+    zone = function () return 0 end,
 }
 local hour = { held = nil, sets = 0 }
 local D = {
@@ -344,6 +345,23 @@ FX.force_snow(true)
 FX.force_snow(false)
 check('snow off', FX.snow_forced(), false)
 check('settle as it was', ini['graphics|weather.snow.settle'], nil)
+check('force as it was', ini['graphics|weather.snow.force'], nil)
+-- whatever the weather, and over the player's own settings
+FX.force_snow(true)
+check('snow in a squall', FX.snowing(7), true)
+check('over the ticks', ini['graphics|weather.snow.force'], '1')
+FX.restore()
+for _, name in ipairs({ 'clear', 'sun', 'fog', 'wind', 'light', 'dark' }) do ini['graphics|weather.snow.in.' .. name] = '1' end
+check('the ticks: in sunshine', FX.snowing(1), true)
+check('the ticks: not in a squall', FX.snowing(7), false)
+FX.force_snow(false, 1)
+check('off over the ticks', FX.snowing(1), false)
+check('... the clouds\' too', FX.snowing(2), false)
+FX.force_snow(true)
+check('on again', FX.snowing(15), true)
+FX.restore()
+check('the ticks back', ini['graphics|weather.snow.in.sun'], '1')
+for _, name in ipairs({ 'clear', 'sun', 'fog', 'wind', 'light', 'dark' }) do ini['graphics|weather.snow.in.' .. name] = nil end
 -- rain: made to fall in clear skies, the game's water kept
 check('dry', FX.raining(0), false)
 FX.set_rain(true, 0)
@@ -374,8 +392,136 @@ ini['graphics|rain.force'], ini['graphics|water'] = nil, nil
 FX.restore()
 check('restored: sun', ini['graphics.effects|sun_free'], nil)
 
+-- VanaCam's settings over /vana's: whatever /vana has, each shows as it says, and /vana's is back after
+local function fx_key(key) return ini['graphics.effects|' .. key] end
+local function row_of(list, key) for _, row in ipairs(list) do if row.key == key then return row end end end
+local theirs = { ['graphics.effects|grade'] = '0.3', ['graphics.effects|clarity'] = '1.5', ['graphics.effects|fog_max'] = '0', ['graphics.effects|fog_start'] = '80',
+    ['graphics.effects|threshold'] = '1', ['graphics.effects|sun.enabled'] = '0', ['graphics.effects|sun_moon'] = '0',
+    ['graphics|drawdistance.enabled'] = '0', ['graphics|drawdistance'] = '1', ['graphics|lod.range'] = '0.25', ['graphics|nameplates.hideplayers'] = '1',
+    ['graphics|weather'] = '0', ['graphics|rain.force'] = '1', ['graphics|weather.snow.in.sun'] = '1', ['camera|zoom'] = '0' }
+for key, value in pairs(theirs) do ini[key] = value end
+FX.moved(row_of(FX.GRADE, 'sat'), 0)
+check('saturation at the whole grade', fx_key('grade'), '1')
+FX.moved(row_of(FX.GRADE, 'contrast'), 0.5)
+FX.unmoved(row_of(FX.GRADE, 'sat'))
+check('... while another slider is moved', fx_key('grade'), '1')
+FX.unmoved(row_of(FX.GRADE, 'contrast'))
+check('... and theirs after', fx_key('grade'), '0.3')
+FX.apply_look(FX.LOOKS[6])
+check('a look is the same for all', fx_key('grade') .. fx_key('clarity') .. fx_key('sat'), '100')
+FX.clear_look()
+check('their colour back', fx_key('grade') .. fx_key('clarity'), '0.31.5')
+local fog = row_of(FX.GFX, 'fog')
+FX.turn(fog, false)
+FX.turn(fog, true)
+check('fog on shows', fx_key('fog_max') .. '/' .. fx_key('fog_start'), '0.6/80')
+FX.moved(fog, 0.05)
+check('fog as thick as it says', fx_key('fog_max') .. '/' .. fx_key('fog_start'), '0.6/0')
+FX.moved(row_of(FX.GFX, 'bloom'), 2)
+check('bloom glows', fx_key('threshold'), '0.75')
+FX.set_sun(90, 30)
+check('a placed sun casts', FX.switched(row_of(FX.GFX, 'sun')), true)
+check('... at night too', fx_key('sun_moon'), '1')
+FX.moved(row_of(FX.GFX, 'sun'), 0.9)
+check('... as dark', fx_key('sun_moon_strength'), '0.9')
+check('far scenery off', FX.scenery_on(), false)
+FX.set_scenery(true)
+check('far scenery on', FX.scenery_on(), true)
+check('... really far', ini['graphics|drawdistance.enabled'] .. ini['graphics|drawdistance'] .. ini['graphics|lod.range'], '152')
+FX.set_scenery(false)
+check('... and off', FX.scenery_on(), false)
+FX.set_effects_far(true)
+check('far effects on', FX.effects_far(), true)
+FX.show_nameplates(true)
+check('every name shown', ini['graphics|nameplates.hideplayers'], '0')
+FX.weather_picked(1)
+check('no previewed rain in sunshine', FX.raining(1), false)
+check('no ticked snow in a held sunshine', FX.snowing(1, true), false)
+check('a held snow snows', FX.snowing(12, true), true)
+FX.force_snow(false, 12, true)
+check('snow kept out of snow', FX.snowing(12, true), false)
+FX.weather_picked(12)
+check('picked again, it snows', FX.snowing(12, true), true)
+FX.set_rain(false, 6)
+check('rain kept out of rain', FX.raining(6), false)
+FX.weather_picked(7)
+check('a squall picked, it rains', FX.raining(7), true)
+SQ.use_true_zoom()
+check('true zoom on', SQ.true_zoom(), true)
+FX.restore()
+for key, value in pairs(theirs) do
+    check('back: ' .. key, ini[key], value)
+    ini[key] = nil
+end
+-- an old key on a snowy weather leaves its snow alone; one that says so keeps it out
+ini['graphics|weather.snow.force'] = nil
+local held_was = weather.held
+weather.held = 12
+TR.go_to(seq, 'weather', { id = 12, snow = false })
+check('an old snow key snows', FX.snowing(12, true), true)
+TR.go_to(seq, 'weather', { id = 12, snow = false, no_snow = true })
+check('a bare snow key', FX.snowing(12, true), false)
+check('captured so', TR.capture('weather').no_snow, true)
+weather.held = held_was
+FX.restore()
+
 -- the clouds' speed: VanaCore's clouds alone, kept between still and ten times, the player's own back after
 check('no clouds without True Sky', FX.clouds_on(), false)
+ini['graphics|sky.gameclouds'] = '1'
+FX.set_cloud_speed(3)
+check('a speed picked: VanaCore\'s clouds on', FX.clouds_on(), true)
+check('... the game\'s off', ini['graphics|sky.gameclouds'], '0')
+check('... and it\'s moved', FX.cloud_moved(), true)
+FX.reset_cloud_speed()
+check('reset: True Sky as it was', ini['graphics|sky'], nil)
+check('... the game\'s clouds too', ini['graphics|sky.gameclouds'], '1')
+check('... and not moved', FX.cloud_moved(), false)
+FX.restore()
+ini['graphics|sky.gameclouds'] = nil
+
+-- /vana's Effects off: what's turned on here shows, and nothing else of /vana's
+do
+    local function fxi(key) return ini['graphics.effects|' .. key] end
+    local row = {}
+    for _, r in ipairs(FX.GFX) do row[r.key] = r end
+    ini['graphics|effects'], ini['graphics.effects|refl'] = '0', '1'
+    check('asleep: none on', FX.switched(row.bloom), false)
+    FX.moved(row.bloom, 3)
+    if not FX.switched(row.bloom) then FX.turn(row.bloom, true) end
+    check('woken', ini['graphics|effects'], '1')
+    check('bloom on', FX.switched(row.bloom), true)
+    check('bloom as moved', fxi('bloom'), '3')
+    for _, key in ipairs({ 'ao', 'sun', 'refl', 'fog' }) do check('not ' .. key, FX.switched(row[key]), false) end
+    check('nor the rays', fxi('rays.enabled'), '0')
+    check('nor the grade', FX.switched(FX.GRADE_SWITCH), false)
+    FX.apply_look(FX.LOOKS[1])
+    check('a look shows', FX.switched(FX.GRADE_SWITCH), true)
+    FX.clear_look()
+    check('Yours is none', FX.switched(FX.GRADE_SWITCH), false)
+    local snap = FX.snapshot()
+    FX.restore()
+    check('back asleep', ini['graphics|effects'], '0')
+    check('rays as they were', fxi('rays.enabled'), nil)
+    check('refl as it was', fxi('refl'), '1')
+    check('bloom as it was', fxi('bloom'), nil)
+    FX.apply_snapshot(snap)
+    check('a scene made asleep', ini['graphics|effects'], '1')
+    FX.restore()
+    local theirs = { bloom = '4', sat = '0' } -- (made by a player with Effects on)
+    FX.apply_snapshot(theirs)
+    check('another\'s scene: bloom', FX.switched(row.bloom), true)
+    check('... its grade', FX.switched(FX.GRADE_SWITCH), true)
+    check('... no shadows', FX.switched(row.sun), false)
+    check('... the scene itself untouched', theirs['bloom.enabled'], nil)
+    FX.apply_snapshot({ ['g:lod'] = 'range' })
+    check('the next scene has none', FX.switched(row.bloom), false)
+    FX.restore()
+    check('asleep again', ini['graphics|effects'], '0')
+    for key in pairs(ini) do
+        if key:match('^graphics%.effects|.*%.enabled$') then check('left behind: ' .. key, ini[key], nil) end
+    end
+    ini['graphics|effects'], ini['graphics.effects|refl'] = nil, nil
+end
 ini['graphics|sky'] = '1'
 check('clouds with it', FX.clouds_on(), true)
 ini['graphics|sky.clouds'] = '0'
@@ -434,7 +580,7 @@ FX.set_sun(200, 33)
 check('a sun key', TR.add_key('sun', true), true)
 check('... its bearing', TR.held(seq.tracks.sun, 2.1).az, 200)
 ini['camera|zoom'] = '0'
-check('no fov key without true zoom', TR.add_key('fov', true), false)
+check('a fov key without true zoom', TR.capture('fov') ~= nil, true)
 ini['camera|zoom'] = '1'
 ini['camera|fov'] = '33.5'
 TR.add_key('fov', true)

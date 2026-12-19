@@ -12,9 +12,8 @@ return function (C)
     local V = {}
 
     local ROW, LBL = 26, 96 -- a row's height, and the names' column
-    local CLOUD_TIP = 'How fast the clouds cross the sky: 0 holds them still. Put back when the camera goes off.'
-    local CLOUD_OFF = "Needs VanaCore's own clouds: /vana, Graphics, True Sky, with Clouds on (DirectX 12). The game's clouds have no speed to set."
-    local FX_OFF = "Needs VanaCore's effects: /vana, Graphics, Effects (Direct3D 11 or 12)."
+    local CLOUD_TIP = "How fast the clouds cross the sky: 0 holds them still. The game's own clouds can't be, so VanaCore's (True Sky) show in their place. Put back when the camera goes off."
+    local FX_OFF = 'Needs DirectX 11 or 12: /vana, Graphics, Renderer.'
 
     V.TABS = {
         { 'sequencer', 'Sequencer', CP.route }, { 'scene', 'Scene & Pose', CP.cloud_sun },
@@ -192,10 +191,11 @@ return function (C)
         cy = y + S(ROW) / 2
         local true_zoom = SQ.true_zoom()
         local fov = st.fov_value or SQ.fov()
-        G.label(dl, x, cy, CP.eye, 'Field of view', true_zoom, true_zoom, true_zoom and 'How wide the view is, in degrees: higher shows more.'
-            or 'Needs Use true zoom (/vana, Options, Camera): without it the game\'s zoom is the field of view.', S(LBL))
+        G.label(dl, x, cy, CP.eye, 'Field of view', true_zoom, true, true_zoom and 'How wide the view is, in degrees: higher shows more.'
+            or 'How wide the view is, in degrees. Moving it turns on Use true zoom (/vana, Options, Camera) while the camera is on.', S(LBL))
         v, changed, released, reset = G.slider(dl, '##vc_fov', cx, cy, cw, clamp(fov, 10, 120), 10, 120,
-            { text = string.format('%.1f\194\176', fov), enabled = true_zoom, reset = math.abs(fov - SQ.FOV_DEFAULT) > 0.01 })
+            { text = string.format('%.1f\194\176', fov), alpha = true_zoom and 1 or 0.6, reset = math.abs(fov - SQ.FOV_DEFAULT) > 0.01 })
+        if reset or changed then SQ.use_true_zoom() end
         if reset then
             st.fov_value = nil
             camera.preview('fov', SQ.FOV_DEFAULT)
@@ -319,11 +319,10 @@ return function (C)
     ---------------------------------------------------------------------------
 
     local DAY_MARKS = { 360, 720, 1080 }
-    local SNOW_TIP = 'Snow falls whatever the weather (outdoors; not in rain, thunder, heat or dust), and settles with '
-        .. "Direct3D 12: VanaCore's settling snow, made to lie in every weather. Put back when the camera goes off."
+    local SNOW_TIP = 'On, snow falls outdoors whatever the weather, and settles with Direct3D 12; off, none does. Put back when the camera goes off.'
     local RAIN_TIP = 'On, it rains whatever the weather; off, no rain falls. Put back when the camera goes off.'
     local SUN_TIP = 'The sun the shadows are cast by, placed by hand: they fall where you put it, whatever the hour. '
-        .. "Needs Shadows (Scene & Pose, Effects). Put back when the camera goes off."
+        .. "Turns Shadows on (Scene & Pose, Effects). Put back when the camera goes off."
     local HOURS = { { 360, 'Dawn' }, { 720, 'Noon' }, { 1080, 'Dusk' }, { 0, 'Midnight' } }
 
     local function page_weather(dl, x, y, w, ctx)
@@ -336,7 +335,7 @@ return function (C)
         local held = W ~= nil and W.held() or nil
         local enabled = W ~= nil and W.ready() == true
         G.label(dl, x, cy, CP.cloud_sun, 'Weather', held ~= nil, enabled,
-            "Any weather on your screen only: nothing goes to the server. It fades in over a couple of seconds, and ends with the camera.", S(LBL))
+            "Any weather on your screen only: nothing goes to the server. It fades in over a couple of seconds, wins over /vana's weather settings, and ends with the camera.", S(LBL))
         if W ~= nil then
             local zone = W.zone_id()
             local key = tostring(zone) .. ':' .. tostring(held)
@@ -381,19 +380,13 @@ return function (C)
         end
         y = y + S(ROW)
 
-        -- Falling snow: snow falls in the weather shown, whatever it is (VanaCore's settling snow, made to lie in every
-        -- weather it can lie in); beside it, a word when the weather shown is one it can't fall in
+        -- Falling snow: on while snow is made to fall in the weather shown, whatever it is
         cy = y + S(ROW) / 2
-        local snowing = FX.snow_forced()
+        local shown = held or (W ~= nil and W.now()) or nil
+        local snowing = FX.snowing(shown, held ~= nil)
         G.label(dl, x, cy, CP.snowflake, 'Falling snow', snowing, true, SNOW_TIP, S(LBL))
         local snow, flipped = G.switch(dl, '##vc_snow', cx, cy, nil, snowing, true, SNOW_TIP)
-        if flipped then FX.force_snow(snow) end
-        local shown = held or (W ~= nil and W.now()) or nil
-        if snowing and shown ~= nil and not FX.SNOW_WEATHERS[shown] and shown ~= 12 and shown ~= 13 then
-            local tx = cx + S(G.SWITCH_W) + S(10)
-            U.text_mid(dl, tx, cy, U.fit('Not in ' .. W.name(shown):lower() .. ': VanaCore draws that instead', F.text, T.tiny, x + w - tx),
-                P.warn, F.text, T.tiny)
-        end
+        if flipped then FX.force_snow(snow, shown, held ~= nil) end
         y = y + S(ROW)
 
         -- Rain: on while it rains, the weather's own or made to; off, none falls in a rainy weather either
@@ -405,16 +398,17 @@ return function (C)
         if turned then FX.set_rain(rain, shown, rainy) end
         y = y + S(ROW)
 
-        -- Cloud speed: VanaCore's clouds (True Sky), from still to ten times as fast
-        cy = y + S(ROW) / 2
-        local clouds = FX.clouds_on()
-        local speed, cloud_moved = FX.cloud_speed(), FX.cloud_moved()
-        G.label(dl, x, cy, CP.cloud, 'Cloud speed', cloud_moved, clouds, clouds and CLOUD_TIP or CLOUD_OFF, S(LBL))
-        local cv, cslid, _, creset = G.slider(dl, '##vc_clouds', cx, cy, cw, speed, 0, FX.CLOUD_MAX,
-            { step = FX.CLOUD_STEP, text = speed < 0.01 and 'Still' or string.format('%.4g\195\151', speed), enabled = clouds, marks = { 1 },
-              reset = cloud_moved, reset_tip = 'Yours again' })
-        if creset then FX.reset_cloud_speed() elseif cslid then FX.set_cloud_speed(cv) end
-        y = y + S(ROW)
+        -- Cloud speed: VanaCore's clouds (True Sky), from still to ten times as fast; no row where they can't be drawn (DirectX 12)
+        if FX.clouds_can() then
+            cy = y + S(ROW) / 2
+            local speed, cloud_moved = FX.cloud_speed(), FX.cloud_moved()
+            G.label(dl, x, cy, CP.cloud, 'Cloud speed', cloud_moved, true, CLOUD_TIP, S(LBL))
+            local cv, cslid, _, creset = G.slider(dl, '##vc_clouds', cx, cy, cw, speed, 0, FX.CLOUD_MAX,
+                { step = FX.CLOUD_STEP, text = speed < 0.01 and 'Still' or string.format('%.4g\195\151', speed), marks = { 1 },
+                  alpha = FX.clouds_on() and 1 or 0.6, reset = cloud_moved, reset_tip = 'Yours again' })
+            if creset then FX.reset_cloud_speed() elseif cslid then FX.set_cloud_speed(cv) end
+            y = y + S(ROW)
+        end
 
         -- Time: the knob is at the hour the game draws: the zone's own till it's dragged, which holds the day there
         cy = y + S(ROW) / 2
@@ -504,7 +498,7 @@ return function (C)
         local half = math.min(w / 2, S(CELL_W))
         cy = y + S(ROW) / 2
         local on, turned = cell(dl, '##vc_names', x, cy, half, CP.tag, 'Nameplates', FX.nameplates_shown(), true,
-            'The names over heads. Put back as they were when the camera goes off.')
+            'The names over heads, all of them. Put back as they were when the camera goes off.')
         if turned then FX.show_nameplates(on) end
         on, turned = cell(dl, '##vc_scenery', x + half, cy, half, CP.tree, 'Far scenery', FX.scenery_on(), true,
             'Detailed scenery farther out, and the whole zone drawn in view. Put back when the camera goes off.')
@@ -607,10 +601,10 @@ return function (C)
             { step = row.step, text = string.format(row.fmt, value), enabled = enabled, alpha = on and 1 or 0.6,
               reset = mine ~= nil and math.abs(mine - value) > row.step / 4, reset_tip = 'Yours again' })
         if reset then
-            FX.reset(row.key)
+            FX.unmoved(row)
             st.look = nil
         elseif changed then
-            FX.set(row.key, FX.text(v, row.step))
+            FX.moved(row, v)
             st.look = nil
             if not on then FX.turn(sw, true) end
         end
@@ -632,9 +626,9 @@ return function (C)
             { step = row.step, text = string.format(row.fmt or '%.2f', value * (row.times or 1)), enabled = usable, alpha = on and 1 or 0.6,
               reset = mine ~= nil and math.abs(mine - value) > row.step / 4, reset_tip = 'Yours again' })
         if reset then
-            FX.reset(row.key)
+            FX.unmoved(row)
         elseif changed then
-            FX.set(row.key, FX.text(v, row.step))
+            FX.moved(row, v)
             -- (a strength dragged to 0 is off: turning it on there would put it at the strength it's turned on at)
             if not on and v > 0 then FX.turn(row, true) end
         end

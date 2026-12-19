@@ -14,7 +14,13 @@ The game fades from one weather to the next over the packet's last field, Vana'd
 the zone's SetWeather, as the PS2 client's RecWeatherTask does. The server sends 4 to 28 (10 s to over a minute); ours send FADE.
 The start time doesn't change it: one put an hour back still faded (tried in game 2026-11-10).
 
-A zone's files hold the looks of the weathers it really gets: one it never gets may look like clear skies there, or like another.
+/vana's Weather preview (and its Randomise on zone in) shows a weather too, and VanaCore takes the sky, fog and clouds from it
+before the game's weather: Sunny picked here kept a previewed Snow's grey sky. So while a weather is held here the preview is put
+aside (the one picked last in /vana comes back when this ends), and vana's own 0x057s, as it lets go of its weather, are kept from
+the game. VanaCore is told the weather as well ([graphics] weather.held), so it shows as it's named whatever /vana has for the
+weathers, the snow, the rain and the clouds.
+
+A zone's files hold the looks of the weathers it really gets: VanaCore borrows another zone's for one it never gets.
 
 Loaded by vanacam.lua with require; returns its table.
 --]]
@@ -54,7 +60,73 @@ end
 local st = {
     held = nil, -- the weather shown while one is held (an id), else nil: the zone's
     real = nil, -- while one is held, the zone's weather from the server: { id }
+    sent = nil, -- our last 0x057, past its header: it comes back through our own packet_in, and goes on to the game
+    aside = {}, -- /vana's weathers put aside while one is held: [graphics] key -> its text
+    handing = nil, -- till when vana may still be letting go of its weather (os.clock)
+    ending = false, -- none held any more, but vana's letting go is waited for
+    back_at = nil, -- when the ones put aside go back (os.clock), nil none waiting
 }
+
+-- /vana's weathers that win over the game's ([graphics], this session's only: never saved), the first over the second
+local VANA_KEYS = { 'weather.preview', 'weather.roll.id' }
+local HANDOVER = 1 -- seconds for a hand-over either way: vana looks at its keys each half second, a packet goes in with the next ones
+
+local function reload()
+    if vana.graphics ~= nil then
+        pcall(vana.graphics.reload)
+    end
+end
+
+-- puts /vana's weathers aside. Returns the id it was showing, or nil for none
+local function put_aside()
+    local shown
+    for _, key in ipairs(VANA_KEYS) do
+        local text = vana.config.get('graphics', key)
+        local id = tonumber(text or '')
+        if id ~= nil and id >= 0 then
+            st.aside[key] = text
+            vana.config.set('graphics', key, '-1')
+            shown = shown or math.floor(id)
+        end
+    end
+    if shown ~= nil then
+        reload()
+    end
+    return shown
+end
+
+-- ... and back, unless /vana has picked another since, or its Randomise was turned off
+local function put_back_aside()
+    st.back_at = nil
+    local any = false
+    for key, text in pairs(st.aside) do
+        local now = tonumber(vana.config.get('graphics', key) or '') or -1
+        local wanted = key ~= 'weather.roll.id' or (tonumber(vana.config.get('graphics', 'weather.random') or '') or 0) ~= 0
+        if now < 0 and wanted then
+            vana.config.set('graphics', key, text)
+            any = true
+        end
+    end
+    st.aside = {}
+    if any then
+        reload()
+    end
+end
+
+-- the weather held, told to VanaCore itself ([graphics] weather.held, this session only): shown as it's named, in any zone, over
+-- /vana's preview, snow, rain and cloud settings. (An older VanaCore has no such key: the packet alone does it there.)
+local function tell_held(id)
+    local text = id ~= nil and tostring(id) or nil
+    local now = vana.config.get('graphics', 'weather.held')
+    if now == '' then
+        now = nil
+    end
+    if now ~= text then
+        vana.config.set('graphics', 'weather.held', text)
+        reload()
+    end
+end
+tell_held(nil) -- (left by a game that ended with one held)
 
 function W.name(id)
     return NAMES[id] or ('weather ' .. tostring(id))
@@ -170,6 +242,12 @@ local function packet(id)
     return '\0\0\0\0' .. u32(math.max(0, now)) .. u16(id) .. u16(FADE)
 end
 
+local function show(id)
+    local data = packet(id)
+    st.sent = data:sub(5)
+    vana.packets.inject(true, 0x057, data)
+end
+
 -- the zone's weather as the game has it now, from the server: its last 0x057, or the zone-in's (0x00A) if that came later
 local function from_server()
     local w, at = vana.packets.last(true, 0x057)
@@ -186,12 +264,21 @@ end
 
 local function on_packet(e)
     if e.injected then
-        return
+        if e.id ~= 0x057 or e.data:sub(5, 12) == st.sent then
+            return
+        end
+        -- another addon's weather: vana letting go of its own puts back the zone's, which only it knew
+        if st.handing ~= nil and os.clock() < st.handing and e.size >= 12 then
+            st.real = { id = get16(e.data, 8) }
+        end
+        st.handing = nil
+        return true
     end
     if e.id == 0x057 then
         -- the zone's weather changed: kept for when the held one ends, and kept from the game
         if e.size >= 12 then
             st.real = { id = get16(e.data, 8) }
+            st.handing = nil
         end
         return true
     elseif e.id == 0x00B or e.id == 0x00A then
@@ -211,6 +298,23 @@ function W.ready()
     return true
 end
 
+local let_go
+
+-- each frame while one is held (a preview picked in /vana meanwhile is put aside too), and till those put aside are back
+local function on_present()
+    if st.held ~= nil then
+        put_aside()
+    elseif st.ending then
+        if st.handing == nil or os.clock() >= st.handing then
+            let_go()
+        end
+    elseif st.back_at == nil then
+        vana.events.off('present', KEY)
+    elseif os.clock() >= st.back_at then
+        put_back_aside()
+    end
+end
+
 -- shows weather `id` (0 to 19) on this screen, held till W.off. Returns true, or false and why.
 function W.set(id)
     if NAMES[id] == nil then
@@ -220,28 +324,60 @@ function W.set(id)
     if not ok then
         return false, why
     end
-    if st.held == nil then
+    if st.ending then
+        st.ending = false -- (picked again before the last one was given up: the zone's is known)
+    elseif st.held == nil then
         st.real = from_server()
+        st.back_at = nil
+        st.handing = put_aside() ~= nil and os.clock() + HANDOVER or nil
         vana.events.on('packet_in', on_packet, KEY)
+        vana.events.on('present', on_present, KEY)
     end
     st.held = id
-    vana.packets.inject(true, 0x057, packet(id))
+    show(id)
+    tell_held(id)
     return true
+end
+
+-- the zone's weather handed back to the game, and /vana's weathers a moment later (vana takes the game's last for the zone's)
+function let_go()
+    vana.events.off('packet_in', KEY)
+    local real = st.real
+    st.real, st.handing, st.ending = nil, nil, false
+    if real ~= nil and W.ready() then
+        show(real.id)
+    end
+    if next(st.aside) ~= nil then
+        st.back_at = os.clock() + HANDOVER
+    end
 end
 
 -- ends the held weather, putting the zone's back (`put_back` false: not, for a zone change). Returns whether one was held.
 function W.off(put_back)
-    if st.held == nil then
+    if st.held == nil and not st.ending then
         return false
     end
+    local was = st.held ~= nil
     st.held = nil
-    vana.events.off('packet_in', KEY)
-    local real = st.real
-    st.real = nil
-    if put_back ~= false and real ~= nil and W.ready() then
-        vana.packets.inject(true, 0x057, packet(real.id))
+    tell_held(nil)
+    if put_back == false then
+        vana.events.off('packet_in', KEY)
+        st.real, st.handing, st.ending = nil, nil, false
+        put_back_aside()
+    elseif st.handing ~= nil and os.clock() < st.handing then
+        st.ending = true -- (vana is still letting go of its weather: once it has, on_present)
+    else
+        let_go()
     end
-    return true
+    return was
 end
+
+vana.events.on('unload', function ()
+    W.off(true)
+    if st.ending then
+        let_go()
+    end
+    put_back_aside()
+end, KEY)
 
 return W

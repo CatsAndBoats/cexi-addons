@@ -4,9 +4,10 @@
 -- back with the path, or as the playhead is dragged. A track switched off keeps its keys and plays nothing.
 --
 -- In sequences.json, beside a sequence's keys: tracks = { <id> = { on, keys = { { t, ... }... } } }, the keys as:
---   fov      { t, v }                               degrees; eased between keys (needs Use true zoom)
+--   fov      { t, v }                               degrees; eased between keys (Use true zoom turned on for it)
 --   sun      { t, az, el }                          the shadows' light placed by hand, degrees; eased between keys
---   weather  { t, id, snow, rain }                  id 0 to 19, -1 the zone's own; snow: snow falls in it too; rain: true it
+--   weather  { t, id, snow, no_snow, rain }         id 0 to 19, -1 the zone's own; snow: snow falls in it too; no_snow: none
+--                                                   falls in a snowy one; rain: true it
 --                                                   rains, false it doesn't, not there the weather's own. Held to the next
 --   time     { t, minute }                          the hour held (0 to 1439); eased the short way round the clock
 --   dof      { t, on, mode, focus, px, range }      depth of field: on and the focus (1 Player, 2 Centre, 3 Free) held to the
@@ -22,7 +23,7 @@ return function (C)
 
     R.LIST = {
         { id = 'fov', name = 'Field of view', short = 'FOV', eased = true,
-          tip = 'The lens: Field of view (Camera & Settings, Flight), eased from key to key. Needs Use true zoom.' },
+          tip = 'The lens: Field of view (Camera & Settings, Flight), eased from key to key.' },
         { id = 'sun', name = 'Shadows', short = 'Sun', eased = true,
           tip = 'Where the sun that casts the shadows is: Scene & Pose, Sun and shadows, placed by hand; eased from key to key.' },
         { id = 'weather', name = 'Weather', short = 'Weather', eased = false,
@@ -71,6 +72,7 @@ return function (C)
             k.id = math.floor(k.id)
             if k.id < -1 or k.id > 19 then k.id = -1 end
             k.snow = k.snow == true
+            k.no_snow = not k.snow and k.no_snow == true or nil
             if type(k.rain) ~= 'boolean' then k.rain = nil end
             return true
         end,
@@ -336,7 +338,6 @@ return function (C)
     function R.capture(id)
         local SQ, FX = C.SQ, C.FX
         if id == 'fov' then
-            if not SQ.true_zoom() then return nil, 'Needs Use true zoom (/vana, Options, Camera): without it the game\'s zoom is the field of view.' end
             return { v = st.fov_value or SQ.fov() }
         elseif id == 'sun' then
             if not FX.sun_placed() then return nil, 'Place the sun first (Scene & Pose, Sun and shadows).' end
@@ -345,7 +346,11 @@ return function (C)
         elseif id == 'weather' then
             local W = C.W
             if W == nil then return nil, "Weather couldn't load (vanacore.log says why)." end
-            return { id = W.held() or -1, snow = FX.snow_forced(), rain = FX.rain_held() }
+            local held = W.held()
+            local weather = held or W.now()
+            local snowing = FX.snowing(weather, held ~= nil)
+            return { id = held or -1, snow = snowing and (FX.snow_forced() or not FX.snowy(weather)),
+                no_snow = FX.snow_kept_out() or nil, rain = FX.rain_held() }
         elseif id == 'time' then
             local D = C.T
             local minute = D ~= nil and (D.held() or D.now()) or nil
@@ -387,7 +392,7 @@ return function (C)
             return string.format('%.0f\194\176 / %.0f\194\176', k.az, k.el)
         elseif id == 'weather' then
             local name = k.id < 0 and "Zone's own" or (C.W ~= nil and C.W.name(k.id) or ('weather ' .. k.id))
-            if k.snow then name = name .. ' + snow' end
+            if k.snow then name = name .. ' + snow' elseif k.no_snow then name = name .. ', no snow' end
             return k.rain ~= nil and name .. (k.rain and ' + rain' or ', no rain') or name
         elseif id == 'time' then
             return string.format('%02d:%02d', math.floor(k.minute / 60) % 24, math.floor(k.minute) % 60)
@@ -437,7 +442,14 @@ return function (C)
                 C.set_weather(nil, true)
             end
         end
-        if FX.snow_forced() ~= k.snow then FX.force_snow(k.snow) end
+        local weather = k.id >= 0 and k.id or (W ~= nil and W.zone() or nil)
+        if k.snow then
+            if not FX.snow_forced() then FX.force_snow(true) end
+        elseif k.no_snow or not FX.snowy(weather) then
+            if FX.snowing(weather, k.id >= 0) then FX.force_snow(false, weather, k.id >= 0) end
+        elseif FX.snow_forced() or FX.snow_kept_out() then
+            FX.force_snow(nil)
+        end
         if FX.rain_held() ~= k.rain then FX.hold_rain(k.rain) end
     end
 
@@ -590,12 +602,9 @@ return function (C)
         R.reset()
         local SQ, FX = C.SQ, C.FX
         if id == 'fov' then
-            if SQ.true_zoom() then
-                vana.camera.preview('fov', clamp(k.v, 10, 120))
-                vana.config.set('camera', 'fov', string.format('%.1f', k.v))
-            else
-                C.say('Needs Use true zoom (/vana, Options, Camera).')
-            end
+            SQ.use_true_zoom()
+            vana.camera.preview('fov', clamp(k.v, 10, 120))
+            vana.config.set('camera', 'fov', string.format('%.1f', k.v))
         elseif id == 'sun' then
             FX.set_sun(k.az, k.el)
         elseif id == 'weather' then

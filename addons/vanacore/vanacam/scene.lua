@@ -59,12 +59,13 @@ return function (C)
         if not SN.has(seq) or not camera.state().on then return false end
         local s = seq.scene
         local FX, SQ, TR = C.FX, C.SQ, C.TR
-        if type(s.fx) == 'table' then FX.apply_snapshot(s.fx) end
-        st.look = s.look
+        -- (the weather first: picking one lets go of rain or snow kept out, which the scene may have)
         if C.W ~= nil then
             local id = tonumber(s.weather) or -1
             if id ~= (C.W.held() or -1) then C.set_weather(id >= 0 and id or nil, true) end
         end
+        if type(s.fx) == 'table' then FX.apply_snapshot(s.fx) end
+        st.look = s.look
         if C.T ~= nil then
             local minute = tonumber(s.time) or -1
             if minute ~= (C.T.held() or -1) then C.set_daytime(minute >= 0 and minute or nil, true) end
@@ -87,7 +88,8 @@ return function (C)
                 camera.preview('freecam.lag', tonumber(c.lag))
                 vana.config.set('camera', 'freecam.lag', string.format('%.2f', tonumber(c.lag)))
             end
-            if tonumber(c.fov) and SQ.true_zoom() then
+            if tonumber(c.fov) then
+                SQ.use_true_zoom()
                 camera.preview('fov', tonumber(c.fov))
                 vana.config.set('camera', 'fov', string.format('%.1f', tonumber(c.fov)))
             end
