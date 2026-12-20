@@ -25,7 +25,7 @@ The window has four tabs, Scene & Pose and Camera with tabs of their own, and it
     shows only this zone's. One from an older VanaCam shows in every zone till a key is recorded into it.
   - **Save scene.** The disk by the sequence (or Ctrl+S) keeps the Scene & Pose and Camera settings with it: the picture
     (depth of field, colour and look, effects, the sun, snow, rain, nameplates, far scenery and effects), the weather and the
-    hour, your character's animation, the World page's switches, and the camera's speed, Floaty, lag, field of view,
+    hour, your character's animation, the World and NPCs pages' switches, and the camera's speed, Floaty, lag, field of view,
     Orbit, guides and shutter. Picking the sequence with the camera on, or the camera coming on with it picked, puts
     them all back. Recorded NPCs stay the zone's: the sequence keeps only whether they're shown.
 - **Scene & Pose.** What the world, your character and the picture look like, on your screen only.
@@ -46,13 +46,15 @@ The window has four tabs, Scene & Pose and Camera with tabs of their own, and it
     speed, which way you face. Star a clip to play it again with one click.
   - **World.** Nameplates, far scenery, far effects (fountains, lamps' flames and smoke played from ten times as far
     off), grass round the camera, and the interface hidden while a path plays.
-    **Recorded NPCs:** the server only sends the NPCs near your character, so a camera flown elsewhere finds the streets
+  - **NPCs.** The server only sends the NPCs near your character, so a camera flown elsewhere finds the streets
     empty. Press *Record NPCs* and run past them: each NPC you pass is kept for that zone (its model, name, where it stood),
     the ones already round you too. With the camera on, it goes off while you record, so your character can run (the
     window, weather, hour and look stay); *Stop recording*, or `/photo`, brings it back where it was.
     While the camera is on, every NPC recorded for the zone is shown, with its name, as it was when you passed it, as far
     as the game draws characters (`/vana`, Graphics: the characters' draw distance), and taken off again when the camera
     goes off. Monsters, players, pets and trusts aren't recorded.
+    *Drawn at once* is the most characters and NPCs drawn while the camera is on, nearest first: 50, where the game stops,
+    to 500. More costs FPS. It needs the VanaCore after 0.9.71.
   - **Looks and colour.** Looks (Vivid, Warm, Cool, Dusk, Faded, Noir, Dream, and your own, saved from the
     grade, depth of field and effects as they are), and the colour grade. These three are for the camera only: your own
     settings come back when it goes off.

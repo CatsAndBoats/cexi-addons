@@ -1,5 +1,5 @@
 -- Recorded NPCs: the server only tells the game about the NPCs near your character, so a camera flown elsewhere finds the
--- streets empty. While recording (World page, Record NPCs), every NPC whose update the server sends is kept, by zone, as
+-- streets empty. While recording (NPCs page, Record NPCs), every NPC whose update the server sends is kept, by zone, as
 -- the packet that spawns it (incoming 0x00E: its model, name, where it stands and which way it faces). While the camera is
 -- on, every stored NPC of the zone is handed to the game as if the server had sent it (how far they're drawn is the
 -- game's character draw distance, [graphics] drawdistance.mobs), and the server's own despawns of stored NPCs are held
@@ -19,6 +19,7 @@ return function (C)
 
     local PER_TICK = 24          -- injected at most each tick (four ticks a second), so a city comes in over a moment
     local KEY = 'vanacam_npcs'
+    N.MOST = { 50, 500 }         -- Drawn at once: the game's own limit, and the most (as it starts)
 
     -- the update packet's parts (offsets from its start, its 4-byte header included) and the mask bit that says each was sent.
     -- From 0x30 on is the model and name: a plain model (mask 0x08: the name at 0x34), or a look (0x10, with 0x40: race,
@@ -215,6 +216,8 @@ return function (C)
         local now = clock()
         if now - tick_at < 0.25 and now >= tick_at then return end
         tick_at = now
+        -- (VanaCore drops it with the camera, so it's given again each time)
+        if camera.models ~= nil and camera.state().on then camera.models(N.most()) end
         if zone == nil then
             load_zone(zone_now())
             if zone == nil then return end
@@ -258,6 +261,8 @@ return function (C)
         return n
     end
 
+    function N.most() return math.max(N.MOST[1], math.min(N.MOST[2], math.floor(tonumber(C.cfg.npcs_most) or N.MOST[2]))) end
+
     function N.store(on)
         if on == nil then on = not st.npc_storing end
         st.npc_storing = on
@@ -275,6 +280,7 @@ return function (C)
 
     function N.unload()
         N.release()
+        if camera.models ~= nil then camera.models(0) end
         save(true)
         vana.events.off('packet_in', KEY)
         vana.events.off('zone_out', KEY)

@@ -3,7 +3,7 @@
 --   the picture: every /vana setting VanaCam has changed (depth of field, the colour grade and look, the effects, the sun
 --     placed by hand, falling snow, rain, cloud speed, nameplates, far scenery, far effects), as fx.lua keeps them
 --   the weather and the hour held on this screen, and your character's animation
---   the World page's switches (grass round the camera, Hide UI on play, Recorded NPCs: the NPCs are the zone's, not the
+--   the World and NPCs pages' switches (grass round the camera, Hide UI on play, Recorded NPCs: the NPCs are the zone's, not the
 --     sequence's)
 --   the camera: its speed, Floaty and its lag, the field of view (with Use true zoom), Orbit's settings, the guides and
 --     the shutter's

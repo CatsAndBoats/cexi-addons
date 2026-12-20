@@ -33,7 +33,7 @@ Settings: settings\addons\vanacam\settings.json, and sequences.json beside it.
 
 addon.name    = 'vanacam'
 addon.author  = 'vekien'
-addon.version = '1.6.0'
+addon.version = '1.7.0'
 addon.desc    = 'VanaCam: the free camera as a photo studio. Lens, weather, time, looks, poses and camera paths.'
 
 local imgui = vana.imgui
@@ -67,6 +67,7 @@ local DEFAULTS = {
     spots = {},          -- camera spots by zone: zone -> { { name, x, y, z, yaw, tilt, roll, fov } }
     presets = {},        -- weathers and hours kept: { name, zone, weather, time, snow, rain, sun, clouds, speed } (tools.lua)
     npcs_show = true,    -- recorded NPCs shown while the camera is on (npcs.lua)
+    npcs_most = 500,     -- the most characters and NPCs drawn at once while the camera is on
     seeded = false,      -- the freecam addon's keys taken over, once
 }
 local config = vana.settings.register({ defaults = DEFAULTS })

@@ -23,7 +23,7 @@ return function (C)
     -- short one, for a window too narrow for the full ones
     V.SUBS = {
         scene = { { 'weather', 'Weather and time', 'Weather' }, { 'character', 'Character' },
-            { 'world', 'World' }, { 'colour', 'Looks and colour', 'Looks' }, { 'focus', 'Depth of field', 'Focus' }, { 'effects', 'Effects' } },
+            { 'world', 'World' }, { 'npcs', 'NPCs' }, { 'colour', 'Looks and colour', 'Looks' }, { 'focus', 'Depth of field', 'Focus' }, { 'effects', 'Effects' } },
         camera = { { 'flight', 'Flight' }, { 'orbit', 'Orbit' }, { 'guides', 'Guides' }, { 'spots', 'Spots' }, { 'shutter', 'Shutter' } },
     }
     -- the pages of VanaCam 1.0 (and the Look tab, its own tabs among Scene & Pose's now) and where they went
@@ -577,47 +577,83 @@ return function (C)
             C.keep()
         end
         y = y + S(ROW)
-        -- recorded NPCs: the ones you've passed, shown wherever the camera is (npcs.lua)
+        return y
+    end
+
+    -- NPCs: the recorded ones shown or not, recording them, how many are drawn at once, and how it's done (npcs.lua)
+    local NPC_STEPS = { 'Press Record NPCs. The camera turns off, so you can run.',
+        'Run through the parts of the zone you want to film, past the NPCs there.',
+        'Press Stop recording. The camera goes back to where it was, with the NPCs in place.' }
+
+    local function words(dl, x, y, w, text, color)
+        for _, line in ipairs(U.wrap(text, F.text, T.small, w)) do
+            U.text_mid(dl, x, y + S(10), line, color, F.text, T.small)
+            y = y + S(18)
+        end
+        return y
+    end
+
+    local function page_npcs(dl, x, y, w)
         local NP = C.NP
-        cy = y + S(ROW) / 2
-        on, turned = cell(dl, '##vc_npcs_show', x, cy, half, CP.person, 'Recorded NPCs', cfg.npcs_show ~= false, true,
-            "While the camera is on, every NPC recorded for this zone is shown, as it was when you passed it, with its name, as far as the game draws characters (/vana, Graphics). On your screen only.")
+        local half = math.min(w / 2, S(CELL_W))
+        local cy = y + S(ROW) / 2
+        local on, turned = cell(dl, '##vc_npcs_show', x, cy, half, CP.person, 'Recorded NPCs', cfg.npcs_show ~= false, true,
+            "Shows this zone's recorded NPCs while the camera is on, on your screen only.")
         if turned then
             cfg.npcs_show = on
             C.keep()
         end
-        local storing = NP.storing()
-        local label = storing and 'Stop recording' or 'Record NPCs'
+        local storing, count = NP.storing(), NP.count()
         local bw = math.max(G.button_w('Record NPCs', CP.walking), G.button_w('Stop recording', CP.stop))
         local bx = x + half + S(6)
         if storing then
-            if G.button(dl, '##vc_npcs_store', bx, cy, label, CP.stop, 'ghost', P.danger, true,
+            if G.button(dl, '##vc_npcs_store', bx, cy, 'Stop recording', CP.stop, 'ghost', P.danger, true,
                 st.npc_return ~= nil and 'Stops recording, and the camera comes back where it was (/photo does too).' or nil, bw) then
                 C.npcs_store(false)
             end
-        elseif G.button(dl, '##vc_npcs_store', bx, cy, label, CP.walking, 'ghost', P.accent, true,
-            'Your character runs past the NPCs (the camera goes off till you stop, and comes back where it was): each is kept for this zone (/photo npcs record).', bw) then
+        elseif G.button(dl, '##vc_npcs_store', bx, cy, 'Record NPCs', CP.walking, 'ghost', P.accent, true,
+            'Keeps the NPCs you run past, for this zone (/photo npcs record).', bw) then
             C.npcs_store(true)
         end
-        local count = NP.count()
         if G.tool(dl, '##vc_npcs_clear', bx + bw + S(6), cy, CP.trash, false, count > 0, "Forget this zone's recorded NPCs") then NP.clear() end
         y = y + S(ROW)
+
+        cy = y + S(ROW) / 2
+        local can, most = camera.models ~= nil, NP.most()
+        G.label(dl, x, cy, CP.users, 'Drawn at once', can, can,
+            can and 'The most characters and NPCs drawn at once while the camera is on, nearest first. The game stops at 50. More costs FPS.'
+                or 'Needs a newer VanaCore.', S(LBL))
+        local value, changed, released, reset = G.slider(dl, '##vc_npcs_most', x + S(LBL), cy, w - S(LBL), most, NP.MOST[1], NP.MOST[2],
+            { step = 10, text = string.format('%d', most), enabled = can, reset = most ~= NP.MOST[2] })
+        if reset then value = NP.MOST[2] end
+        if reset or changed then cfg.npcs_most = value end
+        if reset or released then C.keep() end
+        y = y + S(ROW)
+
         local text
         if storing then
-            text = 'Recording: run past them. ' .. count .. ' NPC' .. (count == 1 and '' or 's') .. ' kept for this zone so far.'
+            text = 'Recording: ' .. count .. ' NPC' .. (count == 1 and '' or 's') .. ' so far.'
         elseif count > 0 then
-            text = count .. ' NPC' .. (count == 1 and '' or 's') .. ' recorded for this zone' ..
+            text = count .. ' NPC' .. (count == 1 and '' or 's') .. ' recorded in this zone' ..
                 (camera.state().on and NP.shown() > 0 and (', ' .. NP.shown() .. ' shown.') or '.')
         else
-            text = 'No NPCs recorded in this zone: press Record NPCs and run around.'
+            text = 'No NPCs recorded in this zone.'
         end
         local shade = storing and P.gold or mix(P.dim, P.text, 0.6)
-        G.icon(dl, x + S(7), y + S(11), CP.info, shade, T.small)
-        for _, line in ipairs(U.wrap(text, F.text, T.small, w - S(20))) do
-            U.text_mid(dl, x + S(20), y + S(11), line, shade, F.text, T.small)
-            y = y + S(18)
+        G.icon(dl, x + S(7), y + S(10), CP.info, shade, T.small)
+        y = words(dl, x + S(20), y, w - S(20), text, shade)
+
+        local open
+        y, open = part(dl, 'npcs_how', x, y, w, 'How it works')
+        if open then
+            local tint = mix(P.dim, P.text, 0.45)
+            y = words(dl, x + S(2), y, w - S(2), 'The game only loads the NPCs near your character, so streets far from it are empty.', tint) + S(4)
+            for i, step in ipairs(NPC_STEPS) do
+                U.text_mid(dl, x + S(4), y + S(10), tostring(i), P.accent, F.semi, T.small)
+                y = words(dl, x + S(20), y, w - S(20), step, tint) + S(2)
+            end
+            y = words(dl, x + S(2), y + S(2), w - S(2), "A zone stays recorded. If NPCs are missing somewhere, record again and run there.", tint) + S(2)
         end
-        y = y + S(4)
         return y
     end
 
@@ -1924,7 +1960,7 @@ return function (C)
 
     local PAGES = {
         sequencer = page_sequencer, settings = page_settings, exports = page_exports,
-        scene = { weather = page_weather, character = page_character, world = page_world,
+        scene = { weather = page_weather, character = page_character, world = page_world, npcs = page_npcs,
             colour = page_colour, focus = page_focus, effects = page_effects },
         camera = { flight = page_flight, orbit = page_orbit, guides = page_guides, spots = page_spots, shutter = page_shutter },
     }
