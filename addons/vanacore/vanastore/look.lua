@@ -31,12 +31,12 @@ L.CP = {
 -------------------------------------------------------------------------------
 
 -- A small badge: a few words on a pill. `kind`: 'ok' (installed), 'accent', 'red' (a refusal), 'quiet' (an outline:
--- Trusted), 'faint' (an outline, dimmer: Not reviewed).
+-- Trusted), 'faint' (an outline, dimmer: Not reviewed), 'warn' (yellow: Not for retail).
 local CHIP_H = 18
 function L.chip_size(label) return U.measure(label, F.semi, T.tiny) + S(14), S(CHIP_H) end
 function L.chip(dl, x, y, label, kind, alpha)
     local w, h = L.chip_size(label)
-    local fill = (kind == 'ok' and P.cyan) or (kind == 'red' and P.danger) or (kind == 'accent' and P.accent) or nil
+    local fill = (kind == 'ok' and P.cyan) or (kind == 'red' and P.danger) or (kind == 'accent' and P.accent) or (kind == 'warn' and P.warn) or nil
     if fill then
         dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(fill, 0.2 * (alpha or 1)), h / 2)
         dl:AddRect({ x, y }, { x + w, y + h }, u32(fill, 0.8 * (alpha or 1)), h / 2, 15, 1)

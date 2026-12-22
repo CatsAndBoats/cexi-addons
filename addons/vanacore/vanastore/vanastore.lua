@@ -34,7 +34,7 @@ cache\vanastore\ in VanaCore's folder.
 
 addon.name    = 'vanastore'
 addon.author  = 'Carver'
-addon.version = '0.5.0'
+addon.version = '0.5.1'
 addon.desc    = 'VanaStore: browse, install and update VanaCore addons from ffxiprivateservers.com.'
 addon.link    = 'https://ffxiprivateservers.com/addons'
 
@@ -434,6 +434,7 @@ local function draw_confirm(t, dt)
                     yes_label, no_label = a.have and 'Update anyway' or 'Install anyway', 'Cancel'
                 end
             end
+            if a.no_retail then table.insert(texts, 1, D.NO_RETAIL) end
             if not a.trusted then
                 for _, text in ipairs(CONFIRM.unreviewed) do texts[#texts + 1] = text end
                 -- what the site's scan of its Lua found (nothing a reviewer has weighed yet)
@@ -643,6 +644,7 @@ vana.events.on('load', function ()
     C.DL = require('downloads')(C)
     C.DL.set_origin(ledger.data.dlorigin)
     C.UP = require('updater')(C, ledger)
+    D.list_url = C.UP.source
     V = require('views')(C)
     C.V = V
     -- (the window's size from before the store took the Vana addons' compact look, 0.5 and older: it starts again at the

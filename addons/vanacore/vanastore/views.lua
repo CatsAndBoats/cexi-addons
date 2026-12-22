@@ -180,10 +180,12 @@ return function (C)
     end
 
     -- How it stands on the site, as a badge. A card marks only what isn't the usual: not approved, a native plugin, on
-    -- the site only, not reviewed, or updated elsewhere (a reviewed addon has its small shield by its name instead). An
-    -- addon's own page says Trusted as well. Returns the badge's width, 0 for none.
+    -- the site only, can't work on retail (while the game is on it; its own page has a banner), not reviewed, or updated
+    -- elsewhere (a reviewed addon has its small shield by its name instead). An addon's own page says Trusted as well.
+    -- Returns the badge's width, 0 for none.
     local function status_of(a, on_card)
         if a.locked and LOCKED[a.locked][1] then return LOCKED[a.locked][1], LOCKED[a.locked][2], 'faint' end
+        if on_card and a.no_retail then return 'NOT FOR RETAIL', D.NO_RETAIL, 'warn' end
         if not a.trusted and a.locked ~= 'denied' then return 'NOT REVIEWED', UNREVIEWED, 'faint' end
         if on_card and a.behind and not a.takeover then return 'UPDATES ELSEWHERE', FOREIGN, 'faint' end
         if not on_card and a.trusted then return 'TRUSTED', nil, 'quiet' end
@@ -483,9 +485,9 @@ return function (C)
             U.text_mid(dl, tx + used + S(14), by, U.fit(job.why, F.text, T.small, tw - used - S(14)), P.danger, F.text, T.small)
         else
             local mx = tx + (used > 0 and (used + S(16)) or 0)
-            if a.locked then
-                local cw = status_chip(dl, tx, by - S(9), a, true)
-                mx = tx + (cw > 0 and (cw + S(12)) or 0)
+            if a.locked or a.no_retail then
+                local cw = status_chip(dl, mx, by - S(9), a, true, key .. '_why')
+                mx = mx + (cw > 0 and (cw + S(12)) or 0)
             end
             meta(dl, a, mx, by, tx + tw - mx)
         end
@@ -892,6 +894,17 @@ return function (C)
         return y
     end
 
+    -- the banner on the page of an addon that can't work on retail; returns how tall it is
+    local function retail_banner(dl, x, y, w)
+        local lines = U.wrap(D.NO_RETAIL, F.semi, T.small, w - S(58))
+        local h = #lines * S(18) + S(20)
+        dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(P.warn, 0.12), S(10))
+        dl:AddRect({ x, y }, { x + w, y + h }, u32(P.warn, 0.7), S(10), 15, 1)
+        G.icon(dl, x + S(24), y + h / 2, L.CP.warn, P.warn, T.body)
+        for i, line in ipairs(lines) do U.text_mid(dl, x + S(44), y + S(10) + (i - 0.5) * S(18), line, P.text, F.semi, T.small) end
+        return h
+    end
+
     local function detail_page(dl, a, ox, oy, w)
         local room = w - S(4)
         local x = ox + S(2)
@@ -964,7 +977,7 @@ return function (C)
             G.icon(dl, x + S(6), by_ + S(9), L.CP.server, col or P.accent2, T.tiny)
             L.label(dl, x + S(17), by_ + S(9), 'FOR ' .. D.server_name(a.server_key):upper(), col)
         else
-            L.label(dl, x, by_ + S(9), 'ANY SERVER')
+            L.label(dl, x, by_ + S(9), a.no_retail and 'PRIVATE SERVERS' or 'ANY SERVER')
         end
         local tw_ = right - x - S(10)
         -- after the name, on the middle of its letters: who made it (a small figure before the name) and its framework
@@ -988,6 +1001,7 @@ return function (C)
         end
         x = x0
         at = at + gh + S(20)
+        if a.no_retail then at = at + retail_banner(dl, x, oy + at, room) + S(18) end
         -- under it, split: its notes and facts on the left, about it on the right
         local side = math.max(S(240), math.floor(room * 0.34))
         local sx, sw = x, side
@@ -1019,7 +1033,7 @@ return function (C)
             -- (said once here, plainly; the badge above names it, and the warning comes before any download)
             cy = note(dl, sx, cy, sw, UNREVIEWED, P.faint) + S(10)
         end
-        if a.fit == 'other' and D.here and not refused then cy = note(dl, sx, cy, sw, other_text(a)) + S(10) end
+        if a.fit == 'other' and D.here and not refused and not a.no_retail then cy = note(dl, sx, cy, sw, other_text(a)) + S(10) end
         if not a.trusted and a.locked ~= 'denied' and not refused then
             -- what the site's scan found in an addon nobody has reviewed: the one to notice in brighter ink
             local strong, rest = D.flag_lines(a)

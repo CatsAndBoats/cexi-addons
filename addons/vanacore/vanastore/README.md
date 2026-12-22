@@ -34,6 +34,10 @@ Browse them, read about one, install it, update it, and switch it on or off with
   (`/plugin load <name> <host>`). Updates, the switch and taking over a copy put there by hand (VanaCore 0.9.55 and
   later) work as for addons. Any other native code, and any the site hasn't approved, is never installed from the
   store: its page on the site has the file.
+- **Not for retail.** On retail, an addon that can't work there (Auction House, Clawmark) is marked "Not for retail" on its
+  card, and its page says "This addon won't work on retail. Retail development is still a work in progress." It can still
+  be installed, and a player on a private server sees none of this. Which ones: `no_retail` in the addon's `flags` in this
+  repository's `addons.json`, asked for with the catalog and kept (`settings\addons\vanastore\no_retail.json`).
 - **Taking over.** An addon the launcher installed, or one copied in by hand, can be handed to the store where
   VanaCore allows it: the store asks, replaces it with the site's package, and keeps it updated from then on.
 - **On and off.** An installed addon has a switch: on loads it now and at every start, off unloads it and takes it

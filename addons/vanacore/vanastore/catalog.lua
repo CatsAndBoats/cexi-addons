@@ -385,6 +385,60 @@ local function take(doc, source)
     return true
 end
 
+-- The addons that can't work on retail: "no_retail" in an addon's flags in CatsAndBoats/cexi-addons' addons.json. Asked for
+-- with the catalog, on retail only (PlayOnline as installed), and kept for a start with no network. By folder and name
+-- ("vanacore/auctionhouse-vanacore"), a plugin's by "plugin/<name>".
+D.NO_RETAIL = "This addon won't work on retail. Retail development is still a work in progress."
+D.no_retail = {}
+D.list_url = nil -- (a function: addons.json's address, updater.lua's)
+local NO_RETAIL_KEPT = 'no_retail.json'
+
+function D.on_retail()
+    local ok, s = pcall(function () return vana.game.server() end)
+    return ok and type(s) == 'table' and s.retail == true
+end
+
+-- addons.json's flagged addons, as a list of their keys
+function D.read_no_retail(doc)
+    if type(doc) ~= 'table' or type(doc.addons) ~= 'table' then return nil end
+    local keys = {}
+    for _, e in pairs(doc.addons) do
+        local flags = type(e) == 'table' and type(e.flags) == 'table' and e.flags or {}
+        if flags.no_retail == true and type(e.install) == 'string' and type(e.targets) == 'table' then
+            for _, target in ipairs(e.targets) do
+                keys[#keys + 1] = (flags.is_plugin == true and 'plugin' or tostring(target)) .. '/' .. e.install:lower()
+            end
+        end
+    end
+    return keys
+end
+
+local function set_no_retail(keys)
+    D.no_retail = {}
+    for _, key in ipairs(keys) do D.no_retail[key] = true end
+    D.looked_at = -1e9
+end
+
+local function fetch_no_retail()
+    if D.list_url == nil or not D.on_retail() then return end
+    if next(D.no_retail) == nil then
+        local ok, text = pcall(vana.settings.read, NO_RETAIL_KEPT)
+        local kept = ok and type(text) == 'string' and vana.json.decode(text) or nil
+        if type(kept) == 'table' then set_no_retail(kept) end
+    end
+    local ok, request = pcall(vana.http.json, D.list_url(), { timeout = 15, max_time = 40, max_size = 4 * 1024 * 1024, max_redirects = 2 })
+    if not ok or type(request) ~= 'table' then return end
+    request:next(function (doc)
+        local keys = D.read_no_retail(doc)
+        if keys == nil then return end
+        set_no_retail(keys)
+        local text = vana.json.encode(keys)
+        if text then pcall(vana.settings.write, NO_RETAIL_KEPT, text) end
+    end, function (err)
+        vana.log("no list of what doesn't work on retail: " .. tostring(type(err) == 'table' and (err.status or err.message) or err))
+    end)
+end
+
 -- The catalog as it was last fetched, kept for a start with no network (the site's own only: a test origin's isn't)
 local KEPT = 'catalog.json'
 
@@ -411,6 +465,7 @@ function D.fetch()
     end
     if D.site_servers == nil then D.fetch_servers() end
     D.fetch_daily()
+    fetch_no_retail()
     local ok, request = pcall(vana.http.json, D.origin .. '/api/addons', {
         timeout = 15, max_time = 40, max_size = 4 * 1024 * 1024, max_redirects = 2,
     })
@@ -657,6 +712,7 @@ function D.look(force)
     local updates, installed = 0, 0
     local here = D.where()
     D.here = here
+    local retail = D.on_retail()
     local fits = { here = 0, any = 0, other = 0, server = 0 }
     for _, a in ipairs(D.addons) do
         -- (where it works: 'here', made for the server the game is on; 'any' server; made for an 'other' one; or for
@@ -665,6 +721,7 @@ function D.look(force)
         elseif here == nil then a.fit = 'server'
         else a.fit = a.server_key == here.key and 'here' or 'other' end
         fits[a.fit] = fits[a.fit] + 1
+        a.no_retail = retail and a.name ~= nil and D.no_retail[(a.plugin and 'plugin' or tostring(a.dir)) .. '/' .. a.name] == true
         -- (what is installed is looked for only where the store installs: the framework's own folder, or for a
         -- plugin, its host's plugins folder)
         local dir = a.dir
