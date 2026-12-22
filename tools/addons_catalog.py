@@ -24,6 +24,9 @@ xicamera replaced it). The launcher never downloads them from R2 while it takes 
 "inc" says whether the launcher offers the addon (true, the default) or only knows about it (false): a player who adds
 an addon with inc false by hand gets its name, author and description from "launcher", but it is never installed or updated.
 
+"flags" can carry "no_retail": true for an addon that can't work on retail (it needs a private server's own packets, search
+server or content). It can still be installed: VanaStore and the VanaCore App say so to a player on retail. Left out, false.
+
 An entry can carry "exclude" (patterns of files left out, added to the catalogue's) and "allow" (patterns of files the
 updater's rules refuse that have been reviewed and are shipped anyway: a .dll an addon needs, say). The check fails a pull
 request that changes an addon's files without moving "updated" past the base's, so every change reaches players.
@@ -323,6 +326,8 @@ def check_structure(doc):
             problems.append(f"{where}: an author's addon needs the full 40-character source.sha it is pinned to")
         if "inc" in e and not isinstance(e["inc"], bool):
             problems.append(f"{where}: inc must be true or false")
+        if not isinstance(e.get("flags", {}).get("no_retail", False), bool):
+            problems.append(f"{where}: flags.no_retail must be true or false")
         if e.get("manifest") != f"manifests/{entry_id}.json":
             problems.append(f"{where}: manifest should be manifests/{entry_id}.json")
         for target in e.get("targets", []):

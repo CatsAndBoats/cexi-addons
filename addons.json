@@ -39,7 +39,8 @@
         "auto_win": true,
         "auto_sd": true,
         "locked": true,
-        "hide_on_vanacore": false
+        "hide_on_vanacore": false,
+        "no_retail": true
       },
       "inc": true,
       "deps": [],
@@ -73,7 +74,8 @@
         "auto_win": true,
         "auto_sd": true,
         "locked": false,
-        "hide_on_vanacore": false
+        "hide_on_vanacore": false,
+        "no_retail": true
       },
       "inc": true,
       "deps": [],
@@ -588,7 +590,8 @@
         "auto_win": false,
         "auto_sd": false,
         "locked": false,
-        "hide_on_vanacore": false
+        "hide_on_vanacore": false,
+        "no_retail": true
       },
       "inc": true,
       "deps": [],
@@ -622,7 +625,8 @@
         "auto_win": false,
         "auto_sd": false,
         "locked": false,
-        "hide_on_vanacore": false
+        "hide_on_vanacore": false,
+        "no_retail": true
       },
       "inc": true,
       "deps": [],
@@ -1302,7 +1306,8 @@
         "auto_win": false,
         "auto_sd": false,
         "locked": false,
-        "hide_on_vanacore": false
+        "hide_on_vanacore": false,
+        "no_retail": true
       },
       "inc": true,
       "deps": [],
@@ -1889,7 +1894,8 @@
         "auto_win": false,
         "auto_sd": false,
         "locked": false,
-        "hide_on_vanacore": false
+        "hide_on_vanacore": false,
+        "no_retail": true
       },
       "inc": true,
       "deps": [],
@@ -1991,7 +1997,8 @@
         "auto_win": false,
         "auto_sd": false,
         "locked": false,
-        "hide_on_vanacore": false
+        "hide_on_vanacore": false,
+        "no_retail": true
       },
       "inc": true,
       "deps": [],
@@ -2031,7 +2038,8 @@
         "auto_win": false,
         "auto_sd": false,
         "locked": false,
-        "hide_on_vanacore": false
+        "hide_on_vanacore": false,
+        "no_retail": true
       },
       "inc": true,
       "deps": [],
@@ -2756,7 +2764,8 @@
         "auto_win": true,
         "auto_sd": true,
         "locked": false,
-        "hide_on_vanacore": false
+        "hide_on_vanacore": false,
+        "no_retail": true
       },
       "inc": true,
       "deps": [],
@@ -2790,7 +2799,8 @@
         "auto_win": false,
         "auto_sd": false,
         "locked": false,
-        "hide_on_vanacore": false
+        "hide_on_vanacore": false,
+        "no_retail": true
       },
       "inc": true,
       "deps": [],
@@ -3545,7 +3555,8 @@
         "auto_win": false,
         "auto_sd": false,
         "locked": false,
-        "hide_on_vanacore": false
+        "hide_on_vanacore": false,
+        "no_retail": true
       },
       "inc": true,
       "deps": [],
@@ -3618,7 +3629,8 @@
         "auto_win": false,
         "auto_sd": false,
         "locked": false,
-        "hide_on_vanacore": false
+        "hide_on_vanacore": false,
+        "no_retail": true
       },
       "inc": true,
       "deps": [],

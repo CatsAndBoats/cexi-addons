@@ -78,11 +78,17 @@ CatsAndBoats/launcher; how it works is in [`.github/scripts/addon_updater/README
 [`addons.json`](addons.json) lists every addon and plugin the launcher can install, and is where the launcher gets
 them from: its launcher row (`launcher`), where its files come from (`source`: this repository or the author's own,
 followed by release, branch or a pinned commit), its folder name (`install`), which client it's for (`targets`:
-`ashita` or `vanacore`), its `flags` (plugin, auto-enabled on Windows / Steam Deck, locked, hidden on VanaCore),
+`ashita` or `vanacore`), its `flags` (plugin, auto-enabled on Windows / Steam Deck, locked, hidden on VanaCore, and
+`no_retail`, below),
 `exclude` and `allow` (files left out, and files the updater's rules would refuse that are shipped anyway),
 `updated`, and `inc`: true (the default) for an addon the launcher offers, installs and updates; false for one it only
 knows about, so a player who adds it by hand sees its name, author and description, but it is never installed or updated.
 `retired` (top level) names Ashita addon folders that R2's build still carries but are gone from the launcher (`HXUI`, `cam`, which `xicamera` replaced): the launcher no longer downloads them. The Ashita addons and plugins kept here are in `legacy/ashita/` (Ashita 4.16; 4.30 isn't supported).
+
+`"no_retail": true` in an addon's `flags` marks one that can't work on retail, because it needs a private server's own
+packets, search server or content. It can still be installed: VanaStore and the VanaCore App show a player on retail
+"This addon won't work on retail. Retail development is still a work in progress." Left out, it's false. It takes effect
+once it's on `main`, with no new version of the addon.
 
 [`manifests/<id>.json`](manifests) lists the files of each addon with a hash and size each (the launcher's file hash,
 the first 6 hex digits of the SHA-1) and the URL folder they are fetched from, so the launcher compares them with
