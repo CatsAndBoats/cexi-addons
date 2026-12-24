@@ -1,9 +1,10 @@
--- The scene tracks of a sequence: beside the camera's keys, keys of their own on the same timeline for the field of view,
+-- The scene tracks of a sequence: beside the camera's keys, keys of their own on the same timeline for the lock-on, the field of view,
 -- the sun the shadows are cast by, the weather (and snow or rain made to fall in it, or rain kept out), the hour, depth of field and your character's
 -- animation. A key is recorded from what is set now (the Scene & Pose and Camera tabs) at the playhead, and played
 -- back with the path, or as the playhead is dragged. A track switched off keeps its keys and plays nothing.
 --
 -- In sequences.json, beside a sequence's keys: tracks = { <id> = { on, keys = { { t, ... }... } } }, the keys as:
+--   lock     { t, x, y, z }                         the lock-on's point of the world (z its height); eased between keys
 --   fov      { t, v }                               degrees; eased between keys (Use true zoom turned on for it)
 --   sun      { t, az, el }                          the shadows' light placed by hand, degrees; eased between keys
 --   weather  { t, id, snow, no_snow, rain }         id 0 to 19, -1 the zone's own; snow: snow falls in it too; no_snow: none
@@ -22,6 +23,8 @@ return function (C)
     local R = {}
 
     R.LIST = {
+        { id = 'lock', name = 'Lock-on', short = 'Lock', eased = true,
+          tip = 'Where the lock-on is (Camera, Lock-on): it moves from key to key, and the camera follows it.' },
         { id = 'fov', name = 'Field of view', short = 'FOV', eased = true,
           tip = 'The lens: Field of view (Camera & Settings, Flight), eased from key to key.' },
         { id = 'sun', name = 'Shadows', short = 'Sun', eased = true,
@@ -57,6 +60,9 @@ return function (C)
     ---------------------------------------------------------------------------
 
     local FIX = {
+        lock = function (k)
+            return num(k.x) ~= nil and num(k.y) ~= nil and num(k.z) ~= nil
+        end,
         fov = function (k)
             if type(k.v) ~= 'number' then return false end
             k.v = clamp(k.v, 10, 120)
@@ -188,7 +194,7 @@ return function (C)
     function R.find(text)
         local word = tostring(text or ''):lower():gsub('[%s_%-]', '')
         if word == '' then return nil end
-        local ALSO = { lens = 'fov', zoom = 'fov', shadow = 'sun', shadows = 'sun', light = 'sun', hour = 'time', day = 'time',
+        local ALSO = { lockon = 'lock', actor = 'lock', target = 'lock', lens = 'fov', zoom = 'fov', shadow = 'sun', shadows = 'sun', light = 'sun', hour = 'time', day = 'time',
             focus = 'dof', depth = 'dof', blur = 'dof', pose = 'anim', animation = 'anim', clip = 'anim', snow = 'weather', rain = 'weather' }
         if ALSO[word] then return ALSO[word] end
         for _, def in ipairs(R.LIST) do
@@ -206,6 +212,7 @@ return function (C)
     ---------------------------------------------------------------------------
 
     local CHANNELS = {
+        lock = { { 'x' }, { 'y' }, { 'z' } },
         fov = { { 'v' } },
         sun = { { 'az', 360 }, { 'el' } },
         time = { { 'minute', 1440 } },
@@ -337,7 +344,9 @@ return function (C)
 
     function R.capture(id)
         local SQ, FX = C.SQ, C.FX
-        if id == 'fov' then
+        if id == 'lock' then
+            return C.LK.now()
+        elseif id == 'fov' then
             return { v = st.fov_value or SQ.fov() }
         elseif id == 'sun' then
             if not FX.sun_placed() then return nil, 'Place the sun first (Scene & Pose, Weather and time).' end
@@ -386,7 +395,9 @@ return function (C)
     -- a key's value in a few words
     function R.describe(id, k)
         if k == nil then return '-' end
-        if id == 'fov' then
+        if id == 'lock' then
+            return string.format('X %.1f  Y %.1f  Height %.1f', k.x, k.y, -k.z) -- (up is smaller)
+        elseif id == 'fov' then
             return string.format('%.1f\194\176', k.v)
         elseif id == 'sun' then
             return string.format('%.0f\194\176 / %.0f\194\176', k.az, k.el)
@@ -571,6 +582,11 @@ return function (C)
         local SQ, FX = C.SQ, C.FX
         local tracks = seq.tracks
         if tracks == nil then return end
+        local lock = tracks.lock
+        if lock.on and #lock.keys > 0 then
+            local p = R.sample(seq, 'lock', at)
+            C.LK.move(seq, p.x, p.y, p.z)
+        end
         local fov = tracks.fov
         if fov.on and #fov.keys > 0 then
             local values = R.sample(seq, 'fov', at)
@@ -601,7 +617,9 @@ return function (C)
     function R.go_to(seq, id, k)
         R.reset()
         local SQ, FX = C.SQ, C.FX
-        if id == 'fov' then
+        if id == 'lock' then
+            C.LK.move(seq, k.x, k.y, k.z)
+        elseif id == 'fov' then
             SQ.use_true_zoom()
             vana.camera.preview('fov', clamp(k.v, 10, 120))
             vana.config.set('camera', 'fov', string.format('%.1f', k.v))

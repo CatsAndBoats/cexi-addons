@@ -8,7 +8,7 @@ return function (C)
     local P, F, T = U.P, U.fonts(), U.sizes()
     local S, u32, mix = U.S, U.u32, U.mix
     local CP, clamp = G.CP, G.clamp
-    local SQ, FX, TL, TR = C.SQ, C.FX, C.TL, C.TR
+    local SQ, FX, TL, TR, LK = C.SQ, C.FX, C.TL, C.TR, C.LK
     local V = {}
 
     local ROW, LBL = 26, 96 -- a row's height, and the names' column
@@ -24,7 +24,7 @@ return function (C)
     V.SUBS = {
         scene = { { 'weather', 'Weather and time', 'Weather' }, { 'character', 'Character' },
             { 'world', 'World' }, { 'npcs', 'NPCs' }, { 'colour', 'Looks and colour', 'Looks' }, { 'focus', 'Depth of field', 'Focus' }, { 'effects', 'Effects' } },
-        camera = { { 'flight', 'Flight' }, { 'orbit', 'Orbit' }, { 'guides', 'Guides' }, { 'spots', 'Spots' }, { 'shutter', 'Shutter' } },
+        camera = { { 'flight', 'Flight' }, { 'orbit', 'Orbit' }, { 'lock', 'Lock-on' }, { 'guides', 'Guides' }, { 'spots', 'Spots' }, { 'shutter', 'Shutter' } },
     }
     -- the pages of VanaCam 1.0 (and the Look tab, its own tabs among Scene & Pose's now) and where they went
     V.MOVED = { look = { 'scene', 'colour' }, path = { 'sequencer' }, pose = { 'scene', 'character' }, setup = { 'camera' } }
@@ -116,8 +116,8 @@ return function (C)
         end
         ix = ix - size - gap
         if G.icon_button(dl, '##vc_power', ix, iy, size, CP.power, cs.on and P.ok or P.dim,
-            cs.on and 'The camera is on: click to go back to the game\'s' or 'Turn the camera on: it leaves your character and flies (/photo)', cs.on) then
-            C.power(not cs.on)
+            cs.on and 'Back to your character: the camera goes off and this window stays' or 'Turn the camera on: it leaves your character and flies (/photo)', cs.on) then
+            C.power(not cs.on, cs.on)
         end
         ix = ix - size - gap
         if G.icon_button(dl, '##vc_shot', ix, iy, size, CP.camera, P.gold, 'Take a photo (/photo shot)', TL.shooting()) then TL.shoot() end
@@ -125,7 +125,7 @@ return function (C)
     end
 
     ---------------------------------------------------------------------------
-    -- Camera: where it is, how it flies and the lens; Orbit; the guides; the zone's spots (and, at the end of this file, the
+    -- Camera: where it is, how it flies and the lens; Orbit; Lock-on; the guides; the zone's spots (and, at the end of this file, the
     -- shutter)
     ---------------------------------------------------------------------------
 
@@ -251,6 +251,49 @@ return function (C)
             y = y + S(ROW)
         end
         return y
+    end
+
+    -- the point the picked sequence looks at while it plays (lockon.lua)
+    local function page_lock(dl, x, y, w)
+        local cx, cw = x + S(LBL), w - S(LBL)
+        local l = LK.get()
+        local on = l ~= nil and l.on
+        local cy = y + S(ROW) / 2
+        G.label(dl, x, cy, CP.crosshairs, 'Lock-on', on, true,
+            'The camera looks at the marker while the sequence plays. The keys still move it. Saved with the sequence.\nTo move the marker as it plays, record keys on the Sequencer\'s Lock-on row.', S(LBL))
+        local value, flipped = G.switch(dl, '##vc_lock', cx, cy, nil, on)
+        if flipped then LK.set(value) end
+        local bw = S(66)
+        if G.button(dl, '##vc_lock_place', x + w - bw, cy, 'Place', CP.pin, 'solid', P.accent, true,
+            'Puts the marker where your character stands.', bw) then
+            LK.place()
+        end
+        y = y + S(ROW)
+        l = LK.get()
+        on = l ~= nil and l.on
+        for _, r in ipairs({
+            { 'dx', 'X', CP.arrows_h, -LK.REACH, LK.REACH, 0, 'Yalms from where it was placed.' },
+            { 'dy', 'Y', CP.arrows_h, -LK.REACH, LK.REACH, 0, 'Yalms from where it was placed.' },
+            { 'up', 'Height', CP.layers, LK.LOW, LK.HIGH, LK.UP, 'Yalms above the ground it was placed on.' },
+        }) do
+            cy = y + S(ROW) / 2
+            G.label(dl, x, cy, r[3], r[2], on, on, r[7], S(LBL))
+            local at = l ~= nil and l[r[1]] or r[6]
+            local v, moved, let_go, reset = G.slider(dl, '##vc_lock_' .. r[1], cx, cy, cw, clamp(at, r[4], r[5]), r[4], r[5],
+                { text = string.format('%.1f', at), enabled = on, marks = { r[6] }, reset = math.abs(at - r[6]) > 0.01 })
+            if reset then l[r[1]] = r[6] elseif moved then l[r[1]] = v end
+            if reset or let_go then SQ.save() end
+            y = y + S(ROW)
+        end
+        cy = y + S(ROW) / 2
+        G.label(dl, x, cy, CP.half, 'Occlude', on and cfg.lock_occlude, on,
+            'Floors and walls hide the marker, so you can see when it is inside one. Off, it shows through them.', S(LBL))
+        value, flipped = G.switch(dl, '##vc_lock_occlude', cx, cy, nil, cfg.lock_occlude == true, on)
+        if flipped then
+            cfg.lock_occlude = value
+            C.keep()
+        end
+        return y + S(ROW)
     end
 
     local function page_guides(dl, x, y, w)
@@ -1027,7 +1070,7 @@ return function (C)
     ---------------------------------------------------------------------------
 
     local TL_RULER, TL_LANE, TL_TRACK, TL_GUTTER, TL_REC = 18, 26, 24, 24, 38
-    local TRACK_ICON = { fov = CP.lens, sun = CP.sun, weather = CP.cloud_sun, time = CP.clock, dof = CP.bullseye, anim = CP.walking }
+    local TRACK_ICON = { lock = CP.crosshairs, fov = CP.lens, sun = CP.sun, weather = CP.cloud_sun, time = CP.clock, dof = CP.bullseye, anim = CP.walking }
 
     local function view_span(seq)
         local length = SQ.duration(seq)
@@ -1962,7 +2005,7 @@ return function (C)
         sequencer = page_sequencer, settings = page_settings, exports = page_exports,
         scene = { weather = page_weather, character = page_character, world = page_world, npcs = page_npcs,
             colour = page_colour, focus = page_focus, effects = page_effects },
-        camera = { flight = page_flight, orbit = page_orbit, guides = page_guides, spots = page_spots, shutter = page_shutter },
+        camera = { flight = page_flight, orbit = page_orbit, lock = page_lock, guides = page_guides, spots = page_spots, shutter = page_shutter },
     }
 
     -- the rows of a tab (and of its own tab, V.sub), from y down; returns where they end

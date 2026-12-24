@@ -70,6 +70,7 @@ return function (C)
                 k.roll = 0 -- (a key from before the camera rolled)
             end
         end
+        if C.LK ~= nil then C.LK.fix(seq) end
         return TR.fix(seq)
     end
 
@@ -149,7 +150,7 @@ return function (C)
             local dropped = false
             for i = #list, 1, -1 do
                 local s = list[i]
-                if type(s) == 'table' and s.zone ~= nil and s.zone ~= z and empty(s) then
+                if type(s) == 'table' and s.zone ~= nil and s.zone ~= z and s.lock == nil and empty(s) then
                     table.remove(list, i)
                     dropped = true
                 end
@@ -391,9 +392,13 @@ return function (C)
     end
 
     -- the camera where the path has it at the playhead (and the scene as its tracks have it, unless `camera_only`)
+    -- (with a lock-on, looking at it: lockon.lua)
     function Q.apply_head(seq, camera_only)
         local x, y, z, yaw, tilt, roll = Q.sample(seq, st.head)
-        if x ~= nil then camera.set_pose(x, y, z, yaw, tilt, roll) end
+        if x ~= nil then
+            if C.LK ~= nil then yaw, tilt = C.LK.aim(seq, st.head, x, y, z, yaw, tilt, Q.duration(seq)) end
+            camera.set_pose(x, y, z, yaw, tilt, roll)
+        end
         if not camera_only then
             TR.reset()
             TR.apply(seq, st.head, false)

@@ -97,6 +97,7 @@ C.TL = { orbit_stop = function () end, orbiting = function () return false end, 
 C.set_weather = function (id) weather.held, weather.sets = id, weather.sets + 1 return true end
 
 package.path = dir .. '?.lua;' .. package.path
+C.LK = dofile(dir .. 'lockon.lua')(C)
 C.TR = dofile(dir .. 'tracks.lua')(C)
 local SQ = dofile(dir .. 'seq.lua')(C)
 C.SQ = SQ
@@ -770,6 +771,128 @@ do
     TL.preset_delete(4)
     TL.preset_delete(1)
     check('preset: deleted', #TL.presets(), 2)
+end
+
+---------------------------------------------------------------------------------------------------------------------------
+-- Lock-on: the path moves the camera, the point turns it
+---------------------------------------------------------------------------------------------------------------------------
+
+do
+    local LK = C.LK
+    local function path(keys)
+        local s = SQ.new_sequence('Lock')
+        s.mode, s.keys = 'linear', keys
+        SQ.touch()
+        return s
+    end
+    -- (the camera's y is the height, an entity's z; up is smaller in both)
+    local current = SQ.current
+    local by = path({ { t = 0, x = -10, y = 0, z = 0, yaw = 1, tilt = 0.5, roll = 0.2 }, { t = 4, x = 10, y = 0, z = 0, yaw = 1, tilt = 0.5, roll = 0.2 } })
+    SQ.current = function () return by, 1 end
+    check('lock-on: none till placed', LK.point(), nil)
+    LK.set(true)
+    near('lock-on: placed at the character, its middle', select(2, LK.point()), -1)
+    by.lock.dy, by.lock.up = 10, 0
+    st.head = 0
+    SQ.apply_head(by, true)
+    near('lock-on: looks at it from the first key', cam.yaw, math.pi / 4)
+    near('lock-on: the path still moves the camera', cam.x, -10)
+    near('lock-on: the roll is the path\'s', cam.roll, 0.2)
+    st.head = 1
+    SQ.apply_head(by, true)
+    near('lock-on: looks at it between keys', cam.yaw, math.atan2(10, 5))
+    near('lock-on: level with it', cam.tilt, 0)
+    by.lock.up = 5
+    SQ.apply_head(by, true)
+    near('lock-on: up at one higher', cam.tilt, math.atan2(5, math.sqrt(125)))
+    LK.set(false)
+    SQ.apply_head(by, true)
+    near('lock-on: off, the keys\' own rotation', cam.yaw, 1)
+    near('lock-on: off, the keys\' own tilt', cam.tilt, 0.5)
+    check('lock-on: off keeps its place', by.lock.up, 5)
+
+    -- over it and right by it, at 10 yalms a second: no frame turns the camera far, and it's on it again soon after
+    for _, across in ipairs({ 0, 1e-7, 0.02, 0.5, 1.5, 2.5 }) do
+        for _, start in ipairs({ -10, -10.03 }) do
+            by = path({ { t = 0, x = start, y = -6, z = across, yaw = 0, tilt = 0, roll = 0 }, { t = 2, x = 10, y = -6, z = across, yaw = 0, tilt = 0, roll = 0 } })
+            by.lock = { on = true, x = 0, y = 0, z = 0, dx = 0, dy = 0, up = 0 }
+            local most, most_tilt, yaw, tilt = 0, 0, nil, nil
+            for i = 0, 288 do -- (144 frames a second)
+                st.head = i / 144
+                SQ.apply_head(by, true)
+                if yaw ~= nil then
+                    local d = (cam.yaw - yaw + math.pi) % (2 * math.pi) - math.pi
+                    most, most_tilt = math.max(most, math.abs(d)), math.max(most_tilt, math.abs(cam.tilt - tilt))
+                end
+                yaw, tilt = cam.yaw, cam.tilt
+            end
+            check(('lock-on: no whip %.7f by (%.1f, %.1f degrees a frame)'):format(across, math.deg(most), math.deg(most_tilt)), math.deg(most) < 6 and math.deg(most_tilt) < 3, true)
+            near('lock-on: on it at the end', math.cos(cam.yaw - math.atan2(-across, -10)), 1)
+        end
+    end
+
+    -- the lock-on moved by keys of its own: the camera on one key, turning after it
+    by = path({ { t = 0, x = 0, y = 0, z = 0, yaw = 0, tilt = 0, roll = 0 } })
+    check('lock-on track: no key before it is placed', TR.add_key('lock', true), false)
+    by.lock = { on = true, x = 10, y = 0, z = 0, dx = 0, dy = 0, up = 0 }
+    st.head = 0
+    check('lock-on track: a key where it is', TR.add_key('lock', true), true)
+    by.lock.dy, by.lock.up, st.head = 10, 2, 4
+    TR.add_key('lock', true)
+    check('lock-on track: two keys', #by.tracks.lock.keys, 2)
+    near('lock-on track: the key holds the height', by.tracks.lock.keys[2].z, -2)
+    check('lock-on track: found by name', TR.find('lock-on'), 'lock')
+    near('lock-on track: the sequence is as long as it', SQ.duration(by), 4)
+    st.head = 2
+    SQ.apply_head(by)
+    near('lock-on track: the camera follows it between keys', cam.yaw, math.atan2(5, 10), 0.01)
+    near('lock-on track: up at it too', cam.tilt, math.atan2(1, math.sqrt(125)), 0.01)
+    near('lock-on track: the marker is there', by.lock.dy, 5)
+    near('lock-on track: and its height', by.lock.up, 1)
+    st.head = 4
+    SQ.apply_head(by)
+    near('lock-on track: on it at the last key', cam.yaw, math.pi / 4)
+    by.tracks.lock.on, st.head = false, 0
+    SQ.apply_head(by)
+    near('lock-on track: off, the marker stays', cam.yaw, math.pi / 4)
+    by.tracks.lock.on = true
+    by.lock.on = false
+    SQ.apply_head(by)
+    near('lock-on track: lock-on off, the key\'s own rotation', cam.yaw, 0)
+    by.lock.on = true
+    LK.move(by, 200, -300, -40)
+    local at = LK.now()
+    check('lock-on track: moved far, the sliders start from there', by.lock.dx .. ' ' .. by.lock.dy .. ' ' .. by.lock.up, '0 0 1')
+    check('lock-on track: and it is there', at.x .. ' ' .. at.y .. ' ' .. at.z, '200 -300 -40')
+    by.tracks.lock.keys[1].x = nil
+    TR.fix(by)
+    check('lock-on track: a broken key is dropped', #by.tracks.lock.keys, 1)
+    st.sel_track = nil
+
+    -- the target run past a camera standing still, close by
+    by = path({ { t = 0, x = 0, y = -6, z = 0, yaw = 0, tilt = 0, roll = 0 } })
+    by.lock = { on = true, x = 0, y = 0, z = 0, dx = 0, dy = 0, up = 0 }
+    by.tracks.lock.keys = { { t = 0, x = -10, y = 0.02, z = 0 }, { t = 2, x = 10, y = 0.02, z = 0 } }
+    SQ.touch()
+    local most, yaw = 0, nil
+    for i = 0, 288 do
+        st.head = i / 144
+        SQ.apply_head(by)
+        if yaw ~= nil then most = math.max(most, math.abs((cam.yaw - yaw + math.pi) % (2 * math.pi) - math.pi)) end
+        yaw = cam.yaw
+    end
+    check('lock-on track: no whip as it passes under', math.deg(most) < 6, true)
+
+    -- a path through the point itself, and one key alone
+    by = path({ { t = 0, x = 0, y = 0, z = 0, yaw = 0.7, tilt = 0.1, roll = 0 } })
+    by.lock = { on = true, x = 0, y = 0, z = 0, dx = 0, dy = 0, up = 0 }
+    st.head = 0
+    SQ.apply_head(by, true)
+    near('lock-on: a camera on the point keeps the key\'s', cam.yaw, 0.7)
+    by.lock = { on = true, x = 'far' }
+    LK.fix(by)
+    check('lock-on: a broken one is dropped', by.lock, nil)
+    SQ.current = current
 end
 
 print(('%d checks, %d failed'):format(ran, failed))

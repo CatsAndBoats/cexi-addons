@@ -4,14 +4,15 @@ VanaCore's free camera as a photo studio, opened with `/photo` (or `/freecam`, o
 character and flies; a small window beside it has everything for the picture. It takes the place of VanaCore's own
 `freecam` addon, and takes its sequences and keys over the first time it runs.
 
-The window has four tabs, Scene & Pose and Camera with tabs of their own, and its settings behind the gear by the X:
+The window has four tabs, Scene & Pose and Camera with tabs of their own, and its settings behind the gear by the X. The
+power button goes back to your character and leaves the window open; the X closes both:
 
 - **Sequencer.** Fly somewhere, press the Camera row's red **•KF** (or R), fly on, add another, *Play* (P). A timeline to
   drag keys and the playhead along, smooth curves or straight lines, ease in and out, loop, playback speed, and any number of named sequences.
-  - **Scene tracks.** Under the camera's path on the timeline, a track each for the **field of view**, the **shadows** (the
-    sun placed by hand), the **weather** (with *Falling snow* and *Rain*), the **time** of day, **depth of field** and your
+  - **Scene tracks.** Under the camera's path on the timeline, a track each for the **lock-on**'s position, the
+    **field of view**, the **shadows** (the sun placed by hand), the **weather** (with *Falling snow* and *Rain*), the **time** of day, **depth of field** and your
     character's **animation**. Set it on its own page, put the playhead where it should happen and press the row's **•KF**
-    (or `/photo key weather` and so on): the key holds what is set now. The field of view, the sun,
+    (or `/photo key weather` and so on): the key holds what is set now. The lock-on's position, the field of view, the sun,
     the hour and depth of field's strength and distance ease from key to key (the hour the short way round the clock); the
     weather, depth of field's focus and on/off are held until the next key. An animation key starts its clip at its time,
     so a key after it strings the next one on (an animation other than the one before loads its files first); *Game's own*
@@ -66,6 +67,14 @@ The window has four tabs, Scene & Pose and Camera with tabs of their own, and it
     Use true zoom).
   - **Orbit.** The camera circles your character or your target, looking at it: radius, height and turn, from where the
     camera is when it starts.
+  - **Lock-on.** *Place* puts a marker where your character stands; *X*, *Y* and *Height* move it from there. While the
+    sequence plays, or its playhead is dragged, the camera looks at the marker wherever the path's keys take it. Each key
+    keeps its own rotation, for when Lock-on is off. A path that passes right over the marker swings round rather than
+    snapping. The marker is seen through walls; with *Occlude* on, floors and walls hide the part of it behind them, so you
+    can see when it's inside one. It isn't shown while a sequence plays or in a photo. It's saved with the sequence, so it
+    belongs to its zone, and goes with an export or a copy.
+    To have it move, record keys on the Sequencer's *Lock-on* row: put the playhead where you want one, move the marker,
+    and press the row's **•KF**. It goes from key to key and the camera follows it. The camera needs a key of its own too.
   - **Guides.** A grid to frame by (thirds, golden, cross, diagonals) and a picture's shape (16:9, 21:9, 4:3, 1:1, 4:5,
     9:16) with the rest dimmed. They aren't in a clean shot.
   - **Spots.** Where the camera is, kept by zone under a name; a click goes back.
@@ -94,7 +103,7 @@ Nothing is sent to the server: the weather, the hour, the animations and the cam
 | `/photo window`, `open`, `close` | The window alone |
 | `/photo shot [seconds]` | Takes a photo, after a countdown if one is given |
 | `/photo key` | Records a key of the path where the camera is |
-| `/photo key <track>` | Records a key of a scene track from what is set now: `fov`, `sun`, `weather`, `time`, `dof` or `anim` |
+| `/photo key <track>` | Records a key of a scene track from what is set now: `lock`, `fov`, `sun`, `weather`, `time`, `dof` or `anim` |
 | `/photo play`, `stop`, `rewind` | The path |
 | `/photo seq <number or name>` | Picks a sequence |
 | `/photo weather <name, 0 to 19, or off>` | A weather on your screen only; alone, which it is and the names |
@@ -126,7 +135,7 @@ Nothing is sent to the server: the weather, the hour, the animations and the cam
 
 `vanacam.lua` the camera's lifecycle, the window and the commands; `views.lua` the pages; `gfx.lua` the Vana addons'
 shared controls (`tools/gfx.lua`), `controls.lua` its own;
-`seq.lua` the paths; `tracks.lua` their scene tracks; `fx.lua` the picture's settings (the sun, the falling snow and the rain too)
+`seq.lua` the paths; `tracks.lua` their scene tracks; `lockon.lua` the point a path looks at; `fx.lua` the picture's settings (the sun, the falling snow and the rain too)
 and the looks; `tools.lua` Orbit, the spots, the weather presets, the guides, the shutter and the timelapse; `npcs.lua` the recorded NPCs; `scene.lua` a sequence's saved scene; `weather.lua`, `daytime.lua`, `anim.lua` and `animdata.lua` the weather, the hour and the animations
 (VanaCore's, from its `freecam` addon); `ui.lua` the family's kit (`tools/make_ui.py`).
 

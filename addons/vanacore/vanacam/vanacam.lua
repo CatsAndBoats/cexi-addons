@@ -9,7 +9,7 @@ In game (/vanacam and /freecam work as well as /photo):
   /photo window | open | close  the window alone
   /photo shot [seconds]         takes a photo, after a countdown if one is given (or set)
   /photo key [track]            records a key of the path where the camera is (R while the camera is on), or of a
-                                scene track from what is set now: fov, sun, weather, time, dof or anim
+                                scene track from what is set now: lock, fov, sun, weather, time, dof or anim
   /photo play | stop | rewind   the path (P while the camera is on)
   /photo seq <number or name>   picks a sequence
   /photo weather <name|0-19|off>     any weather, on your screen only
@@ -26,7 +26,7 @@ In game (/vanacam and /freecam work as well as /photo):
 How: vana.camera is the camera itself (VanaCore's /freecam); this addon is its window and what goes with it. seq.lua has
 the paths, tracks.lua their scene tracks; fx.lua what it changes of /vana's picture settings (each put back when the camera goes off); tools.lua Orbit, the
 spots, the guides, the shutter and the timelapse; weather.lua, daytime.lua and anim.lua the weather, the hour and the
-animations, on this screen alone (nothing goes to the server); views.lua the window's pages; gfx.lua its controls.
+animations, on this screen alone (nothing goes to the server); lockon.lua the point a path looks at; views.lua the window's pages; gfx.lua its controls.
 
 Settings: settings\addons\vanacam\settings.json, and sequences.json beside it.
 --]]
@@ -61,6 +61,7 @@ local DEFAULTS = {
     orbit = { around = 'me', radius = 6, height = 1.5, speed = 20 },
     shot = { clean = true, timer = 0 },
     lapse_rate = 30,     -- the timelapse: Vana'diel minutes a second
+    lock_occlude = false, -- the lock-on's marker is hidden by floors and walls (lockon.lua)
     fold = {},           -- the parts of a page that are folded: id -> true
     looks = {},          -- your own looks: { name, v = { key -> text } }
     favs = {},           -- starred animation clips: { race, cat, entry, stem, name }
@@ -143,6 +144,8 @@ C.W, C.T, C.A = part('weather'), part('daytime'), part('anim')
 C.AD = C.A ~= nil and part('animdata') or nil
 if C.AD == nil then C.A = nil end
 
+local LK = require('lockon')(C) -- (before seq.lua: a sequence's lock-on is kept with it)
+C.LK = LK
 C.TR = require('tracks')(C) -- (before seq.lua: a sequence's tracks are kept with it)
 local SQ = require('seq')(C)
 C.SQ = SQ
@@ -230,8 +233,9 @@ local function finish_drag()
     if st.drag ~= nil and V ~= nil then V.finish_drag((SQ.current())) end
 end
 
-function C.power(on)
+function C.power(on, stay)
     local cs = camera.state()
+    if stay then st.auto = false end
     if on == cs.on then
         if on then st.open, st.hidden = true, false end
         return
@@ -505,12 +509,20 @@ vana.events.on('present', function ()
     local idle = cs.on and cfg.dim ~= false and now - st.seen > 1.5
     st.dim = U.lerp(st.dim, idle and 0.3 or 1, math.min(1, dt * (idle and 3 or 14)))
     local guides = cs.on and (cfg.guides.grid ~= 'off' or cfg.guides.frame ~= 'off')
-    if show or st.anim > 0 or guides or TL.shooting() then
+    local marked = LK.marked(cs, show and not st.settings_open and cfg.page == 'camera' and V.sub('camera') == 'lock')
+        and not TL.hiding() and not (vana.ui.interface_hidden ~= nil and vana.ui.interface_hidden())
+    if not marked then LK.clear() end
+    if show or st.anim > 0 or guides or marked or TL.shooting() then
         if U.frame(dt, C.scale_now() / 100, t) then
             G.frame(dt)
             if guides and not TL.hiding() then
                 ok, err = pcall(TL.draw_guides, view())
                 if not ok then fail('guides', err) end
+            end
+            if marked then
+                local vw, vh = view()
+                ok, err = pcall(LK.draw, vw, vh)
+                if not ok then fail('lock-on', err) end
             end
             if (show or st.anim > 0) and not TL.hiding() then
                 draw_window(t, now, cs)
@@ -562,7 +574,7 @@ local HELP = {
     '/photo on, off: the camera  |  /photo window, open, close: the window alone',
     '/photo shot [seconds]: takes a photo, after a countdown if one is given',
     '/photo key: records a key of the path  |  /photo play, stop, rewind  |  /photo seq <number or name>',
-    '/photo key <fov, sun, weather, time, dof or anim>: a key of that scene track, from what is set now',
+    '/photo key <lock, fov, sun, weather, time, dof or anim>: a key of that scene track, from what is set now',
     '/photo weather <name, 0 to 19, or off>  |  /photo time <hour, hh:mm, a word, or off>: on your screen only',
     '/photo weather save [name]: keeps the weather and time on your screen now as a preset',
     '/photo orbit [off]: the camera circles your character or your target',
@@ -728,7 +740,7 @@ vana.events.on('command', function (e)
             if id ~= nil then
                 C.TR.add_key(id)
             else
-                tell('no track "' .. rest .. '": fov, sun, weather, time, dof or anim (or none, for the camera)')
+                tell('no track "' .. rest .. '": lock, fov, sun, weather, time, dof or anim (or none, for the camera)')
             end
         end
     elseif what == 'play' then
@@ -855,6 +867,7 @@ vana.events.on('unload', function ()
         st.driving = false
     end
     pcall(TL.unload)
+    pcall(LK.clear)
     pcall(NP.unload)
     pcall(SQ.set_binds, false)
     pcall(U.release_textures)
