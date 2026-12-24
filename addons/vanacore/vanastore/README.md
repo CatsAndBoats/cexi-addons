@@ -7,7 +7,8 @@ Browse them, read about one, install it, update it, and switch it on or off with
   header's line. Over a list, dropdowns pick the server (each one ffxiprivateservers.com lists: one shows the addons
   made for it and those for any server), the framework and the order, and two buttons beside them show the lists as
   cards or as a compact list. Each addon has a page of its own: its pictures as a banner (click for the next), its
-  name and button on a bar under it, then its details beside its description.
+  name and button on a bar under it, then its details beside its description. Lists and tables in the
+  description are drawn as such.
 - **Featured addon.** The top of Browse features one reviewed addon with a picture a day, picked from the newest, the latest
   updated, the most downloaded and the least downloaded (a daily job in this repository, `vanastore-featured.yaml`).
 - **Downloads and order.** Every card shows how many times the addon has been downloaded from the site. The Sort

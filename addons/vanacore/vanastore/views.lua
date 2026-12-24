@@ -4,6 +4,7 @@ local imgui = vana.imgui
 
 return function (C)
     local U, G, L, D, PAD = C.U, C.G, C.L, C.D, C.PAD
+    local TB = require('mdtable')
     local P, F, T = U.P, U.fonts(), U.sizes()
     local S, u32, mix = U.S, U.u32, U.mix
     local cfg, st = C.cfg, C.st
@@ -862,11 +863,18 @@ return function (C)
         return S(25)
     end
 
-    -- the description: paragraphs, and lines that start with "- " as a list with small round bullets
+    -- the description: paragraphs, lines that start with "- " as a list with small round bullets, and tables
     local function description(dl, x, y, w, text)
         local cy = y
-        for para in (text .. '\n'):gmatch('(.-)\n') do
-            if para:match('^%s*$') then
+        local lines, n = {}, 1
+        for line in (text .. '\n'):gmatch('(.-)\n') do lines[#lines + 1] = line end
+        while lines[n] do
+            local para = lines[n]
+            local grid, after = TB.read(lines, n)
+            if grid then
+                cy = cy + S(2) + TB.draw(dl, x, cy + S(2), w, grid) + S(6)
+                n = after - 1
+            elseif para:match('^%s*$') then
                 cy = cy + S(8)
             else
                 local bullet = para:match('^%s*[-*]%s+(.*)$')
@@ -881,6 +889,7 @@ return function (C)
                 end
                 cy = cy + S(3)
             end
+            n = n + 1
         end
         return cy - y
     end
