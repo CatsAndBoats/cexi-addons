@@ -637,7 +637,7 @@
       "launcher": {
         "n": "vanacam",
         "a": "vekien",
-        "v": "1.7.0",
+        "v": "1.8.0",
         "d": "VanaCam: the free camera as a photo studio. Lens, weather, time, looks, poses and camera paths.",
         "l": "",
         "sd": "-",
@@ -664,7 +664,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-24T16:31:31Z",
+      "updated": "2026-12-25T11:56:17Z",
       "manifest": "manifests/a_vanacam.json"
     },
     "a_vanamaps": {
