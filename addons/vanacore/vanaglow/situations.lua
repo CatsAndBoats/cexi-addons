@@ -1,0 +1,119 @@
+--[[
+Which preset is on: Default, or the first of the player's rules that fits what's going on now. A rule is one or more
+conditions, all of which must be so, and the preset for it: "in battle and at night: Ember".
+
+Nothing here touches the game (tools/vanaglow_test.lua runs it alone): what's going on (`now`) is handed in, vanaglow.lua's.
+  now.zone       the zone's number
+  now.kind       'town', 'field', 'dungeon' or 'other'
+  now.mog        in the Mog House
+  now.minute     the Vana'diel minute of the day, nil while it isn't known
+  now.status     the character's status (0 standing, 1 fighting, 5 or 85 mounted, 33 resting)
+  now.hpp        HP percent
+  now.party      how many are in the party, the player too
+  now.job        main job's number
+  now.main       the main weapon's item id, 0 for none
+  now.skill      its skill's number
+--]]
+
+local SI = {}
+
+-- Zones the server calls a town that are inside a building
+local INSIDE = { [71] = true, [233] = true, [237] = true, [242] = true, [251] = true, [284] = true, [285] = true }
+
+local function indoors(now)
+    if now.mog then return true end
+    if INSIDE[now.zone] then return true end
+    return now.kind == 'dungeon' or now.kind == 'other'
+end
+local function day(now) return now.minute ~= nil and now.minute >= 360 and now.minute < 1080 end
+
+SI.WEAPONS = {
+    { 1, 'Hand-to-hand' }, { 2, 'Dagger' }, { 3, 'Sword' }, { 4, 'Great sword' }, { 5, 'Axe' }, { 6, 'Great axe' },
+    { 7, 'Scythe' }, { 8, 'Polearm' }, { 9, 'Katana' }, { 10, 'Great katana' }, { 11, 'Club' }, { 12, 'Staff' },
+}
+SI.JOBS = { 'WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'BRD', 'RNG', 'SAM', 'NIN', 'DRG', 'SMN', 'BLU',
+            'COR', 'PUP', 'DNC', 'SCH', 'GEO', 'RUN' }
+
+-- The conditions, under their headings. `value`: it asks for one ('job', 'weapon', 'item', 'zone').
+SI.CONDITIONS = {
+    { header = 'Doing' },
+    { id = 'battle', name = 'In battle', is = function (now) return now.status == 1 end },
+    { id = 'peace', name = 'Not in battle', is = function (now) return now.status ~= 1 end },
+    { id = 'mount', name = 'On a mount', is = function (now) return now.status == 5 or now.status == 85 end },
+    { id = 'resting', name = 'Resting', is = function (now) return now.status == 33 end },
+    { id = 'low_hp', name = 'HP under 50%', is = function (now) return (now.hpp or 100) > 0 and (now.hpp or 100) < 50 end },
+    { header = 'Time' },
+    { id = 'day', name = 'Daytime', is = day },
+    { id = 'night', name = 'Night time', is = function (now) return now.minute ~= nil and not day(now) end },
+    { header = 'Company' },
+    { id = 'party', name = 'In a party', is = function (now) return (now.party or 1) > 1 end },
+    { id = 'alone', name = 'Alone', is = function (now) return (now.party or 1) <= 1 end },
+    { header = 'Place' },
+    { id = 'outdoors', name = 'Outdoors', is = function (now) return not indoors(now) end },
+    { id = 'indoors', name = 'Indoors', is = indoors },
+    { id = 'town', name = 'In a town', is = function (now) return now.kind == 'town' and not now.mog end },
+    { id = 'field', name = 'In the field', is = function (now) return now.kind == 'field' end },
+    { id = 'dungeon', name = 'In a dungeon', is = function (now) return now.kind == 'dungeon' end },
+    { id = 'mog', name = 'In your Mog House', is = function (now) return now.mog == true end },
+    { id = 'zone', name = 'In this zone', value = 'zone', is = function (now, v) return now.zone == v end },
+    { header = 'Character' },
+    { id = 'job', name = 'Main job', value = 'job', is = function (now, v) return now.job == v end },
+    { id = 'weapon', name = 'Weapon type', value = 'weapon', is = function (now, v) return now.skill == v end },
+    { id = 'item', name = 'This main weapon', value = 'item', is = function (now, v) return now.main == v and v ~= 0 end },
+}
+SI.CONDITION = {}
+for _, each in ipairs(SI.CONDITIONS) do
+    if each.id ~= nil then SI.CONDITION[each.id] = each end
+end
+SI.RULES_MOST, SI.WHEN_MOST = 40, 4
+
+-- A condition's value to start with: what the player has now
+function SI.value(id, now)
+    local kind = SI.CONDITION[id].value
+    if kind == 'zone' then return now.zone or 0 end
+    if kind == 'job' then return (now.job or 0) > 0 and now.job or 1 end
+    if kind == 'weapon' then
+        for _, each in ipairs(SI.WEAPONS) do if each[1] == now.skill then return now.skill end end
+        return 3
+    end
+    if kind == 'item' then return now.main or 0 end
+    return nil
+end
+
+local function whole(v) return type(v) == 'number' and v == math.floor(v) and v >= 0 and v <= 65535 end
+
+-- The saved rules as they should be: { on, when = { { id, value }... }, preset }. (A preset that's gone stays named: `known`
+-- says which there are, and SI.pick goes past a rule whose isn't.)
+function SI.clean(list)
+    local out = {}
+    for _, rule in ipairs(type(list) == 'table' and list or {}) do
+        if type(rule) == 'table' and type(rule.preset) == 'string' and #out < SI.RULES_MOST then
+            local when = {}
+            for _, each in ipairs(type(rule.when) == 'table' and rule.when or {}) do
+                local condition = type(each) == 'table' and SI.CONDITION[each.id] or nil
+                if condition ~= nil and #when < SI.WHEN_MOST and (condition.value == nil or whole(each.value)) then
+                    when[#when + 1] = { id = each.id, value = condition.value ~= nil and each.value or nil }
+                end
+            end
+            if #when > 0 then out[#out + 1] = { on = rule.on ~= false, when = when, preset = rule.preset } end
+        end
+    end
+    return out
+end
+
+function SI.fits(rule, now)
+    for _, each in ipairs(rule.when) do
+        if not SI.CONDITION[each.id].is(now, each.value) then return false end
+    end
+    return #rule.when > 0
+end
+
+-- The preset's id and the rule's place in the list; `default` and nil when none fits
+function SI.pick(rules, default, now, known)
+    for i, rule in ipairs(rules) do
+        if rule.on and known[rule.preset] ~= nil and SI.fits(rule, now) then return rule.preset, i end
+    end
+    return default, nil
+end
+
+return SI

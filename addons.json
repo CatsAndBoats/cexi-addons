@@ -667,6 +667,40 @@
       "updated": "2026-12-28T22:02:29Z",
       "manifest": "manifests/a_vanacam.json"
     },
+    "a_vanaglow": {
+      "launcher": {
+        "n": "vanaglow",
+        "a": "vekien",
+        "v": "1.0.0",
+        "d": "VanaGlow: glowing weapons and armour, fire, ice and other elements, weapon trails, light sabers, footprints and sparks, with presets that change by what you are doing.",
+        "l": "",
+        "sd": "-",
+        "p": false
+      },
+      "source": {
+        "repo": "CatsAndBoats/cexi-addons",
+        "track": "branch",
+        "ref": "main",
+        "sha": null,
+        "path": "addons/vanacore/vanaglow"
+      },
+      "install": "vanaglow",
+      "targets": [
+        "vanacore"
+      ],
+      "exclude": [],
+      "flags": {
+        "is_plugin": false,
+        "auto_win": false,
+        "auto_sd": false,
+        "locked": false,
+        "hide_on_vanacore": false
+      },
+      "inc": true,
+      "deps": [],
+      "updated": "2026-12-28T23:36:47Z",
+      "manifest": "manifests/a_vanaglow.json"
+    },
     "a_vanamaps": {
       "launcher": {
         "n": "vanamaps",

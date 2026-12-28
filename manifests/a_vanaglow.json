@@ -1,0 +1,81 @@
+{
+ "schema": 1,
+ "id": "a_vanaglow",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/vanacore/vanaglow/",
+ "files": {
+  "action.lua": {
+   "h": "c1beff",
+   "s": 3137
+  },
+  "apply.lua": {
+   "h": "08f5de",
+   "s": 8532
+  },
+  "fonts/Inter-Bold.ttf": {
+   "h": "9461e7",
+   "s": 420428
+  },
+  "fonts/Inter-Regular.ttf": {
+   "h": "6e3430",
+   "s": 411640
+  },
+  "fonts/Inter-SemiBold.ttf": {
+   "h": "b4bdaf",
+   "s": 419744
+  },
+  "fonts/LICENSE-Inter.txt": {
+   "h": "174b03",
+   "s": 4380
+  },
+  "fonts/LICENSE-Rajdhani.txt": {
+   "h": "061a0e",
+   "s": 4373
+  },
+  "fonts/Rajdhani-Bold.ttf": {
+   "h": "fb82c1",
+   "s": 400680
+  },
+  "fonts/Rajdhani-SemiBold.ttf": {
+   "h": "631daa",
+   "s": 390340
+  },
+  "framing.lua": {
+   "h": "1ec642",
+   "s": 2289
+  },
+  "gfx.lua": {
+   "h": "6d33b5",
+   "s": 38990
+  },
+  "icon.lua": {
+   "h": "23f629",
+   "s": 7983
+  },
+  "presets.lua": {
+   "h": "60e90b",
+   "s": 21612
+  },
+  "settings.lua": {
+   "h": "3ef43a",
+   "s": 12637
+  },
+  "situations.lua": {
+   "h": "212c15",
+   "s": 6111
+  },
+  "ui.lua": {
+   "h": "ccab1d",
+   "s": 44017
+  },
+  "vanaglow.lua": {
+   "h": "13b37d",
+   "s": 23784
+  },
+  "views.lua": {
+   "h": "d88133",
+   "s": 44931
+  }
+ }
+}

@@ -4,6 +4,7 @@
 local ADDONS = {
     vanaradio = { 'vanaradio', 'views', 'mini' }, vanacam = { 'vanacam', 'views', 'tools', 'controls' },
     vanamaps = { 'vanamaps', 'canvas', 'sidebar', 'minimap', 'controls', 'bestiary/card' }, vanasort = { 'vanasort', 'views' },
+    vanaglow = { 'vanaglow', 'views', 'settings' },
 }
 local failed, ran = 0, 0
 local function check(what, got, want)

@@ -16,6 +16,7 @@ the clients keep them, so a folder copies straight into place.
 | VanaMaps 1.3 | VanaCore | [`addons/vanacore/vanamaps`](addons/vanacore/vanamaps) | [releases](https://github.com/CatsAndBoats/cexi-addons/releases?q=%22releases%2Fdownload%2Fvanamaps%22&expanded=true) | Every zone's map as a window: pan and zoom, you and your party on it, zone lines into neighbouring zones, teleport crystals, pins with notes shared in chat, and a minimap you can shape, turn and fade; on CatsEyeXI, every zone's monsters with their spawn points and drops, who drops an item, and a card for the monster you target |
 | VanaRadio 1.4 | VanaCore | [`addons/vanacore/vanaradio`](addons/vanacore/vanaradio) | [releases](https://github.com/CatsAndBoats/cexi-addons/releases?q=%22releases%2Fdownload%2Fvanaradio%22&expanded=true) | The game's music as you like it: any song, swaps for towns, fields, dungeons, battle and the rest, and music for the zones that have none |
 | VanaCam 1.2 | VanaCore | [`addons/vanacore/vanacam`](addons/vanacore/vanacam) | [releases](https://github.com/CatsAndBoats/cexi-addons/releases?q=%22releases%2Fdownload%2Fvanacam%22&expanded=true) | The free camera as a photo studio (`/photo`, `/freecam`): lens, orbit, framing guides, weather, time and cloud speed, looks and depth of field, poses, a clean-shot shutter, and a sequencer for camera paths with the lens, sun, weather, time, focus and animation changing along them |
+| VanaGlow 1.0 | VanaCore | [`addons/vanacore/vanaglow`](addons/vanacore/vanaglow) | [releases](https://github.com/CatsAndBoats/cexi-addons/releases?q=%22releases%2Fdownload%2Fvanaglow%22&expanded=true) | A glow on your weapons and armour (`/vanaglow`, `/glow`), fire, ice and other elements on them, weapon trails, light sabers, footprints and sparks when you hit, as presets to save, share and switch by what you're doing |
 | VanaSort 1.1 | VanaCore | [`addons/vanacore/vanasort`](addons/vanacore/vanasort) | [releases](https://github.com/CatsAndBoats/cexi-addons/releases?q=%22releases%2Fdownload%2Fvanasort%22&expanded=true) | The game's own lists in your order (`/vanasort`, `/sort`): bags by type, slot, rarity or level with categories of your own, magic, trusts and abilities, and the main menu with the buttons you don't use hidden |
 
 Each folder has its own README with what it does, its commands and how it talks to the server.
@@ -27,8 +28,9 @@ Each folder has its own README with what it does, its commands and how it talks 
   example `/addon load auctionhouse-vanacore`. Add the same line to `Vanacore\scripts\boot.txt` to load it at start.
 
 Party Finder needs the server's Party Finder module (`party_finder` in the CatsEyeXI modules repo) and Clawmark
-its `target_marks` module; the Auction House, VanaMaps, VanaRadio, VanaCam and VanaSort run on any LandSandBoat server and need nothing server-side (VanaMaps' Monsters tab and card are CatsEyeXI's only: they read catseyexi.com, which lists the venture and manaburn camps once the modules' `dynamic_mob_spawns` is in).
+its `target_marks` module; the Auction House, VanaMaps, VanaRadio, VanaCam, VanaGlow and VanaSort run on any LandSandBoat server and need nothing server-side (VanaMaps' Monsters tab and card are CatsEyeXI's only: they read catseyexi.com, which lists the venture and manaburn camps once the modules' `dynamic_mob_spawns` is in).
 VanaSort needs a VanaCore newer than 0.9.55 to sort the game's lists.
+VanaGlow needs a VanaCore newer than 0.9.103; from 0.9.90 it has the glow on weapons alone.
 VanaMaps shows the XICombinedMaps pack's HD maps when the launcher's Combined Maps is installed, else the game's own.
 
 ## Addon packages (.vcaddon)
@@ -131,7 +133,7 @@ Addons are checked against the [addon policy](https://catseyexi.com/addon-policy
   Auction House and Clawmark (`<addon>/ui.lua`) from Party Finder's helpers (VanaMaps too), so they all look the same: change Party
   Finder, then run `python tools/make_ui.py` from anywhere. [`tools/gfx.lua`](tools/gfx.lua) is the standard for a
   Vana&lt;Addon&gt; window on top of it: the header and background, icons on their true middle, the dropdown with its search
-  box, switches, pills, sliders, tabs, hints. VanaRadio, VanaCam, VanaMaps and VanaSort have it as `gfx.lua`; change it in
+  box, switches, pills, sliders, tabs, hints. VanaRadio, VanaCam, VanaMaps, VanaGlow and VanaSort have it as `gfx.lua`; change it in
   `tools/`, never in an addon, and run `make_ui.py`. What only one addon has goes in its own `controls.lua`. A new addon
   is added to the list in `make_ui.py`. VanaMaps' `regions.lua`, `exits.lua` and `crystals.lua` are
   written from the server's source by `tools/make_vanamaps_regions.py`, `tools/make_vanamaps_exits.py` and
