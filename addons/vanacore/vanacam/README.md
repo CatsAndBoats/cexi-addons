@@ -15,8 +15,8 @@ power button goes back to your character and leaves the window open; the X close
     (or `/photo key weather` and so on): the key holds what is set now. The lock-on's position, the field of view, the sun,
     the hour and depth of field's strength and distance ease from key to key (the hour the short way round the clock); the
     weather, depth of field's focus and on/off are held until the next key. An animation key starts its clip at its time,
-    so a key after it strings the next one on (an animation other than the one before loads its files first); *Game's own*
-    as a key ends them. The last clip plays through once before the path ends, and a looping one runs on after it.
+    so a key after it strings the next one on (an animation other than the one before loads its files first); a key
+    set after *Stop* ends them. The last clip plays through once before the path ends, and a looping one runs on after it.
     Dragging the playhead shows the scene there, the clip posed at that frame. Click a key to select it (*Put it on now*,
     *Set to now*, *Delete*, and *Undo*, which puts deleted keys back one by one), drag it to retime it, double-click it to put it on; a track's name at the timeline's left
     switches it off without losing its keys. A sequence of scene keys alone leaves the camera to fly. An older sequence's
@@ -43,8 +43,9 @@ power button goes back to your character and leaves the window open; the X close
     VanaCore after 0.9.69).
     Type a name first, or it's named for them ("Gloom, 18:40"). *Presets* shows one again in any zone, *None* goes back
     to the zone's own, and the bin deletes the one that's on. `/photo weather save [name]` saves one with the window shut.
-  - **Character.** Any of your race's animations played on your character: play, pause, loop, a frame at a time, its
-    speed, which way you face. Star a clip to play it again with one click.
+  - **Character.** Any of your race's animations played on your character: play, pause, loop, the clip before or the next,
+    a frame at a time, its speed, which way you face. Under *Clip*, a sequence is the whole animation with its effects
+    and sounds (a weapon skill's is *main*, picked to begin with), a clip one motion of it. Star either to play it again with one click.
   - **World.** Nameplates, far scenery, far effects (fountains, lamps' flames and smoke played from ten times as far
     off), grass round the camera, and the interface hidden while a path plays.
   - **NPCs.** The server only sends the NPCs near your character, so a camera flown elsewhere finds the streets

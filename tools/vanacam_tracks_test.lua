@@ -75,11 +75,17 @@ local A = {
     list = function () return LIST end,
     pick = function () anim.picks = anim.picks + 1 anim.loaded = false return true end,
     play = function (stem, loop, speed) anim.stem, anim.frame, anim.paused = stem, 0, false anim.plays[#anim.plays + 1] = stem return true end,
-    now = function () if anim.stem == nil then return nil end return { stem = anim.stem, frame = anim.frame, frames = 61, rate = 1, paused = anim.paused } end,
+    label = function (key) return #key > 3 and key:sub(1, 4) or key end,
+    now = function ()
+        if anim.stem == nil then return nil end
+        if #anim.stem > 3 then return { stem = anim.stem, len = 2.5, frame = 0, frames = 0, rate = 0, paused = anim.paused } end
+        return { stem = anim.stem, frame = anim.frame, frames = 61, rate = 1, paused = anim.paused }
+    end,
     frame = function (f) anim.frame, anim.paused = f, true end,
     pause = function (on) anim.paused = on end,
     stop = function () anim.stem = nil end,
     playing = function () return anim.stem ~= nil end,
+    last = function () return anim.stem end,
 }
 
 local cfg = {}
@@ -179,7 +185,7 @@ check('duration to the last track key', SQ.duration(seq), 6)
 seq.tracks.anim.keys = {
     { t = 0.5, race = 2, cat = 'Emotes', entry = 'Wave', stem = 'wav', name = 'Wave', loop = false, speed = 1 },
     { t = 2.5, race = 2, cat = '', entry = '', stem = 'idl', name = 'Idle', loop = true, speed = 1 },
-    { t = 3.5, race = 2, cat = '', entry = '', stem = '', name = "Game's own", loop = true, speed = 1 },
+    { t = 3.5, race = 2, cat = '', entry = '', stem = '', name = 'Stop', loop = true, speed = 1 },
 }
 SQ.touch()
 local cs = vana.camera.state
@@ -224,7 +230,7 @@ check('snow made to fall', FX.snow_forced(), true)
 check('settling snow on', ini['graphics|weather.snow.settle'], '1')
 check('rain kept out', FX.rain_held(), false)
 frame(3.6)
-check("Game's own: the clip stopped", anim.stem, nil)
+check('a Stop key: the clip stopped', anim.stem, nil)
 frame(7)
 check('the end: stopped', st.playing, false)
 check('scene left as at the end', weather.held, 2)
@@ -597,6 +603,24 @@ check('... once', ak.loop, false)
 check('... at half speed', ak.speed, 0.5)
 check('... its race', ak.race, 2)
 near('... its length', ak.len, 2)
+
+-- a sequence (a whole animation, effects and sounds: it has a length and no frames)
+do
+    anim.stem = 'main:1'
+    TR.add_key('anim', true)
+    local key = TR.held(seq.tracks.anim, 2.05)
+    check('a sequence key: its sequence', key.stem, 'main:1')
+    check('... by its name', key.name, 'Dance: main')
+    anim.stem, anim.paused, key.len = nil, false, nil
+    TR.reset()
+    TR.apply(seq, key.t, false)
+    check('scrubbed onto it: started', anim.stem, 'main:1')
+    check('... and held at its start', anim.paused, true)
+    check('... its length learned', key.len, 2.5)
+    anim.stem, st.anim_stem = nil, 'main:1'
+    check('picked in the list and not played: a key that stops', (TR.capture('anim') or {}).stem, '')
+end
+
 check('/photo key finds tracks', TR.find('shadows') .. TR.find('Weather') .. TR.find('depth') .. TR.find('anim'), 'sunweatherdofanim')
 
 -- a copy of a sequence: after it, picked, and its keys its own

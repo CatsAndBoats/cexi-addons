@@ -97,7 +97,7 @@ return function (C)
             return true
         end,
         anim = function (k)
-            if type(k.stem) ~= 'string' or (k.stem ~= '' and #k.stem ~= 3) then return false end
+            if type(k.stem) ~= 'string' or (k.stem ~= '' and #k.stem ~= 3 and not k.stem:match('^....:%d+$')) then return false end
             if type(k.cat) ~= 'string' then k.cat = '' end
             if type(k.entry) ~= 'string' then k.entry = '' end
             if type(k.name) ~= 'string' then k.name = k.stem end
@@ -336,8 +336,10 @@ return function (C)
         return cat_name, entry_name
     end
 
-    -- how long the clip playing is at speed 1, seconds (what A.now() says of it): its `rate` frames go by in a thirtieth
+    -- how long the clip playing is at speed 1, seconds (what A.now() says of it): its `rate` frames go by in a thirtieth, a
+    -- sequence's seconds are its own
     local function clip_len(now)
+        if now.len ~= nil then return now.len end
         if now.rate <= 0 or now.frames <= 1 then return 0 end
         return (now.frames - 1) / (30 * now.rate)
     end
@@ -379,9 +381,10 @@ return function (C)
             local race = me ~= nil and tonumber(me.race) or nil
             local list = A.list(C.AD)
             local now = A.now()
-            local stem = now ~= nil and now.stem or st.anim_stem or ''
+            -- (what was played, not what's only picked in the list: nothing played, or stopped, is a key that stops it)
+            local stem = now ~= nil and now.stem or st.anim_pending or A.last() or ''
             local cat_name, entry_name = anim_names(list)
-            local name = stem == '' and "Game's own" or stem
+            local name = stem == '' and 'Stop' or A.label(stem)
             for _, clip in ipairs(st.anim_clips or {}) do
                 if clip[1] == stem and stem ~= '' then name = clip[2] end
             end
@@ -412,7 +415,7 @@ return function (C)
             local mode = k.mode == 1 and 'Player' or k.mode == 2 and 'Centre' or string.format(k.focus < 10 and 'Free %.1f' or 'Free %.0f', k.focus)
             return string.format('%s, %.0f px', mode, k.px)
         elseif id == 'anim' then
-            if k.stem == '' then return "Game's own" end
+            if k.stem == '' then return 'Stop' end
             local speed = math.abs(k.speed - 1) > 0.01 and string.format(' %.2fx', k.speed) or ''
             return k.name .. speed .. (k.loop and '' or ' (once)')
         end
@@ -544,6 +547,8 @@ return function (C)
             if k.loop then frame = frame % last else frame = math.min(frame, last) end
             A.frame(frame)
             if run then A.pause(false) end
+        elseif now ~= nil and now.len ~= nil and not run then
+            A.pause(true) -- (a sequence can't be put part way in: held at its start)
         end
         return true
     end

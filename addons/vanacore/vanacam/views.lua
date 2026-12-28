@@ -857,26 +857,44 @@ return function (C)
         C.A.pick(cat > 0 and list[cat][entry + 1] or nil)
     end
 
-    -- the Clip list: Game's own, then the picked animation's clips; made again as its files load and every 2 s (the
-    -- race's own are what the character has loaded, which the game changes: a weapon drawn, an emote)
+    -- what the Clip list starts on: main, the whole of a weapon skill; Basic's is Idle; else the first there is
+    local function clip_default(options)
+        local first
+        for _, o in ipairs(options) do
+            if o.header == nil then
+                if o[1]:sub(1, 5) == 'main:' or (st.anim_cat == 0 and o[1] == 'idl') then return o[1] end
+                first = first or o[1]
+            end
+        end
+        return first or ''
+    end
+
+    -- the Clip list: the picked animation's sequences (the whole of it, effects and sounds too) and its clips (one motion);
+    -- made again as its files load and every 2 s (the race's own are what the character has loaded, which the game changes: a
+    -- weapon drawn, an emote)
     local function clip_options(now)
         local A = C.A
         local key = st.anim_cat .. ':' .. st.anim_entry .. ':' .. tostring(st.anim_loaded) .. ':' .. math.floor(now / 2)
         if st.anim_clips_for ~= key or st.anim_clips == nil then
-            local options = { { '', st.anim_loaded and "Game's own" or 'Loading...' } }
+            local options = {}
             local found = false
             if st.anim_loaded then
-                for _, clip in ipairs(A.clips()) do
-                    options[#options + 1] = { clip[1], clip[2] }
-                    found = found or clip[1] == st.anim_stem
+                for _, kind in ipairs({ { 'Sequences', A.sequences() }, { 'Clips', A.clips() } }) do
+                    if #kind[2] > 0 then options[#options + 1] = { header = kind[1] } end
+                    for _, clip in ipairs(kind[2]) do
+                        options[#options + 1] = { clip[1], clip[2] }
+                        found = found or clip[1] == st.anim_stem
+                    end
                 end
             end
             -- (the one playing stays in the list while it plays, whatever the list is now)
-            if st.anim_stem ~= '' and not found then
-                if A.playing() then
-                    options[#options + 1] = { st.anim_stem, st.anim_stem }
+            if not st.anim_loaded then
+                options[1] = { st.anim_stem, 'Loading...' }
+            elseif not found then
+                if st.anim_stem ~= '' and (A.playing() or st.anim_pending ~= nil) then
+                    options[#options + 1] = { st.anim_stem, A.label(st.anim_stem) }
                 else
-                    st.anim_stem = ''
+                    st.anim_stem = clip_default(options)
                 end
             end
             st.anim_clips, st.anim_clips_for = options, key
@@ -954,23 +972,42 @@ return function (C)
         if moved and usable then anim_pick(list, st.anim_cat, picked) end
         y = y + S(ROW)
 
-        -- Clip: picked, it plays. After it: play or pause, Loop, Stop, and the star
+        -- Clip: a sequence or a clip; picked, it plays. After it: the clip before and the next, play or pause, Loop, Stop, and the star
         cy = y + S(ROW) / 2
-        G.label(dl, x, cy, CP.person, 'Clip', now ~= nil, usable, "The clip to play. Game's own puts your character back as the game has it.", S(LBL))
-        local tools_w = S(G.TOOL_W) * 4 + S(6)
-        local clips = usable and clip_options(ctx.now) or { { '', "Game's own" } }
-        picked, moved = G.dropdown(dl, '##vc_an_clip', cx, cy, cw - tools_w, clips, now ~= nil and now.stem or st.anim_stem, usable and st.anim_loaded)
+        G.label(dl, x, cy, CP.person, 'Clip', now ~= nil, usable, "What to play: a sequence is the whole animation with its effects and sounds, a clip one motion of it.", S(LBL))
+        local tools_w = S(G.TOOL_W) * 6 + S(6)
+        local clips = usable and clip_options(ctx.now) or {}
+        local shown = now ~= nil and now.stem or st.anim_stem
+        picked, moved = G.dropdown(dl, '##vc_an_clip', cx, cy, cw - tools_w, clips, shown, usable and st.anim_loaded)
+        -- (the arrows pass over the headings)
+        local turns, at = {}, nil
+        for _, clip in ipairs(clips) do
+            if clip.header == nil then
+                turns[#turns + 1] = clip[1]
+                if clip[1] == shown then at = #turns end
+            end
+        end
+        local bx = x + w - S(G.TOOL_W) * 6
+        local flips = usable and st.anim_loaded and #turns > 0
+        local step = 0
+        if G.tool(dl, '##vc_an_prev', bx, cy, CP.chev_left, false, flips, 'The one before') then step = -1 end
+        bx = bx + S(G.TOOL_W)
+        if G.tool(dl, '##vc_an_next', bx, cy, CP.chev_right, false, flips, 'The next one') then step = 1 end
+        bx = bx + S(G.TOOL_W)
+        if step ~= 0 and flips then
+            at = at or (step > 0 and 0 or 1) -- (from one not in the list: the first, or the last)
+            picked, moved = turns[(at - 1 + step) % #turns + 1], true
+        end
         if moved and usable then
             st.anim_stem, st.anim_clips_for = picked, nil
-            if picked == '' then A.stop() else A.play(picked, st.anim_loop, st.anim_speed) end
+            A.play(picked, st.anim_loop, st.anim_speed)
         end
-        local bx = x + w - S(G.TOOL_W) * 4
         local running = now ~= nil and not now.paused
-        if G.tool(dl, '##vc_an_play', bx, cy, running and CP.pause or CP.play, running, usable and st.anim_stem ~= '', 'Play or pause the clip') then
+        if G.tool(dl, '##vc_an_play', bx, cy, running and CP.pause or CP.play, running, usable and st.anim_loaded and st.anim_stem ~= '', 'Play or pause') then
             if now == nil then A.play(st.anim_stem, st.anim_loop, st.anim_speed) else A.pause(not now.paused) end
         end
         bx = bx + S(G.TOOL_W)
-        if G.tool(dl, '##vc_an_loop', bx, cy, CP.loop, st.anim_loop, usable, 'Loop: the clip plays over and over. Off, it plays once.') then
+        if G.tool(dl, '##vc_an_loop', bx, cy, CP.loop, st.anim_loop, usable, 'Loop: it plays over and over. Off, it plays once.') then
             st.anim_loop = not st.anim_loop
             A.loop(st.anim_loop)
         end
@@ -989,7 +1026,7 @@ return function (C)
             if starred then
                 table.remove(cfg.favs, starred)
             else
-                local label = st.anim_stem
+                local label = A.label(st.anim_stem)
                 for _, clip in ipairs(clips) do
                     if clip[1] == st.anim_stem then label = clip[2] end
                 end
@@ -1003,19 +1040,21 @@ return function (C)
 
         -- Frame: thirtieths of a second into the clip (a clip's own frames are its keys, `rate` of them a thirtieth)
         cy = y + S(ROW) / 2
-        local last, at = 1, 0
+        local last = 1
+        at = 0
         if now ~= nil and now.rate > 0 then
             last = math.max(1, math.ceil(now.frames / now.rate - 0.001) - 1)
             at = math.max(0, math.min(last, math.floor(now.frame / now.rate + 0.001)))
         end
-        G.label(dl, x, cy, CP.film, 'Frame', now ~= nil and now.paused, usable, 'The frame shown. Dragging it pauses the clip there.', S(LBL))
+        local framed = now ~= nil and not A.is_sequence(now.stem) -- (a sequence can't be moved through)
+        G.label(dl, x, cy, CP.film, 'Frame', framed and now.paused, usable, 'The frame shown, for a clip. Dragging it pauses the clip there.', S(LBL))
         local value, changed, _, reset = G.slider(dl, '##vc_an_frame', cx, cy, cw, at, 0, last,
-            { step = 1, text = now ~= nil and (at .. '/' .. last) or '-', enabled = now ~= nil, reset = now ~= nil and at > 0, reset_tip = 'The first frame' })
-        if now ~= nil and (changed or reset) then A.frame((reset and 0 or value) * now.rate) end
+            { step = 1, text = framed and (at .. '/' .. last) or '-', enabled = framed, reset = framed and at > 0, reset_tip = 'The first frame' })
+        if framed and (changed or reset) then A.frame((reset and 0 or value) * now.rate) end
         y = y + S(ROW)
 
         cy = y + S(ROW) / 2
-        G.label(dl, x, cy, CP.gauge, 'Speed', false, usable, 'How fast the clip plays: 1 is the game\'s own speed.', S(LBL))
+        G.label(dl, x, cy, CP.gauge, 'Speed', false, usable, 'How fast it plays: 1 is the game\'s own speed.', S(LBL))
         value, changed, _, reset = G.slider(dl, '##vc_an_speed', cx, cy, cw, st.anim_speed, 0.1, 2,
             { step = 0.05, text = string.format('%.2fx', st.anim_speed), enabled = usable, reset = math.abs(st.anim_speed - 1) > 0.01 })
         if reset then value, changed = 1, true end
