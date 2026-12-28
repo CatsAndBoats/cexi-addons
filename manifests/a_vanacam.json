@@ -6,12 +6,12 @@
  "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/vanacore/vanacam/",
  "files": {
   "anim.lua": {
-   "h": "0dc307",
-   "s": 20753
+   "h": "207645",
+   "s": 34359
   },
   "animdata.lua": {
-   "h": "c12cab",
-   "s": 131100
+   "h": "bee5f3",
+   "s": 136587
   },
   "controls.lua": {
    "h": "0037ac",
@@ -78,20 +78,20 @@
    "s": 18554
   },
   "tracks.lua": {
-   "h": "e65b77",
-   "s": 32036
+   "h": "b9d92b",
+   "s": 32443
   },
   "ui.lua": {
    "h": "16e3e0",
    "s": 43679
   },
   "vanacam.lua": {
-   "h": "4d83b5",
+   "h": "de44ee",
    "s": 39334
   },
   "views.lua": {
-   "h": "87a89b",
-   "s": 105900
+   "h": "250934",
+   "s": 107778
   },
   "weather.lua": {
    "h": "113bcc",
