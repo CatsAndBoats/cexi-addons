@@ -279,15 +279,18 @@ return function (C)
         { 'georgiab.ttf', 'Georgia Bold' }, { 'impact.ttf', 'Impact' }, { 'palab.ttf', 'Palatino Bold' }, { 'seguibl.ttf', 'Segoe UI Black' },
         { 'timesbd.ttf', 'Times New Roman Bold' }, { 'trebucbd.ttf', 'Trebuchet Bold' }, { 'verdanab.ttf', 'Verdana Bold' },
     }
+    local OWN = { rajdhani = 'Rajdhani-Bold.ttf', inter = 'Inter-Bold.ttf' }
     local loaded = {}
     local function font_path(id)
+        if OWN[id] then return vana.paths.addon .. '\\fonts\\' .. OWN[id] end
         local from, file = tostring(id):match('^(%a+):([^\\/:]+)$')
         if from == 'vanacore' then return vana.paths.install .. '\\fonts\\' .. file end
         if from == 'windows' then return (os.getenv('WINDIR') or 'C:\\Windows') .. '\\Fonts\\' .. file end
         return nil
     end
     function MM.letter_font(id)
-        if id == 'inter' then return F.bold end
+        -- (on a Japanese client the window's faces are all the Japanese font: the addon's own two are loaded for these)
+        if OWN[id] and not F.japanese_font then return id == 'inter' and F.bold or F.dispb end
         if loaded[id or ''] == nil then
             local path = font_path(id)
             local ok, font = false, nil

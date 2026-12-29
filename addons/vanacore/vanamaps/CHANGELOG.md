@@ -1,5 +1,12 @@
 # VanaMaps changes
 
+## 1.6.4 (2026-12-29)
+
+- **Zone names show on a Japanese client.** They were question marks in the zone list, the window's title and everywhere
+  else the map writes one. If the PC has no Japanese font, the names are in English.
+- **Japanese zone names work in chat and commands:** `/vmap zone` finds a zone by its Japanese name, and the map's own chat
+  lines show it. A shared pin's token has the zone's English name.
+
 ## 1.6.3 (2026-12-19)
 
 - **The Bestiary Card's side tab has the card's background:** the same panel and colours, and the Opacity and Background

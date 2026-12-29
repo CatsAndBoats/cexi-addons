@@ -44,7 +44,7 @@ Settings: settings\addons\vanamaps\settings.json; pins: settings\addons\vanamaps
 
 addon.name    = 'vanamaps'
 addon.author  = 'Carver'
-addon.version = '1.6.3'
+addon.version = '1.6.4'
 addon.desc    = 'VanaMaps: interactive maps of every zone, with pins you can share in chat; on CatsEyeXI, every zone\'s monsters and a card for the one you target.'
 
 local imgui = vana.imgui
@@ -169,7 +169,7 @@ end
 VANAMAPS = C -- (this addon's own Lua state: for a test's eyes, through VanaCore's MCP)
 
 local function clock() return vana.time.clock() end
-local function say(text) vana.chat.write('[VanaMaps] ' .. text, 106) end
+local function say(text) vana.chat.write(vana.encoding.to_shift_jis('[VanaMaps] ' .. text), 106) end -- (a Japanese zone's name is in it)
 local function fail(where, err) vana.log('vanamaps ' .. where .. ': ' .. tostring(err)) end
 C.say, C.fail = say, fail
 
@@ -215,11 +215,24 @@ end
 -- Zones
 -------------------------------------------------------------------------------
 
+-- A Japanese client: its zone names are kana and kanji, so the fonts are chosen to have them (F.want_japanese, ui.lua).
+-- Decided as the kit loads its fonts, whichever draws first: the map or the Bestiary's card.
+local kit_frame = U.frame
+function U.frame(...)
+    if F.loaded then return kit_frame(...) end
+    local ok, s = pcall(vana.ashita.string, 'zones.names', 100) -- (West Ronfaure)
+    F.want_japanese = ok and type(s) == 'string' and s:find('[\129-\159\224-\252]') ~= nil
+    local ready = kit_frame(...)
+    -- no Japanese font on this PC (Windows has them; Wine may not): the names in English rather than as question marks
+    if F.want_japanese and not F.japanese_font then C.names_in, C.zone_names = 2, {} end
+    return ready
+end
+
 function C.zone_name(id)
     local n = C.zone_names[id]
     if n then return n end
     -- the game's own name first (it has the apostrophes: "Chateau d'Oraguille"), then VanaCore's table
-    local ok, s = pcall(vana.ashita.string, 'zones.names', id)
+    local ok, s = pcall(vana.ashita.string, 'zones.names', id, C.names_in)
     n = ok and type(s) == 'string' and s ~= '' and vana.encoding.from_shift_jis(s) or nil
     if n == nil or n == '' then
         local ok2, row = pcall(function () return vana.gamedata.zones[id] end)
@@ -650,7 +663,9 @@ function C.square(pin)
 end
 
 function C.token(pin)
-    return K.token(pin, C.zone_name(pin.zone), C.square(pin))
+    -- (in English: the token is plain ASCII, and a Japanese name would leave nothing of itself in it)
+    local ok, name = pcall(vana.ashita.string, 'zones.names', pin.zone, 2)
+    return K.token(pin, ok and type(name) == 'string' and name ~= '' and name or C.zone_name(pin.zone), C.square(pin))
 end
 
 local CHANNELS = {
@@ -1235,10 +1250,10 @@ local function draw_header(dl, x, y, w, win_h, t)
     local sx = x + S(43)
     local room = right - sx
     local title = U.fit(name, F.dispb, T.h1, math.max(S(20), room))
-    if title == name then
+    if title == name and not title:find('[\128-\255]') then
         U.gradient_text(dl, sx, mid - S(10.5), title, P.text, U.mix(P.accent, P.text, 0.35), F.dispb, T.h1)
     else
-        U.text(dl, sx, mid - S(10.5), title, P.text, F.dispb, T.h1) -- (the gradient goes by the byte, and would break the ellipsis)
+        U.text(dl, sx, mid - S(10.5), title, P.text, F.dispb, T.h1) -- (the gradient goes by the byte, and would break the ellipsis or a Japanese name)
     end
     local tw = U.measure(title, F.dispb, T.h1)
     sx, room = sx + tw + S(14), room - tw - S(14)
@@ -2084,7 +2099,7 @@ vana.events.on('command', function (e)
     local cmd = (args[1] or ''):lower()
     if cmd ~= '/vanamaps' and cmd ~= '/vmap' and cmd ~= '/vmaps' then return end
     local what = (args[2] or 'toggle'):lower()
-    local rest = e.command:match('^%S+%s+%S+%s+(.-)%s*$') or ''
+    local rest = vana.encoding.from_shift_jis(e.command:match('^%S+%s+%S+%s+(.-)%s*$') or '')
     if not in_world() then
         say('log a character in first')
         return true
