@@ -306,7 +306,10 @@ PR.STARTERS = {
     elemental('fire', 'Element: fire'), elemental('ice', 'Element: ice'), elemental('wind', 'Element: wind'),
     elemental('earth', 'Element: earth'), elemental('lightning', 'Element: lightning'), elemental('water', 'Element: water'),
     elemental('light', 'Element: light'), elemental('dark', 'Element: dark'),
+    starter('no_glow', 'No glow', {}), -- nothing at all, for a situation or the Default
 }
+-- The ones that came after 1.0: who has presets already is given each once (vanaglow.lua)
+PR.LATER = { no_glow = true }
 
 -------------------------------------------------------------------------------
 -- To share

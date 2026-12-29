@@ -4,7 +4,7 @@ A glow on your weapons and armour, fire, ice and the other elements on them, tra
 with `/vanaglow` or `/glow`.
 
 How it all looks is a **preset**. One of them is your **Default**, and situations put another on by what you're doing.
-There are fifteen to start with, and you can make your own, copy one, rename it, delete it or share it. Only your own game
+There are sixteen to start with, one of them *No glow* for when you want nothing on, and you can make your own, copy one, rename it, delete it or share it. Only your own game
 shows any of it, and nothing is sent to the server.
 
 ## Glow

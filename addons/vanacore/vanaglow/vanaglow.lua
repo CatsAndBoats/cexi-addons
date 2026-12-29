@@ -29,7 +29,7 @@ footprints are in settings\addons\vanaglow\pictures\.
 
 addon.name    = 'vanaglow'
 addon.author  = 'vekien'
-addon.version = '1.2.0'
+addon.version = '1.2.1'
 addon.desc    = 'VanaGlow: glowing weapons and armour, fire, ice and other elements, weapon trails, light sabers, footprints and sparks, with presets that change by what you are doing.'
 
 if vana.imgui == nil then
@@ -101,6 +101,30 @@ function V.save_preset(id)
     return ok
 end
 
+-- A preset VanaGlow has come to start with since these were made, given once: given.json says which were, so that one deleted
+-- stays deleted
+local function give_later(found, fresh)
+    local text = vana.settings.read('given.json')
+    local given = text ~= nil and vana.json.decode(text) or nil
+    if type(given) ~= 'table' then given = {} end
+    local add, names = {}, {}
+    for _, preset in pairs(found) do names[preset.name:lower()] = true end
+    for _, each in ipairs(PR.STARTERS) do
+        if PR.LATER[each.id] and given[each.id] ~= true then
+            given[each.id] = true
+            add[#add + 1] = each
+        end
+    end
+    if #add == 0 or not vana.settings.write('given.json', vana.json.encode(given)) or fresh then return end
+    for _, each in ipairs(add) do
+        if not names[each.preset.name:lower()] and vana.settings.read(file_of(each.id)) == nil then
+            found[each.id] = PR.copy(each.preset)
+            V.presets = found
+            V.save_preset(each.id)
+        end
+    end
+end
+
 function V.read_presets()
     local folder = vana.settings.folder()
     local names = folder ~= nil and vana.fs.list(folder .. '\\presets', '[a-z0-9_]+\\.json') or {}
@@ -121,6 +145,7 @@ function V.read_presets()
         V.presets = found
         for _, each in ipairs(PR.STARTERS) do V.save_preset(each.id) end
     end
+    give_later(found, not any)
     V.presets = found
     relist()
 end

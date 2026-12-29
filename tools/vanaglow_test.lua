@@ -136,7 +136,7 @@ do
     local ids = {}
     for _, each in ipairs(PR.STARTERS) do
         check(each.id .. ' is clean', encode(PR.clean(each.preset)), encode(each.preset))
-        check(each.id .. ' shows', PR.shows(each.preset), true)
+        check(each.id .. ' shows, or is No glow', PR.shows(each.preset), each.id ~= 'no_glow')
         check(each.id .. ' is there once', ids[each.id], nil)
         ids[each.id] = true
         local text = encode(PR.pack({ each.preset }))
@@ -930,13 +930,39 @@ do
     check('unloaded: nothing', next(seen.saber), nil)
 
     -- again, with everything gone but one, and its settings spoilt
-    for name in pairs(files) do if name ~= 'presets/frost.json' then files[name] = nil end end
+    for name in pairs(files) do if name ~= 'presets/frost.json' and name ~= 'given.json' then files[name] = nil end end
     saved.data.default, saved.data.picked, saved.data.rules, saved.data.icon, saved.data.resolution, saved.data.scale = 'gone', 5, 'x', 7, 'high', nil
     saved.data.w, saved.data.h = nil, 'tall'
     start()
     frames(4)
     check('the presets deleted stay deleted', count(), 1)
     check('one there is is the Default', saved.data.default, 'frost')
+
+    -- presets from before No glow: given once, and not over one of theirs
+    raise('unload')
+    files['given.json'] = nil
+    start()
+    check('No glow is given', count(), 2)
+    check('and shows nothing', PR.shows(preset('no_glow')), false)
+    saved.data.default = 'no_glow'
+    frames(10)
+    check('nothing glows with it', next(seen.glow) == nil and next(seen.trail) == nil and next(seen.saber) == nil and next(seen.element) == nil, true)
+    saved.data.default = 'frost'
+    raise('unload')
+    files['presets/no_glow.json'] = nil
+    start()
+    check('deleted, it stays deleted', count(), 1)
+    raise('unload')
+    files['given.json'], files['presets/mine.json'] = nil, encode(PR.pack({ { name = 'no GLOW' } }))
+    start()
+    check('one of that name already: none given', count(), 2)
+    raise('unload')
+    files['given.json'], files['presets/mine.json'], files['presets/no_glow.json'] = nil, nil, 'spoilt'
+    start()
+    check('a file of that name is left as it is', files['presets/no_glow.json'], 'spoilt')
+    check('and the log says so', #logs == 1 and logs[1]:find('no_glow.json', 1, true) ~= nil, true)
+    logs[1] = nil
+    files['presets/no_glow.json'] = nil
 
     -- a VanaCore from before the elements: all the rest
     raise('unload')
