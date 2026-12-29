@@ -35,6 +35,7 @@ SLUGS = {
     "auctionhouse-vanacore": "auction-house",
     "clawmark-vanacore": "clawmarks",
     "vanacam": "vanacam",
+    "vanaglow": "vanaglow",
     "vanamaps": "vanamaps",
     "vanaradio": "vanaradio",
     "vanasort": "vanasort",
