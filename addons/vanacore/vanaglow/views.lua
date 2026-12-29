@@ -558,7 +558,7 @@ return function (V)
     local JOBS = {}
     for i, job in ipairs(SI.JOBS) do JOBS[i] = { i, job } end
 
-    local PICKS = { job = JOBS, weapon = SI.WEAPONS, enspell = SI.ENSPELLS } -- the values picked from a list
+    local PICKS = { job = JOBS, weapon = SI.WEAPONS, enspell = SI.ENSPELLS, rune = SI.RUNES } -- the values picked from a list
 
     -- one condition of a rule, its value beside it; true when it's to go
     local function draw_condition(dl, key, each, x, cy)

@@ -204,6 +204,23 @@ do
     check('no buffs known', fits('enspell', { enspells = SI.enspells(nil, {}) }, 0), false)
     check('nothing known yet', fits('enspell', nil, 1), false)
     check('any to start with', SI.value('enspell', {}), 0)
+    -- runes: { what's on } after { what's on }..., and the one that leads
+    for _, each in ipairs({
+        { 1, { 523 } }, { 8, { 33, 530, 255, -1 } }, { 2, { 523 }, { 523, 524 } }, { 1, { 524 }, { 523, 524 } }, { 1, { 523, 523 }, { 523, 523, 524 } },
+        { 3, { 523 }, { 523, 524 }, { 523, 524, 525 } }, { 2, { 523, 523 }, { 523, 523, 524 }, { 523, 524, 524 } }, { 3, { 525 }, { 525, 523 }, { 525 } },
+        { 1, { 523, 523, 524 }, { 523, 524 } , { 523, 524, 523 } }, { nil, { 523 }, {} }, { nil, { 522, 531, 94 } }, { 4, { 523 }, {}, { 526 } },
+        { 5, { 527, 527, 528 }, { 527, 528, 529 }, { 527, 527, 528 } },
+    }) do
+        local on = {}
+        for n = 2, #each do on = SI.runes(each[n], on) end
+        local what = 'runes ' .. encode({ select(2, unpack(each, 1, #each)) })
+        check(what, on.lead, each[1])
+        check(what .. ' any', fits('rune', { runes = on }, 0), each[1] ~= nil)
+        for v = 1, 8 do check(what .. ' ' .. v, fits('rune', { runes = on }, v), v == each[1]) end
+        check(what .. ' to start with', SI.value('rune', { runes = on }), each[1] or 0)
+    end
+    check('no buffs known: no rune', SI.runes(nil, {}).lead, nil)
+    check('nothing known yet: no rune', fits('rune', nil, 0), false)
     check('no time yet: not day', SI.fits({ when = { { id = 'day' } } }, { kind = 'field' }), false)
     check('no time yet: not night', SI.fits({ when = { { id = 'night' } } }, { kind = 'field' }), false)
     local rules = SI.clean({
@@ -788,6 +805,14 @@ do
     status_effects = { 33, 277 }
     frames(40)
     check('Enfire is on', status():find('(Enfire)', 1, true) ~= nil, true)
+    saved.data.rules[1].when[1] = { id = 'rune', value = 2 }
+    status_effects = { 523 }
+    frames(40)
+    check('Ignis is not Gelus', status():find('Gelus', 1, true), nil)
+    status_effects = { 523, 524 }
+    frames(40)
+    check('Gelus is on', status():find('(Gelus)', 1, true) ~= nil, true)
+    saved.data.rules[1].when[1] = { id = 'enspell', value = 1 }
     status_effects = {}
     frames(40)
     check('and worn off', status():find('(Enfire)', 1, true), nil)

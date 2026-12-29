@@ -78,11 +78,15 @@ to four things at once, so "in battle" and "at night" can have its own.
 | **Time** | Daytime, night time |
 | **Company** | In a party, alone |
 | **Place** | Outdoors, indoors, in a town, in the field, in a dungeon, in your Mog House, in this zone |
-| **Character** | Main job, weapon type, an enspell on you, this main weapon |
+| **Character** | Main job, weapon type, an enspell on you, a Rune Fencer's rune on you, this main weapon |
 
 **Enspell on** is for any enspell, or one of them: Enfire, Enblizzard, Enaero, Enstone, Enthunder, Enwater, Enlight, Endark, Endrain or
 Enaspir. It doesn't matter who put it on you: your own spell, a summoner's avatar, a friend or an item. The II versions count as the
 same one.
+
+**Rune on** is for any of a Rune Fencer's runes, or one: Ignis (fire), Gelus (ice), Flabra (wind), Tellus (earth), Sulpor
+(lightning), Unda (water), Lux (light) or Tenebrae (dark). With different runes on at once it goes by the one you have most of, or
+the newest when you have as many of each.
 
 Dungeons count as indoors. Daytime is 6:00 to 18:00.
 

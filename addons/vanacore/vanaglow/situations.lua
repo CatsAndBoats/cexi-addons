@@ -14,6 +14,7 @@ Nothing here touches the game (tools/vanaglow_test.lua runs it alone): what's go
   now.main       the main weapon's item id, 0 for none
   now.skill      its skill's number
   now.enspells   which enspells are on the player, { [their place in SI.ENSPELLS] = true }
+  now.runes      the Rune Fencer's runes on the player (SI.runes); .lead is the one that counts, its place in SI.RUNES
 --]]
 
 local SI = {}
@@ -49,7 +50,33 @@ function SI.enspells(buffs, out)
     return out
 end
 
--- The conditions, under their headings. `value`: it asks for one ('job', 'weapon', 'item', 'zone', 'enspell').
+-- 0 is any of them. In the order of their status effects, 523 on.
+SI.RUNES = { { 0, 'Any rune' }, { 1, 'Ignis' }, { 2, 'Gelus' }, { 3, 'Flabra' }, { 4, 'Tellus' }, { 5, 'Sulpor' }, { 6, 'Unda' }, { 7, 'Lux' }, { 8, 'Tenebrae' } }
+-- Up to three are on at once, alike or not. The one there's most of leads; of as many, the newest. The status effects aren't in
+-- the order they came, so the newest is the one there's more of than at the last look: `was` is what that gave.
+function SI.runes(buffs, was)
+    local out, most = { newest = was.newest }, 0
+    for i = 1, #SI.RUNES - 1 do out[i] = 0 end
+    for _, buff in ipairs(buffs or {}) do
+        local i = buff - 522
+        if out[i] ~= nil then out[i] = out[i] + 1 end
+    end
+    for i = 1, #SI.RUNES - 1 do
+        if out[i] > (was[i] or 0) then out.newest = i end
+        most = math.max(most, out[i])
+    end
+    if most == 0 then return out end
+    if out[out.newest] == most then
+        out.lead = out.newest
+    elseif was.lead ~= nil and out[was.lead] == most then
+        out.lead = was.lead
+    else
+        for i = 1, #SI.RUNES - 1 do if out[i] == most then out.lead = i break end end
+    end
+    return out
+end
+
+-- The conditions, under their headings. `value`: it asks for one ('job', 'weapon', 'item', 'zone', 'enspell', 'rune').
 SI.CONDITIONS = {
     { header = 'Doing' },
     { id = 'battle', name = 'In battle', is = function (now) return now.status == 1 end },
@@ -78,6 +105,10 @@ SI.CONDITIONS = {
         local on = now.enspells or {}
         return v == 0 and next(on) ~= nil or on[v] == true
     end },
+    { id = 'rune', name = 'Rune on', value = 'rune', is = function (now, v)
+        local lead = now.runes ~= nil and now.runes.lead or nil
+        return lead ~= nil and (v == 0 or v == lead)
+    end },
     { id = 'item', name = 'This main weapon', value = 'item', is = function (now, v) return now.main == v and v ~= 0 end },
 }
 SI.CONDITION = {}
@@ -97,6 +128,7 @@ function SI.value(id, now)
     end
     if kind == 'item' then return now.main or 0 end
     if kind == 'enspell' then return next(now.enspells or {}) or 0 end
+    if kind == 'rune' then return now.runes ~= nil and now.runes.lead or 0 end
     return nil
 end
 
