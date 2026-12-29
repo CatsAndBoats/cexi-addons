@@ -13,6 +13,7 @@ Nothing here touches the game (tools/vanaglow_test.lua runs it alone): what's go
   now.job        main job's number
   now.main       the main weapon's item id, 0 for none
   now.skill      its skill's number
+  now.enspells   which enspells are on the player, { [their place in SI.ENSPELLS] = true }
 --]]
 
 local SI = {}
@@ -34,7 +35,21 @@ SI.WEAPONS = {
 SI.JOBS = { 'WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'BRD', 'RNG', 'SAM', 'NIN', 'DRG', 'SMN', 'BLU',
             'COR', 'PUP', 'DNC', 'SCH', 'GEO', 'RUN' }
 
--- The conditions, under their headings. `value`: it asks for one ('job', 'weapon', 'item', 'zone').
+-- 0 is any of them. The status effects that go with each, whoever or whatever put it there: a spell, a summon, an item.
+SI.ENSPELLS = { { 0, 'Any enspell' }, { 1, 'Enfire' }, { 2, 'Enblizzard' }, { 3, 'Enaero' }, { 4, 'Enstone' }, { 5, 'Enthunder' }, { 6, 'Enwater' },
+    { 7, 'Enlight' }, { 8, 'Endark' }, { 9, 'Endrain' }, { 10, 'Enaspir' } }
+local ENSPELL_OF = { [94] = 1, [95] = 2, [96] = 3, [97] = 4, [98] = 5, [99] = 6, [274] = 7, [277] = 1, [278] = 2, [279] = 3, [280] = 4, [281] = 5,
+    [282] = 6, [288] = 8, [487] = 9, [488] = 10 }
+-- Which of them are among these status effects (vana.game.player().buffs), into `out`
+function SI.enspells(buffs, out)
+    for i = 1, #SI.ENSPELLS - 1 do out[i] = nil end
+    for _, buff in ipairs(buffs or {}) do
+        if ENSPELL_OF[buff] ~= nil then out[ENSPELL_OF[buff]] = true end
+    end
+    return out
+end
+
+-- The conditions, under their headings. `value`: it asks for one ('job', 'weapon', 'item', 'zone', 'enspell').
 SI.CONDITIONS = {
     { header = 'Doing' },
     { id = 'battle', name = 'In battle', is = function (now) return now.status == 1 end },
@@ -59,6 +74,10 @@ SI.CONDITIONS = {
     { header = 'Character' },
     { id = 'job', name = 'Main job', value = 'job', is = function (now, v) return now.job == v end },
     { id = 'weapon', name = 'Weapon type', value = 'weapon', is = function (now, v) return now.skill == v end },
+    { id = 'enspell', name = 'Enspell on', value = 'enspell', is = function (now, v)
+        local on = now.enspells or {}
+        return v == 0 and next(on) ~= nil or on[v] == true
+    end },
     { id = 'item', name = 'This main weapon', value = 'item', is = function (now, v) return now.main == v and v ~= 0 end },
 }
 SI.CONDITION = {}
@@ -77,6 +96,7 @@ function SI.value(id, now)
         return 3
     end
     if kind == 'item' then return now.main or 0 end
+    if kind == 'enspell' then return next(now.enspells or {}) or 0 end
     return nil
 end
 

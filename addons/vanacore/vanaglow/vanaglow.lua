@@ -29,7 +29,7 @@ footprints are in settings\addons\vanaglow\pictures\.
 
 addon.name    = 'vanaglow'
 addon.author  = 'vekien'
-addon.version = '1.0.0'
+addon.version = '1.1.0'
 addon.desc    = 'VanaGlow: glowing weapons and armour, fire, ice and other elements, weapon trails, light sabers, footprints and sparks, with presets that change by what you are doing.'
 
 if vana.imgui == nil then
@@ -281,6 +281,8 @@ local function look_round(zone, job, status, hpp)
         weapon.id, weapon.skill = now.main, item ~= nil and item.skill or 0
     end
     now.skill = now.main == 0 and 1 or weapon.skill -- (bare hands are hand-to-hand)
+    local player = vana.game.player()
+    now.enspells = SI.enspells(player ~= nil and player.buffs or nil, now.enspells or {})
     party = {}
     local all = vana.game.party()
     now.party = 1
@@ -337,8 +339,8 @@ end
 local names = {}
 function V.value_name(kind, value)
     if kind == 'job' then return SI.JOBS[value] or '?' end
-    if kind == 'weapon' then
-        for _, each in ipairs(SI.WEAPONS) do if each[1] == value then return each[2] end end
+    if kind == 'weapon' or kind == 'enspell' then
+        for _, each in ipairs(kind == 'weapon' and SI.WEAPONS or SI.ENSPELLS) do if each[1] == value then return each[2] end end
         return '?'
     end
     local key = kind .. value

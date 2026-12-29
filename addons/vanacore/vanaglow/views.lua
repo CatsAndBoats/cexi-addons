@@ -558,6 +558,8 @@ return function (V)
     local JOBS = {}
     for i, job in ipairs(SI.JOBS) do JOBS[i] = { i, job } end
 
+    local PICKS = { job = JOBS, weapon = SI.WEAPONS, enspell = SI.ENSPELLS } -- the values picked from a list
+
     -- one condition of a rule, its value beside it; true when it's to go
     local function draw_condition(dl, key, each, x, cy)
         local id, changed = G.dropdown(dl, key .. '_is', x, cy, S(150), WHAT, each.id)
@@ -566,8 +568,8 @@ return function (V)
             V.changed()
         end
         local kind, vx = SI.CONDITION[each.id].value, x + S(156)
-        if kind == 'job' or kind == 'weapon' then
-            local value, picked = G.dropdown(dl, key .. '_value', vx, cy, S(104), kind == 'job' and JOBS or SI.WEAPONS, each.value)
+        if PICKS[kind] ~= nil then
+            local value, picked = G.dropdown(dl, key .. '_value', vx, cy, S(104), PICKS[kind], each.value)
             if picked and value ~= each.value then
                 each.value = value
                 V.changed()

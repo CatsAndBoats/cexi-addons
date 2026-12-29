@@ -190,6 +190,20 @@ do
         { 'job', nil, true, 1 }, { 'job', nil, false, 2 }, { 'weapon', nil, true, 2 }, { 'item', nil, true, 16465 }, { 'item', { main = 0 }, false, 0 },
     }) do check(each[1] .. ' ' .. encode(each[2] or {}), fits(each[1], each[2], each[4]), each[3]) end
     fits('day', { minute = nil })
+    for buff, value in pairs({ [94] = 1, [277] = 1, [95] = 2, [96] = 3, [97] = 4, [98] = 5, [281] = 5, [99] = 6, [274] = 7, [288] = 8, [487] = 9, [488] = 10 }) do
+        local on = SI.enspells({ 33, buff, 255, -1 }, { [3] = true, [9] = true })
+        local n = 0
+        for _ in pairs(on) do n = n + 1 end
+        check('enspell of status ' .. buff, tostring(on[value]) .. n, 'true1')
+        check('and it fits', fits('enspell', { enspells = on }, value), true)
+        check('any fits', fits('enspell', { enspells = on }, 0), true)
+        check('another does not', fits('enspell', { enspells = on }, value % 10 + 1), false)
+        check('to start with', SI.value('enspell', { enspells = on }), value)
+    end
+    check('no enspell: not any', fits('enspell', { enspells = SI.enspells({ 33, 416, 162, 255 }, {}) }, 0), false)
+    check('no buffs known', fits('enspell', { enspells = SI.enspells(nil, {}) }, 0), false)
+    check('nothing known yet', fits('enspell', nil, 1), false)
+    check('any to start with', SI.value('enspell', {}), 0)
     check('no time yet: not day', SI.fits({ when = { { id = 'day' } } }, { kind = 'field' }), false)
     check('no time yet: not night', SI.fits({ when = { { id = 'night' } } }, { kind = 'field' }), false)
     local rules = SI.clean({
@@ -268,6 +282,7 @@ do
     local now, server = 100, 1009810800 + 86400 * 30
     local me = { id = 1001, zone = 100, job = 1, status = 0, hpp = 90, index = 1024 }
     local mates, entities, bag, item_skill = {}, {}, {}, 2
+    local status_effects = {}
     local worn = { [0] = { container = 0, index = 0 } }
     local seen = { glow = {}, trail = {}, saber = {}, element = {}, footprints = {}, sparks = {} }
 
@@ -340,6 +355,7 @@ do
         packets = { last = function () return ('\0'):rep(0x80) .. (me.mog and '\1' or '\2') .. ('\0'):rep(40) end },
         gamedata = { zones = { [100] = { type_names = { 'outdoors' } }, [230] = { type_names = { 'city' } }, [140] = { type_names = { 'dungeon' } } } },
         game = {
+            player = function () return { buffs = status_effects } end,
             self = function () if me.id == nil then return nil end return me.id, me.zone, me.job, 75, 2, 37, me.status, 0, 100, 100, 0, me.hpp, 100 end,
             party = function ()
                 local members = { { active = true, id = me.id, target_index = me.index } }
@@ -762,6 +778,20 @@ do
         saved.data.rules[1].when[1] = { id = id, value = require('situations').value(id, { job = 3, skill = 2, main = 5, zone = 100 }) }
         frames(2)
     end
+    -- an enspell cast on the player, by whoever
+    local before = saved.data.rules[1].preset
+    local function status() command('/vanaglow status') return chat[#chat] end
+    saved.data.rules[1].when[1], saved.data.rules[1].preset = { id = 'enspell', value = 1 }, 'saber_blue'
+    status_effects = { 33, 95 }
+    frames(40)
+    check('Enblizzard is not Enfire', status():find('Enfire', 1, true), nil)
+    status_effects = { 33, 277 }
+    frames(40)
+    check('Enfire is on', status():find('(Enfire)', 1, true) ~= nil, true)
+    status_effects = {}
+    frames(40)
+    check('and worn off', status():find('(Enfire)', 1, true), nil)
+    saved.data.rules[1].when[1], saved.data.rules[1].preset = { id = 'zone', value = 1 }, before
     press('##vg_rule1_1_here')
     check('the zone in hand', saved.data.rules[1].when[1].value, 100)
     saved.data.rules[1].when = { { id = 'battle' } }
