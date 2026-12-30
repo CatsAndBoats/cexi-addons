@@ -18,6 +18,7 @@ the clients keep them, so a folder copies straight into place.
 | VanaCam 1.2 | VanaCore | [`addons/vanacore/vanacam`](addons/vanacore/vanacam) | [releases](https://github.com/CatsAndBoats/cexi-addons/releases?q=%22releases%2Fdownload%2Fvanacam%22&expanded=true) | The free camera as a photo studio (`/photo`, `/freecam`): lens, orbit, framing guides, weather, time and cloud speed, looks and depth of field, poses, a clean-shot shutter, and a sequencer for camera paths with the lens, sun, weather, time, focus and animation changing along them |
 | VanaGlow 1.2 | VanaCore | [`addons/vanacore/vanaglow`](addons/vanacore/vanaglow) | [releases](https://github.com/CatsAndBoats/cexi-addons/releases?q=%22releases%2Fdownload%2Fvanaglow%22&expanded=true) | A glow on your weapons and armour (`/vanaglow`, `/glow`), fire, ice and other elements on them, weapon trails, light sabers, footprints and sparks when you hit, as presets to save, share and switch by what you're doing |
 | VanaSort 1.1 | VanaCore | [`addons/vanacore/vanasort`](addons/vanacore/vanasort) | [releases](https://github.com/CatsAndBoats/cexi-addons/releases?q=%22releases%2Fdownload%2Fvanasort%22&expanded=true) | The game's own lists in your order (`/vanasort`, `/sort`): bags by type, slot, rarity or level with categories of your own, magic, trusts and abilities, and the main menu with the buttons you don't use hidden |
+| VanaTemplates 0.1 | VanaCore | [`addons/vanacore/vanatemplates`](addons/vanacore/vanatemplates) | [releases](https://github.com/CatsAndBoats/cexi-addons/releases?q=%22releases%2Fdownload%2Fvanatemplates%22&expanded=true) | For addon makers: starting points for a UI of your own (`/vanatemplates`), with a main menu, macro bar and inventory, small examples to copy and a guide |
 
 Each folder has its own README with what it does, its commands and how it talks to the server.
 
@@ -31,6 +32,7 @@ Party Finder needs the server's Party Finder module (`party_finder` in the CatsE
 its `target_marks` module; the Auction House, VanaMaps, VanaRadio, VanaCam, VanaGlow and VanaSort run on any LandSandBoat server and need nothing server-side (VanaMaps' Monsters tab and card are CatsEyeXI's only: they read catseyexi.com, which lists the venture and manaburn camps once the modules' `dynamic_mob_spawns` is in).
 VanaSort needs a VanaCore newer than 0.9.55 to sort the game's lists.
 VanaGlow needs a VanaCore newer than 0.9.103; from 0.9.90 it has the glow on weapons alone.
+VanaTemplates needs VanaCore 0.9.109 or newer. It's made to be changed, so the launcher doesn't offer or update it: get it from its release.
 VanaMaps shows the XICombinedMaps pack's HD maps when the launcher's Combined Maps is installed, else the game's own.
 
 ## Addon packages (.vcaddon)

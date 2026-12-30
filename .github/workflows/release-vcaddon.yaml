@@ -33,6 +33,7 @@ on:
           - vanaradio
           - vanasort
           - vanastore
+          - vanatemplates
           - every new addon
       force:
         description: Replace the package on a version already released

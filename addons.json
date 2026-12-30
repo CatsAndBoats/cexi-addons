@@ -837,6 +837,40 @@
       "updated": "2026-12-30T13:39:52Z",
       "manifest": "manifests/a_vanastore.json"
     },
+    "a_vanatemplates": {
+      "launcher": {
+        "n": "vanatemplates",
+        "a": "vekien",
+        "v": "0.1.0",
+        "d": "VanaTemplates: starting points for a UI of your own, for addon makers. A main menu, macro bar and inventory to change, with small examples and a guide.",
+        "l": "",
+        "sd": "-",
+        "p": false
+      },
+      "source": {
+        "repo": "CatsAndBoats/cexi-addons",
+        "track": "branch",
+        "ref": "main",
+        "sha": null,
+        "path": "addons/vanacore/vanatemplates"
+      },
+      "install": "vanatemplates",
+      "targets": [
+        "vanacore"
+      ],
+      "exclude": [],
+      "flags": {
+        "is_plugin": false,
+        "auto_win": false,
+        "auto_sd": false,
+        "locked": false,
+        "hide_on_vanacore": false
+      },
+      "inc": false,
+      "deps": [],
+      "updated": "2026-12-30T20:26:42Z",
+      "manifest": "manifests/a_vanatemplates.json"
+    },
     "a_autojoin": {
       "launcher": {
         "n": "autojoin",

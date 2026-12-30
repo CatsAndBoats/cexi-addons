@@ -1,0 +1,77 @@
+{
+ "schema": 1,
+ "id": "a_vanatemplates",
+ "sha": null,
+ "ref": "main",
+ "base": "https://raw.githubusercontent.com/CatsAndBoats/cexi-addons/main/addons/vanacore/vanatemplates/",
+ "files": {
+  "examples/autosort.lua": {
+   "h": "8d3e06",
+   "s": 1516
+  },
+  "examples/gamemenus.lua": {
+   "h": "0437f9",
+   "s": 2930
+  },
+  "examples/menunames.lua": {
+   "h": "75d938",
+   "s": 930
+  },
+  "examples/submenus.lua": {
+   "h": "6d4493",
+   "s": 3747
+  },
+  "examples/treasure.lua": {
+   "h": "429637",
+   "s": 2614
+  },
+  "lib/gamemenu.lua": {
+   "h": "7427ac",
+   "s": 5413
+  },
+  "lib/items.lua": {
+   "h": "fce19b",
+   "s": 11784
+  },
+  "lib/keys.lua": {
+   "h": "555f65",
+   "s": 3014
+  },
+  "lib/macros.lua": {
+   "h": "022d5a",
+   "s": 2303
+  },
+  "lib/send.lua": {
+   "h": "1998a5",
+   "s": 1564
+  },
+  "lib/treasure.lua": {
+   "h": "e3329a",
+   "s": 2699
+  },
+  "templates/fullui/bag.lua": {
+   "h": "19bbfc",
+   "s": 9687
+  },
+  "templates/fullui/macrobar.lua": {
+   "h": "4f9ddd",
+   "s": 1891
+  },
+  "templates/fullui/main.lua": {
+   "h": "e9b10b",
+   "s": 1170
+  },
+  "templates/fullui/menu.lua": {
+   "h": "64f3dc",
+   "s": 3694
+  },
+  "templates/fullui/style.lua": {
+   "h": "d2bd71",
+   "s": 3137
+  },
+  "vanatemplates.lua": {
+   "h": "964c23",
+   "s": 6999
+  }
+ }
+}
