@@ -377,10 +377,12 @@ return function (C)
 
         -- 4. the addon out of the way, VanaCore's installer, the addon back
         local folder = a.dir or 'vanacore'
-        local was_loaded = is_loaded(name, folder)
+        -- (its old copy in another framework's folder, which VanaCore moves out as it installs this one: loaded from there)
+        local was_in = is_loaded(name, folder) and folder or (info.moves_from ~= nil and is_loaded(name, info.moves_from) and info.moves_from) or nil
+        local was_loaded = was_in ~= nil
         if was_loaded then
             vana.chat.run('/addon unload ' .. name, 1)
-            if not wait_until(function () return not is_loaded(name, folder) end, 6) then
+            if not wait_until(function () return not is_loaded(name, was_in) end, 6) then
                 tidy(path)
                 return refuse(job, name .. " didn't unload, so it wasn't replaced")
             end
@@ -389,7 +391,7 @@ return function (C)
         opts = how(adopting)
         if opts then done, bad = vana.addons.package_install(path, opts) else done, bad = vana.addons.package_install(path) end
         if not done then
-            if was_loaded then vana.chat.run('/addon load ' .. name .. ' ' .. folder, 1) end
+            if was_loaded then vana.chat.run('/addon load ' .. name .. ' ' .. was_in, 1) end
             tidy(path)
             return refuse(job, 'VanaCore could not install it: ' .. tostring(bad))
         end
@@ -401,6 +403,7 @@ return function (C)
         local now_there = D.version_of(name, folder) -- (what the installed main file says: what D.look will read)
         if now_there ~= nil and now_there ~= '?' then version = now_there end
         C.records[D.record_key(a)] = { slug = a.slug, version = version, sha256 = a.package.sha256, at = os.time(), framework = a.framework }
+        if info.moves_from ~= nil then C.records[info.moves_from .. '/' .. name] = nil end
         C.save_records()
         if fresh or was_loaded then
             vana.chat.run('/addon load ' .. name .. ' ' .. folder, 1)
@@ -415,8 +418,8 @@ return function (C)
         U.toast('ok', adopting and 'Taken over' or (fresh and 'Installed' or 'Updated'), a.title .. ' ' .. tostring(info.version or ''), 4, 'circle-check')
     end
 
-    -- 4, for a plugin's package: the plugin unloaded if it's loaded, VanaCore's installer (plugins\<host>\<Name>.dll and
-    -- its folder; the one there before kept in backups\plugins), and the plugin loaded: a new one now and at every
+    -- 4, for a plugin's package: the plugin unloaded if it's loaded, VanaCore's installer (plugins\<host>\<Name>.dll, or
+    -- plugins\vanacore for one made for VanaCore, and its folder; the one there before kept in backups\plugins), and the plugin loaded: a new one now and at every
     -- start, one that was loaded again. Inside the job's task.
     function I.install_plugin(a, job, path, info, host, got, want, adopting)
         local name = tostring(info.name) -- (as its manifest spells it: the DLL's and the folder's name)
