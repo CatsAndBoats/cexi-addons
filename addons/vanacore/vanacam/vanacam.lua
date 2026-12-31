@@ -9,7 +9,7 @@ In game (/vanacam and /freecam work as well as /photo):
   /photo window | open | close  the window alone
   /photo shot [seconds]         takes a photo, after a countdown if one is given (or set)
   /photo key [track]            records a key of the path where the camera is (R while the camera is on), or of a
-                                scene track from what is set now: lock, fov, sun, weather, time, dof or anim
+                                scene track from what is set now: lock, fov, sun, weather, time, dof, anim or cmd
   /photo play | stop | rewind   the path (P while the camera is on)
   /photo seq <number or name>   picks a sequence
   /photo weather <name|0-19|off>     any weather, on your screen only
@@ -33,7 +33,7 @@ Settings: settings\addons\vanacam\settings.json, and sequences.json beside it.
 
 addon.name    = 'vanacam'
 addon.author  = 'vekien'
-addon.version = '1.9.0'
+addon.version = '1.10.0'
 addon.desc    = 'VanaCam: the free camera as a photo studio. Lens, weather, time, looks, poses and camera paths.'
 
 local imgui = vana.imgui
@@ -50,11 +50,12 @@ local G = require('controls') -- the Vana addons' shared controls (gfx.lua) and 
 local clamp = G.clamp
 
 local DEFAULTS = {
-    scale = 0, opacity = 100, theme = 'aurora', page = 'sequencer', w = 440,
+    scale = 0, opacity = 100, theme = 'aurora', page = 'sequencer', w = 520,
     sub = {},            -- the tabs' own tabs: tab -> the one picked
     dim = true,          -- the window fades while the pointer is off it and the camera is on
     hide_ui = false,     -- a path hides the interface while it plays
     snap = true,         -- the timeline's playhead and keys land on every 0.25 s
+    keyed_only = false,  -- the timeline shows only the rows with keys (and the camera's)
     space_play = false,  -- Space plays and stops the path while the camera is on
     key_add = 'r', key_play = 'p', key_shot = 'off', -- binds that exist while the camera is on
     guides = { grid = 'off', frame = 'off', alpha = 60 },
@@ -157,6 +158,8 @@ local NP = require('npcs')(C)
 C.NP = NP
 local SN = require('scene')(C)
 C.SN = SN
+local CB = require('cmdbox')(C) -- (before views.lua, which opens it)
+C.CB = CB
 local V = nil
 
 -------------------------------------------------------------------------------
@@ -347,7 +350,7 @@ local function auto_scale()
 end
 function C.scale_now() return (cfg.scale and cfg.scale > 0) and cfg.scale or auto_scale() end
 
-local WIN = { min_w = 400, pad = 12, tabs_h = 26, subs_h = 26, note_h = 20, note_for = 4 }
+local WIN = { min_w = 470, pad = 12, tabs_h = 26, subs_h = 26, note_h = 20, note_for = 4 }
 
 local function draw_window(t, now, cs)
     local sw, sh = vana.ui.screen()
@@ -375,7 +378,7 @@ local function draw_window(t, now, cs)
             local kx, ky = math.max(0, math.min(x, sw - w)), math.max(0, math.min(y, sh - h))
             if (kx ~= x or ky ~= y) and not imgui.IsMouseDown(0) then imgui.SetWindowPos({ kx, ky }) end
             -- the pointer on it (or a list of its open, or a slider held): it's read, so it's whole
-            if G.over(x - S(10), y - S(10), w + S(20), h + S(20)) or imgui.IsAnyItemActive() or G.picking() then
+            if G.over(x - S(10), y - S(10), w + S(20), h + S(20)) or imgui.IsAnyItemActive() or G.picking() or CB.is_open() then
                 st.seen = now
             end
             local mg = S(40)
@@ -528,6 +531,8 @@ vana.events.on('present', function ()
                 draw_window(t, now, cs)
                 ok, err = pcall(G.draw_picker, C.alpha)
                 if not ok then fail('dropdown', err) end
+                ok, err = pcall(CB.draw, C.alpha)
+                if not ok then fail('command box', err) end
             end
             local sw, sh = view()
             ok, err = pcall(TL.draw_countdown, sw, sh, now)
@@ -574,7 +579,7 @@ local HELP = {
     '/photo on, off: the camera  |  /photo window, open, close: the window alone',
     '/photo shot [seconds]: takes a photo, after a countdown if one is given',
     '/photo key: records a key of the path  |  /photo play, stop, rewind  |  /photo seq <number or name>',
-    '/photo key <lock, fov, sun, weather, time, dof or anim>: a key of that scene track, from what is set now',
+    '/photo key <lock, fov, sun, weather, time, dof, anim or cmd>: a key of that scene track, from what is set now',
     '/photo weather <name, 0 to 19, or off>  |  /photo time <hour, hh:mm, a word, or off>: on your screen only',
     '/photo weather save [name]: keeps the weather and time on your screen now as a preset',
     '/photo orbit [off]: the camera circles your character or your target',
@@ -740,7 +745,7 @@ vana.events.on('command', function (e)
             if id ~= nil then
                 C.TR.add_key(id)
             else
-                tell('no track "' .. rest .. '": lock, fov, sun, weather, time, dof or anim (or none, for the camera)')
+                tell('no track "' .. rest .. '": lock, fov, sun, weather, time, dof, anim or cmd (or none, for the camera)')
             end
         end
     elseif what == 'play' then
@@ -857,6 +862,7 @@ end)
 
 vana.events.on('unload', function ()
     if V ~= nil then pcall(V.end_catch) end
+    pcall(CB.close)
     pcall(SQ.stop)
     pcall(FX.restore)
     pcall(anim_off)

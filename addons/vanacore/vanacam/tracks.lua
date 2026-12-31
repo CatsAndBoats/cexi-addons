@@ -1,7 +1,8 @@
 -- The scene tracks of a sequence: beside the camera's keys, keys of their own on the same timeline for the lock-on, the field of view,
 -- the sun the shadows are cast by, the weather (and snow or rain made to fall in it, or rain kept out), the hour, depth of field and your character's
--- animation. A key is recorded from what is set now (the Scene & Pose and Camera tabs) at the playhead, and played
--- back with the path, or as the playhead is dragged. A track switched off keeps its keys and plays nothing.
+-- animation; and commands, sent through chat as the path plays past them. A key is recorded from what is set now (the
+-- Scene & Pose and Camera tabs) at the playhead, and played back with the path, or as the playhead is dragged. A track
+-- switched off keeps its keys and plays nothing.
 --
 -- In sequences.json, beside a sequence's keys: tracks = { <id> = { on, keys = { { t, ... }... } } }, the keys as:
 --   lock     { t, x, y, z }                         the lock-on's point of the world (z its height); eased between keys
@@ -17,7 +18,9 @@
 --                                                   as the stem: the game's own motion back); cat and entry by their
 --                                                   names; len its seconds at speed 1, once known: the last clip plays
 --                                                   through before the sequence ends
--- Everything a track does is on this screen alone and ends with the camera, as the pages' own changes do.
+--   cmd      { t, text }                            a line run as if typed in chat as the path plays past its key ('' none
+--                                                   typed yet); never while the playhead is dragged
+-- Everything a track does but the commands is on this screen alone and ends with the camera, as the pages' own changes do.
 return function (C)
     local cfg, st = C.cfg, C.st
     local R = {}
@@ -37,6 +40,9 @@ return function (C)
           tip = 'Depth of field (Scene & Pose, Depth of field): on or off and the focus held to the next key, the strength, distance and sharp zone eased.' },
         { id = 'anim', name = 'Animation', short = 'Anim', eased = false,
           tip = 'Your character\'s clip (Scene & Pose, Character), started at each key: a key after it plays the next, so clips string together. Game\'s own as a key ends them.' },
+        { id = 'cmd', name = 'Commands', short = 'Cmd', eased = false, moment = true,
+          tip = 'Commands sent through chat, as if you typed them, when the path plays past their keys. Dragging the playhead sends nothing.',
+          adds = '\226\128\162KF adds one: click it to type the command', record = 'Adds a key at the playhead: click it to type its command' },
     }
     R.BY = {}
     for i, def in ipairs(R.LIST) do
@@ -59,7 +65,17 @@ return function (C)
     -- Keeping: what a file can lack (an older one, a hand edit), and a sequence's tracks
     ---------------------------------------------------------------------------
 
+    -- a command as it's kept: one line, no spaces round it
+    function R.command(text)
+        return (tostring(text or ''):gsub('%c', ' '):gsub('^%s+', ''):gsub('%s+$', ''))
+    end
+
     local FIX = {
+        cmd = function (k)
+            if type(k.text) ~= 'string' then return false end
+            k.text = R.command(k.text)
+            return true
+        end,
         lock = function (k)
             return num(k.x) ~= nil and num(k.y) ~= nil and num(k.z) ~= nil
         end,
@@ -195,7 +211,8 @@ return function (C)
         local word = tostring(text or ''):lower():gsub('[%s_%-]', '')
         if word == '' then return nil end
         local ALSO = { lockon = 'lock', actor = 'lock', target = 'lock', lens = 'fov', zoom = 'fov', shadow = 'sun', shadows = 'sun', light = 'sun', hour = 'time', day = 'time',
-            focus = 'dof', depth = 'dof', blur = 'dof', pose = 'anim', animation = 'anim', clip = 'anim', snow = 'weather', rain = 'weather' }
+            focus = 'dof', depth = 'dof', blur = 'dof', pose = 'anim', animation = 'anim', clip = 'anim', snow = 'weather', rain = 'weather',
+            command = 'cmd', chat = 'cmd' }
         if ALSO[word] then return ALSO[word] end
         for _, def in ipairs(R.LIST) do
             if def.id == word or def.short:lower() == word or def.name:lower():gsub('%s', '') == word then return def.id end
@@ -346,7 +363,9 @@ return function (C)
 
     function R.capture(id)
         local SQ, FX = C.SQ, C.FX
-        if id == 'lock' then
+        if id == 'cmd' then
+            return { text = '' } -- (typed after, in its box: cmdbox.lua)
+        elseif id == 'lock' then
             return C.LK.now()
         elseif id == 'fov' then
             return { v = st.fov_value or SQ.fov() }
@@ -398,7 +417,9 @@ return function (C)
     -- a key's value in a few words
     function R.describe(id, k)
         if k == nil then return '-' end
-        if id == 'lock' then
+        if id == 'cmd' then
+            return k.text ~= '' and k.text or 'No command yet'
+        elseif id == 'lock' then
             return string.format('X %.1f  Y %.1f  Height %.1f', k.x, k.y, -k.z) -- (up is smaller)
         elseif id == 'fov' then
             return string.format('%.1f\194\176', k.v)
@@ -582,6 +603,26 @@ return function (C)
         end
     end
 
+    -- The commands: each sent once, as the path plays past its key. R.cue: playing starts at `at` (a key right on it is sent)
+    local sent_to, sent_none = 0, true -- the time they've been sent up to, and whether none has been from there yet
+    function R.cue(at) sent_to, sent_none = at, true end
+
+    function R.send(k)
+        if k.text == '' then return end
+        vana.chat.run(vana.encoding ~= nil and vana.encoding.to_shift_jis(k.text) or k.text)
+    end
+
+    -- those after the last time up to `at`
+    function R.send_due(seq, at)
+        local from = sent_none and sent_to - 1e-6 or sent_to + 1e-6
+        sent_to, sent_none = at, false
+        local track = seq.tracks.cmd
+        if not track.on then return end
+        for _, k in ipairs(track.keys) do
+            if k.t > from and k.t <= at + 1e-6 then R.send(k) end
+        end
+    end
+
     -- the scene at `at` seconds: `run` while the path plays (the clips run on), else the playhead dragged (they're posed)
     function R.apply(seq, at, run)
         local SQ, FX = C.SQ, C.FX
@@ -616,13 +657,16 @@ return function (C)
         end
         local anim = tracks.anim
         if anim.on and #anim.keys > 0 then apply_anim(anim, at, run) end
+        if run then R.send_due(seq, at) end
     end
 
     -- one key put on the scene now (the key's Go to, or a double-click on it)
     function R.go_to(seq, id, k)
         R.reset()
         local SQ, FX = C.SQ, C.FX
-        if id == 'lock' then
+        if id == 'cmd' then
+            R.send(k)
+        elseif id == 'lock' then
             C.LK.move(seq, k.x, k.y, k.z)
         elseif id == 'fov' then
             SQ.use_true_zoom()
@@ -672,6 +716,8 @@ return function (C)
         if added then
             key = { t = at }
             track.keys[#track.keys + 1] = key
+        elseif id == 'cmd' then
+            values = {} -- (one there already keeps what was typed)
         else
             for name in pairs(key) do
                 if name ~= 't' then key[name] = nil end
@@ -686,7 +732,10 @@ return function (C)
         end
         SQ.touch()
         SQ.save()
-        if not quiet then
+        if not quiet and id == 'cmd' then
+            C.say(string.format('Commands key %d %s at %.2f s: click it to %s.', st.sel_tkey, added and 'added' or 'is already', key.t,
+                key.text == '' and 'type its command' or 'change its command'))
+        elseif not quiet then
             C.say(string.format('%s key %d %s at %.2f s: %s.', def.name, st.sel_tkey, added and 'recorded' or 'recorded again', key.t,
                 R.describe(id, key)))
         end

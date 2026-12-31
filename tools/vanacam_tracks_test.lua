@@ -22,6 +22,7 @@ end
 -- a pretend VanaCore: its settings file, the free camera, the clock
 local ini = {}
 local said = {}
+local ran_lines = {} -- what was sent through chat
 local cam = { on = true, have = true, hold = false, x = 0, y = 0, z = 0, yaw = 0, tilt = 0, roll = 0, fov = nil }
 local clock = 0
 local store_data = {}
@@ -42,6 +43,8 @@ vana = {
     json = { decode = function () return nil end },
     time = { clock = function () return clock end },
     log = function () end,
+    chat = { run = function (line) ran_lines[#ran_lines + 1] = line end },
+    encoding = { to_shift_jis = function (text) return text end },
     ui = { interface_hidden = function () return false end, set_interface_hidden = function () return true end },
     binds = { list = function () return {} end, add = function () return true end, remove = function () return true end },
     camera = {
@@ -916,6 +919,80 @@ do
     by.lock = { on = true, x = 'far' }
     LK.fix(by)
     check('lock-on: a broken one is dropped', by.lock, nil)
+    SQ.current = current
+end
+
+---------------------------------------------------------------------------------------------------------------------------
+-- Commands: each sent once as the path plays past its key, never by dragging the playhead
+---------------------------------------------------------------------------------------------------------------------------
+do
+    local current = SQ.current
+    local by = SQ.new_sequence('Commands')
+    SQ.current = function () return by, 1 end
+    local function sent()
+        local text = table.concat(ran_lines, ' | ')
+        for i = #ran_lines, 1, -1 do ran_lines[i] = nil end
+        return text
+    end
+    SQ.stop()
+    cfg.snap = true
+    st.head, st.scrub, st.rate = 1, false, 1
+    check('commands: a key added', TR.add_key('cmd', true), true)
+    check('commands: nothing typed yet', by.tracks.cmd.keys[1].text, '')
+    by.tracks.cmd.keys[1].text = '/jump'
+    TR.add_key('cmd', true)
+    check('commands: KF on a key there keeps its command', #by.tracks.cmd.keys .. by.tracks.cmd.keys[1].text, '1/jump')
+    by.tracks.cmd.keys = { { t = 0, text = '/first' }, { t = 1, text = '/jump' }, { t = 1.5, text = '' }, { t = 2, text = '!last' } }
+    SQ.touch()
+    st.head, clock = 0, 100
+    SQ.toggle_play()
+    frame(100.1)
+    check('commands: one at the very start', sent(), '/first')
+    frame(100.9)
+    check('commands: not before its time', sent(), '')
+    frame(101.2)
+    check('commands: sent as it is passed', sent(), '/jump')
+    frame(101.3)
+    check('commands: once', sent(), '')
+    frame(103)
+    check('commands: one at the very end, none for an empty key', sent(), '!last')
+    check('commands: stopped at the end', st.playing, false)
+    frame(103.1)
+    check('commands: none after', sent(), '')
+
+    st.head, st.scrub = 0.5, true
+    frame(103.2)
+    st.head = 1.75
+    frame(103.3)
+    st.scrub = false
+    frame(103.4)
+    check('commands: dragging the playhead sends none', sent(), '')
+    st.head = 1.25
+    SQ.toggle_play()
+    frame(103.5)
+    check('commands: played from part way, none from before', sent(), '')
+    frame(104.4)
+    check('commands: ... and the rest', sent(), '!last')
+
+    by.loop, st.head = true, 0
+    SQ.toggle_play()
+    frame(105.9)
+    sent()
+    frame(106.5)
+    check('commands: looped, the last and the first again', sent(), '!last | /first')
+    frame(107.5)
+    check('commands: ... and on', sent(), '/jump')
+    SQ.stop()
+    by.loop, by.tracks.cmd.on, st.head = false, false, 0
+    SQ.toggle_play()
+    frame(110)
+    check('commands: switched off, none', sent(), '')
+    by.tracks.cmd.on = true
+    by.tracks.cmd.keys = { { t = 1, text = 5 }, { t = 2, text = ' /wave\n' } }
+    TR.fix(by)
+    check('commands: a broken key is dropped, the text made one line', #by.tracks.cmd.keys .. by.tracks.cmd.keys[1].text, '1/wave')
+    check('commands: found by name', TR.find('commands') .. TR.find('command') .. TR.find('cmd'), 'cmdcmdcmd')
+    SQ.stop()
     SQ.current = current
 end
 

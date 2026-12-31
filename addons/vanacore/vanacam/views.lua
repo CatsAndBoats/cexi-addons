@@ -8,7 +8,7 @@ return function (C)
     local P, F, T = U.P, U.fonts(), U.sizes()
     local S, u32, mix = U.S, U.u32, U.mix
     local CP, clamp = G.CP, G.clamp
-    local SQ, FX, TL, TR, LK = C.SQ, C.FX, C.TL, C.TR, C.LK
+    local SQ, FX, TL, TR, LK, CB = C.SQ, C.FX, C.TL, C.TR, C.LK, C.CB
     local V = {}
 
     local ROW, LBL = 26, 96 -- a row's height, and the names' column
@@ -1109,11 +1109,68 @@ return function (C)
     ---------------------------------------------------------------------------
 
     local TL_RULER, TL_LANE, TL_TRACK, TL_GUTTER, TL_REC = 18, 26, 24, 24, 38
-    local TRACK_ICON = { lock = CP.crosshairs, fov = CP.lens, sun = CP.sun, weather = CP.cloud_sun, time = CP.clock, dof = CP.bullseye, anim = CP.walking }
+    local TRACK_ICON = { lock = CP.crosshairs, fov = CP.lens, sun = CP.sun, weather = CP.cloud_sun, time = CP.clock, dof = CP.bullseye, anim = CP.walking, cmd = CP.terminal }
 
     local function view_span(seq)
         local length = SQ.duration(seq)
         return math.max(8, length + math.max(2, length * 0.2), st.head + 2)
+    end
+
+    -- The timeline's zoom: st.tl_span is how many seconds of it show (nil: all of it) and st.tl_from the first of them, this
+    -- sequence's till another is picked. What shows now, of `total` seconds:
+    local TL_CLOSEST = 2 -- seconds across, zoomed right in
+    local function tl_view(seq, total)
+        if st.tl_seq ~= seq then st.tl_seq, st.tl_span, st.tl_from = seq, nil, 0 end
+        local span = math.min(st.tl_span or total, total)
+        st.tl_from = clamp(st.tl_from or 0, 0, total - span)
+        return st.tl_from, span
+    end
+
+    -- closer (`by` over 1) or farther, the time `at` staying where it is: the pointer's, or with none the playhead's, or
+    -- the middle's while the playhead is out of view
+    local function tl_zoom(seq, total, by, at)
+        local from, span = tl_view(seq, total)
+        if at == nil then at = (st.head >= from and st.head <= from + span) and st.head or from + span / 2 end
+        local new = clamp(span / by, TL_CLOSEST, total)
+        st.tl_from = clamp(at - (at - from) * new / span, 0, total - new)
+        st.tl_span = new < total * 0.999 and new or nil
+    end
+
+    -- the playhead, moved by anything but the pointer, and a key stepped to or retimed (st.tl_show) come into view. While
+    -- it plays, only from in view: scrolled away from, it isn't followed.
+    local function tl_follow(seq, total)
+        local from, span = tl_view(seq, total)
+        local function seen(t) return t ~= nil and t >= from - 0.001 and t <= from + span + 0.001 end
+        local show = st.tl_show
+        if show == nil and st.head ~= st.tl_head and (not st.playing or seen(st.tl_head)) then show = st.head end
+        st.tl_show, st.tl_head = nil, st.head
+        if show ~= nil and st.drag == nil and not seen(show) then st.tl_from = clamp(show - span * 0.1, 0, total - span) end
+    end
+
+    -- the scroll bar under the lanes: as wide as what shows, all of it while it isn't zoomed. Pressed beside its handle, the
+    -- handle goes there.
+    local TL_SCROLL = 6
+    local function draw_scroll(dl, x, y, w, seq, total)
+        local from, span = tl_view(seq, total)
+        local h, zoomed = S(TL_SCROLL), span < total
+        local thumb = math.max(S(24), w * span / total)
+        local room = w - thumb
+        local tx = x + (zoomed and from / (total - span) * room or 0)
+        imgui.SetCursorScreenPos({ x, y - S(2) })
+        imgui.InvisibleButton('##vc_tl_scroll', { w, h + S(4) })
+        local held = zoomed and imgui.IsItemActive()
+        local hot = zoomed and (held or imgui.IsItemHovered())
+        if zoomed and imgui.IsItemClicked(0) then
+            local mx = imgui.GetMousePos()
+            st.tl_grab = (mx >= tx and mx < tx + thumb) and mx - tx or thumb / 2
+        end
+        if held and st.tl_grab ~= nil and room > 0 then
+            local mx = imgui.GetMousePos()
+            tx = clamp(mx - st.tl_grab, x, x + room)
+            st.tl_from = (tx - x) / room * (total - span)
+        end
+        dl:AddRectFilled({ x, y }, { x + w, y + h }, u32(P.well), h / 2)
+        dl:AddRectFilled({ tx, y }, { tx + thumb, y + h }, u32(hot and P.accent or P.dim, zoomed and (hot and 0.9 or 0.6) or 0.2), h / 2)
     end
 
     -- a lane's keys: the camera's (id 'cam') or a track's
@@ -1145,16 +1202,19 @@ return function (C)
     V.finish_drag = finish_drag
 
     local function fmt_time(t, step)
-        if t >= 60 then return string.format('%d:%02d', math.floor(t / 60), math.floor(t % 60)) end
+        if t >= 60 then return string.format(step < 1 and '%d:%04.1f' or '%d:%02d', math.floor(t / 60), step < 1 and t % 60 or math.floor(t % 60)) end
         return string.format(step < 1 and '%.1fs' or '%gs', t)
     end
 
-    -- the lanes, top down: the camera's path, then every scene track, with keys or without
+    -- the lanes, top down: the camera's path, then every scene track, with keys or without (only those with, while the
+    -- toolbar's filter is on; the camera's row always shows)
     local function lanes_of(seq)
         local lanes = { { id = 'cam', name = 'Camera', short = 'Camera', keys = seq.keys } }
         for _, def in ipairs(TR.LIST) do
             local track = seq.tracks[def.id]
-            lanes[#lanes + 1] = { id = def.id, name = def.name, short = def.short, def = def, track = track, keys = track.keys }
+            if cfg.keyed_only ~= true or #track.keys > 0 then
+                lanes[#lanes + 1] = { id = def.id, name = def.name, short = def.short, def = def, track = track, keys = track.keys }
+            end
         end
         return lanes
     end
@@ -1170,7 +1230,7 @@ return function (C)
                 end
             else
                 if G.record(dl, '##vc_rec_' .. l.id, x, l.cy, w, S(19), l.now ~= nil, l.now ~= nil
-                    and ('Records a key at the playhead from what is set now: ' .. l.now .. ' (/photo key ' .. l.id .. ')') or l.why) then
+                    and ((l.def.record or 'Records a key at the playhead from what is set now: ' .. l.now) .. ' (/photo key ' .. l.id .. ')') or l.why) then
                     TR.add_key(l.id)
                 end
             end
@@ -1200,14 +1260,31 @@ return function (C)
         local free = shift_down()
 
         local drag = st.drag
-        local span = drag ~= nil and drag.span or view_span(seq)
+        local total = drag ~= nil and drag.total or view_span(seq)
         -- the tracks' icons and names down the left (short ones in a narrow window): a click there switches a track on or off
         local names, name_w = width >= S(440) and 'name' or 'short', 0
         for _, l in ipairs(lanes) do name_w = math.max(name_w, (U.measure(l[names], F.text, T.tiny))) end
         local gutter = S(TL_GUTTER) + name_w + S(8)
         local left, right = x0 + gutter + S(12), x0 + width - S(12)
-        local function px(t) return left + t / span * (right - left) end
-        local function tm(x) return (x - left) / (right - left) * span end
+        -- Ctrl or Alt with the wheel zooms about the pointer; a key or the playhead dragged past an end scrolls that way
+        local edge_l, edge_r = x0 + gutter, x0 + width -- (the lanes' own ends: what's drawn on them is clipped to these)
+        local io = imgui.GetIO()
+        tl_follow(seq, total)
+        if drag ~= nil then
+            local past = mouse_x < edge_l and mouse_x - edge_l or math.max(0, mouse_x - edge_r)
+            if past ~= 0 and imgui.IsMouseDown(0) then
+                local _, shown = tl_view(seq, total)
+                st.tl_from = st.tl_from + clamp(past / S(60), -1, 1) * shown * 1.2 * math.min(0.1, io.DeltaTime or 0.016)
+            end
+            mouse_x = clamp(mouse_x, edge_l, edge_r)
+        elseif hovered and io.MouseWheel ~= 0 and (io.KeyCtrl or io.KeyAlt) then
+            local first, shown = tl_view(seq, total)
+            tl_zoom(seq, total, 1.22 ^ io.MouseWheel, first + clamp((mouse_x - left) / (right - left), 0, 1) * shown)
+        end
+        local from, span = tl_view(seq, total)
+        local function px(t) return left + (t - from) / span * (right - left) end
+        local function tm(x) return from + (x - left) / (right - left) * span end
+        local t_first, t_last = math.max(0, tm(edge_l)), math.min(total, tm(edge_r)) -- (the times at those ends)
         local cam = lanes[1]
         local lane_top = cam.top
         local sel_track = st.sel_track
@@ -1245,26 +1322,27 @@ return function (C)
                     st.sel_track, st.sel_tkey = over_lane.id, over
                 end
                 sel_track = st.sel_track
-                st.drag = { kind = 'key', track = over_lane.id, index = over, span = span, offset = px(k.t) - mouse_x }
+                st.drag = { kind = 'key', track = over_lane.id, index = over, total = total, offset = px(k.t) - mouse_x, from = mouse_x }
                 drag = st.drag
-                if imgui.IsMouseDoubleClicked(0) then
+                if imgui.IsMouseDoubleClicked(0) and over_lane.id ~= 'cmd' then -- (a command's is a click on its box)
                     if over_lane == cam then SQ.go_to(k) else TR.go_to(seq, over_lane.id, k) end
                 end
             else
                 SQ.stop()
                 TL.orbit_stop()
-                st.head = SQ.snap_time(clamp(tm(mouse_x), 0, span), free)
+                st.head = SQ.snap_time(clamp(tm(mouse_x), 0, total), free)
                 st.scrub = true
-                st.drag = { kind = 'head', span = span, offset = 0 }
+                st.drag = { kind = 'head', total = total, offset = 0 }
                 drag = st.drag
             end
         end
         if drag ~= nil then
             if imgui.IsMouseDown(0) then
-                local t = SQ.snap_time(clamp(tm(mouse_x + drag.offset), 0, drag.span), free)
+                local t = SQ.snap_time(clamp(tm(mouse_x + drag.offset), 0, drag.total), free)
                 if drag.kind == 'head' then
                     st.head = t
-                else
+                elseif drag.moved or math.abs(mouse_x - drag.from) >= S(3) then -- (a click alone doesn't retime it)
+                    drag.moved = true
                     local keys = keys_of(seq, drag.track)
                     if keys[drag.index] ~= nil then
                         keys[drag.index].t = t
@@ -1272,8 +1350,11 @@ return function (C)
                     end
                 end
             else
+                -- (a Commands key clicked, not dragged: the box to type its command)
+                local typed = drag.track == 'cmd' and not drag.moved and keys_of(seq, 'cmd')[drag.index] or nil
                 finish_drag(seq)
                 drag = nil
+                if typed ~= nil then CB.open(typed) end
             end
         end
 
@@ -1286,9 +1367,10 @@ return function (C)
             if i > 1 then dl:AddLine({ x0, l.top }, { x0 + width, l.top }, u32(P.line, 0.8), 1) end
         end
 
+        dl:PushClipRect({ edge_l, y0 }, { edge_r, y0 + height }, true) -- (zoomed, what's before the view would run over the names)
         -- the grid: a tick at every 0.25 s while they're far enough apart, taller at each whole second
         if (right - left) * SQ.SNAP / span >= S(5) then
-            for i = 0, math.floor(span / SQ.SNAP) do
+            for i = math.ceil(t_first / SQ.SNAP), math.floor(t_last / SQ.SNAP) do
                 local x = px(i * SQ.SNAP)
                 local whole = i % 4 == 0
                 dl:AddLine({ x, lane_top - S(whole and 5 or 3) }, { x, lane_top }, u32(P.faint, whole and 0.9 or 0.6), 1)
@@ -1304,7 +1386,8 @@ return function (C)
         end
         -- down the lanes: faint dashes, on whole pixels so they're all alike
         local dash, gap, faint = math.max(2, math.floor(S(3) + 0.5)), math.max(2, math.floor(S(4) + 0.5)), u32(P.line, 0.45)
-        for i = 0, math.floor(span / step) do
+        local at_end = from + span >= total - 0.001
+        for i = math.floor(t_first / step), math.floor(t_last / step) do -- (from the one before the view: its label may reach in)
             local t = i * step
             local x = px(t)
             dl:AddLine({ x, y0 + S(7) }, { x, lane_top }, u32(P.dim, 0.7), 1)
@@ -1314,9 +1397,10 @@ return function (C)
             end
             local label = fmt_time(t, step)
             local tw = U.measure(label, F.text, T.tiny - 1)
-            U.text(dl, x + S(3) + tw > x0 + width - S(2) and x - S(3) - tw or x + S(3), y0 + S(2), label, P.dim, F.text, T.tiny - 1) -- (left of its line at the end)
+            U.text(dl, at_end and x + S(3) + tw > x0 + width - S(2) and x - S(3) - tw or x + S(3), y0 + S(2), label, P.dim, F.text, T.tiny - 1) -- (left of its line at the end)
         end
-        dl:AddLine({ left, cam.cy }, { right, cam.cy }, u32(P.line), 1)
+        dl:AddLine({ px(0), cam.cy }, { px(total), cam.cy }, u32(P.line), 1)
+        dl:PopClipRect()
 
         -- the icons and names down the left: the camera's, and each track's (dim, and a crossed eye, while it's off)
         dl:AddRectFilled({ x0, lane_top }, { x0 + gutter, y0 + height }, u32(P.card, 0.55), S(8), 64) -- (64: the bottom left corner, the timeline's)
@@ -1344,15 +1428,16 @@ return function (C)
             if #l.keys == 0 then
                 local text, color = nil, P.faint
                 if l == cam then text = 'Fly somewhere and press \226\128\162KF'
-                elseif l.now ~= nil then text = '\226\128\162KF records: ' .. l.now
+                elseif l.now ~= nil then text = l.def.adds or '\226\128\162KF records: ' .. l.now
                 else text, color = l.why or '', P.warn end
                 U.text_mid(dl, left + S(8), l.cy, U.fit(text, F.text, T.tiny, right - left - S(8)), color, F.text, T.tiny, 0.8)
             end
         end
 
+        dl:PushClipRect({ edge_l, y0 }, { edge_r, y0 + height }, true)
         -- where a press would put the playhead
         if hovered and drag == nil and over == 0 and not in_gutter then
-            local gx = px(SQ.snap_time(clamp(tm(mouse_x), 0, span), free))
+            local gx = px(SQ.snap_time(clamp(tm(mouse_x), 0, total), free))
             dl:AddLine({ gx, lane_top }, { gx, y0 + height }, u32(P.accent, 0.35), 1)
         end
 
@@ -1381,20 +1466,22 @@ return function (C)
             local sel = sel_track == l.id and st.sel_tkey or 0
             for j, k in ipairs(tk) do
                 local x = px(k.t)
-                local nx = tk[j + 1] ~= nil and px(tk[j + 1].t) or right
+                local nx = tk[j + 1] ~= nil and px(tk[j + 1].t) or px(total)
+                local vx = (l.def.eased or l.def.moment) and x or math.max(x, edge_l) -- (a held value's name stays in view with its bar)
                 if l.def.eased then
                     if tk[j + 1] ~= nil then dl:AddLine({ x, ty }, { nx, ty }, u32(P.accent, 0.45 * a), S(2)) end
-                else
+                elseif not l.def.moment then
                     dl:AddRectFilled({ x, ty - S(6) }, { math.max(x, nx - S(3)), ty + S(6) }, u32(P.accent, 0.16 * a), S(3))
                 end
-                local room = nx - x - S(12)
+                local room = nx - vx - S(12)
                 if room > S(18) then
                     local text = U.fit(TR.describe(l.id, k), F.text, T.tiny - 1, room)
-                    U.text_mid(dl, x + S(8), ty, text, P.dim, F.text, T.tiny - 1, a)
+                    U.text_mid(dl, vx + S(8), ty, text, P.dim, F.text, T.tiny - 1, a)
                 end
             end
             for j, k in ipairs(tk) do
                 local x = px(k.t)
+                CB.place(k, clamp(x, edge_l, edge_r), l.top, l.h)
                 local r = S(j == sel and 5.5 or 4.5)
                 local colour = j == sel and P.gold or ((over_lane == l and j == over) and P.cyan or P.accent2)
                 if l.def.eased then
@@ -1412,6 +1499,7 @@ return function (C)
         local colour = u32(st.playing and P.ok or P.gold)
         dl:AddLine({ hx, y0 }, { hx, y0 + height }, colour, 2)
         dl:AddTriangleFilled({ hx - S(5), y0 }, { hx + S(5), y0 }, { hx, y0 + S(8) }, colour)
+        dl:PopClipRect()
         if st.drag ~= nil then
             local dk = st.drag.kind ~= 'head' and keys_of(seq, st.drag.track)[st.drag.index] or nil
             local t = st.drag.kind == 'head' and st.head or (dk and dk.t)
@@ -1435,13 +1523,15 @@ return function (C)
             local k = keys[over]
             G.tip(string.format('Key %d at %.2f s\nX %.1f  Y %.1f  Z %.1f  yaw %.0f\194\176  tilt %.0f\194\176%s\nDrag to retime; double-click to go there.',
                 over, k.t, k.x, k.y, k.z, math.deg(k.yaw), math.deg(k.tilt), roll_text(k.roll, '  roll %d\194\176')))
-        elseif over > 0 then
+        elseif over > 0 and not CB.is_open() then
             local k = over_lane.keys[over]
-            G.tip(string.format('%s key %d at %.2f s\n%s%s\nDrag to retime; double-click to put it on now.', over_lane.def.name, over, k.t,
+            G.tip(string.format('%s key %d at %.2f s\n%s%s\nDrag to retime; ' .. (over_lane.id == 'cmd' and 'click to type its command.' or 'double-click to put it on now.'),
+                over_lane.def.name, over, k.t,
                 TR.describe(over_lane.id, k), over_lane.track.on and '' or '\n(The track is off: it doesn\'t play.)'))
         end
         draw_records(dl, x0 + width + S(6), S(TL_REC), lanes, cs)
-        return y0 + height
+        draw_scroll(dl, edge_l, y0 + height + S(5), width - gutter, seq, total)
+        return y0 + height + S(5) + S(TL_SCROLL)
     end
 
     -- the time field of the selected key, dragged or typed; returns whether its edit ended (to be sorted then)
@@ -1456,6 +1546,7 @@ return function (C)
         imgui.PopStyleVar(2)
         if ok and changed then
             key.t = math.max(0, st.key_time[1])
+            st.tl_show = key.t
             SQ.touch()
         end
         return done
@@ -1490,6 +1581,7 @@ return function (C)
         if step ~= 0 then
             st.sel_tkey = step < 0 and (st.sel_tkey > 1 and st.sel_tkey - 1 or n) or (st.sel_tkey < n and st.sel_tkey + 1 or 1)
             key = keys[st.sel_tkey]
+            st.tl_show = key.t
         end
         local fx = x + S(30) + S(86) + S(8)
         if key_time(fx, cy, key, '##vc_tkeytime') then
@@ -1507,11 +1599,17 @@ return function (C)
         end
         bx = bx - S(G.TOOL_W)
         local can = TR.capture(id) ~= nil
-        if G.tool(dl, '##vc_tkey_set', bx, cy, CP.pin, false, can, 'Set to now: this key recorded again from what is set now') then
+        if id == 'cmd' then
+            if G.tool(dl, '##vc_tkey_type', bx, cy, CP.pen, CB.is_open(), true, 'Change the command') then CB.open(key) end
+        elseif G.tool(dl, '##vc_tkey_set', bx, cy, CP.pin, false, can, 'Set to now: this key recorded again from what is set now') then
             if TR.set_key(id, key) then C.say(string.format('%s key %d set to %s.', def.name, st.sel_tkey, TR.describe(id, key))) end
         end
         bx = bx - S(G.TOOL_W)
-        if G.tool(dl, '##vc_tkey_go', bx, cy, CP.locate, false, true, 'Put it on now: the scene as this key has it') then TR.go_to(seq, id, key) end
+        if id == 'cmd' then
+            if G.tool(dl, '##vc_tkey_send', bx, cy, CP.play, false, key.text ~= '', 'Send it now') then TR.go_to(seq, id, key) end
+        elseif G.tool(dl, '##vc_tkey_go', bx, cy, CP.locate, false, true, 'Put it on now: the scene as this key has it') then
+            TR.go_to(seq, id, key)
+        end
         local undone
         undone, bx = undo_tool(dl, x, y, w, seq)
         if undone then return y + S(ROW) end
@@ -1543,6 +1641,7 @@ return function (C)
         if step ~= 0 then
             st.selected = step < 0 and (st.selected > 1 and st.selected - 1 or n) or (st.selected < n and st.selected + 1 or 1)
             key = seq.keys[st.selected]
+            st.tl_show = key.t
         end
         -- when: dragged or typed
         local fx = x + S(30) + S(86) + S(8)
@@ -1626,6 +1725,18 @@ return function (C)
             C.keep()
             if st.binds_on and not SQ.set_space_bind(cfg.space_play) then C.say('Space is already one of your own binds, so it is left as it is.') end
         end
+        -- what the timeline shows: every row or those with keys; and its zoom, out, in, and all of it again
+        bx = bx + S(6)
+        if tool('keyed', CP.filter, cfg.keyed_only == true, true, 'Only rows with keys: hides the empty ones. The Camera row always shows.') then
+            finish_drag(seq)
+            cfg.keyed_only = cfg.keyed_only ~= true
+            C.keep()
+        end
+        local whole = st.drag ~= nil and st.drag.total or view_span(seq)
+        local _, shown = tl_view(seq, whole)
+        if tool('zoom_out', CP.zoom_out, false, shown < whole, 'Zoom out (Ctrl or Alt and the wheel, on the timeline)') then tl_zoom(seq, whole, 1 / 1.5) end
+        if tool('zoom_in', CP.zoom_in, false, shown > TL_CLOSEST, 'Zoom in (Ctrl or Alt and the wheel, on the timeline)') then tl_zoom(seq, whole, 1.5) end
+        if tool('zoom_reset', CP.expand, false, shown < whole, 'Reset zoom: the whole timeline') then st.tl_span, st.tl_from = nil, 0 end
         local head, total = string.format('%.2f', st.head), string.format(' / %.2f s', SQ.duration(seq))
         local head_w, total_w = U.measure(head, F.semi, T.body), U.measure(total, F.text, T.small)
         if head_w + total_w > x + w - bx - S(4) then total, total_w = '', 0 end -- (no room for the length in a narrow window)

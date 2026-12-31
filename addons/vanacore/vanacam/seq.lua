@@ -3,8 +3,8 @@
 --
 -- Sequences are kept in settings\addons\vanacam\sequences.json: { current, sequences = { { name, mode, ends, loop,
 -- keys = { { t, x, y, z, yaw, tilt, roll }... }, tracks = { ... } }... } }, the angles in radians; tracks are the
--- scene's (the field of view, the shadows, the weather, the hour, depth of field, the animation: tracks.lua). The freecam
--- addon's file (settings\addons\freecam\sequences.json) is the same shape, and is taken over once, the first time
+-- scene's (the field of view, the shadows, the weather, the hour, depth of field, the animation, commands: tracks.lua).
+-- The freecam addon's file (settings\addons\freecam\sequences.json) is the same shape, and is taken over once, the first time
 -- VanaCam runs. An older sequence's Zoom keys (a field of view on each key, lens on) become its FOV track.
 --
 -- A sequence belongs to the zone it was made in (its `zone`, the zone's id): the Sequencer lists only this zone's, and
@@ -468,6 +468,7 @@ return function (C)
         if st.head >= Q.duration(seq) - 0.001 then st.head = 0 end
         if C.TL then C.TL.orbit_stop() end
         TR.reset()
+        TR.cue(st.head)
         st.playing, st.end_wait = true, nil
         st.pending_play = false
         st.last = vana.time.clock()
@@ -892,6 +893,8 @@ return function (C)
                 elseif st.head >= length then
                     st.end_wait = nil
                     if seq.loop and length > 0 then
+                        TR.send_due(seq, length) -- (the commands up to the end, before it starts over)
+                        TR.cue(0)
                         st.head = st.head % length
                         TR.reset() -- (the scene from its start again: the first clip plays again)
                     else

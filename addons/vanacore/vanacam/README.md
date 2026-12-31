@@ -21,6 +21,11 @@ power button goes back to your character and leaves the window open; the X close
     *Set to now*, *Delete*, and *Undo*, which puts deleted keys back one by one), drag it to retime it, double-click it to put it on; a track's name at the timeline's left
     switches it off without losing its keys. A sequence of scene keys alone leaves the camera to fly. An older sequence's
     *Zoom keys* become its field of view track.
+  - **Commands.** The last row sends commands through chat. Press its **•KF** at the playhead, click the key and type a
+    command (`/jump`, `!command`, anything you could type in chat). It is sent once each time the path plays past the key,
+    and never as the playhead is dragged. Unlike the other tracks it isn't on your screen only: it's what you typed, sent.
+  - **Zoom.** Ctrl or Alt and the wheel zooms the timeline about the pointer, and the bar under it scrolls it. The toolbar
+    has *Zoom out*, *Zoom in* and *Reset zoom*, and *Only rows with keys*, which hides the empty rows (the Camera row stays).
   - **Sequence.** Pick one from the list, rename it, copy it (to change without losing the first), start a new one or
     delete it. Under it, how fast it plays. A sequence belongs to the zone it was made in: the list
     shows only this zone's. One from an older VanaCam shows in every zone till a key is recorded into it.
@@ -93,7 +98,7 @@ power button goes back to your character and leaves the window open; the X close
   - **Window.** The family's themes, size and opacity, and *Fade when idle* (the window fades while the pointer is off it).
   - **Keys.** The keys that record, play and take a photo, and the ones that fly the camera.
 
-Nothing is sent to the server: the weather, the hour, the animations and the camera itself are on your screen only.
+Nothing is sent to the server but the commands you put on the Commands row: the weather, the hour, the animations and the camera itself are on your screen only.
 
 ## Commands
 
@@ -104,7 +109,7 @@ Nothing is sent to the server: the weather, the hour, the animations and the cam
 | `/photo window`, `open`, `close` | The window alone |
 | `/photo shot [seconds]` | Takes a photo, after a countdown if one is given |
 | `/photo key` | Records a key of the path where the camera is |
-| `/photo key <track>` | Records a key of a scene track from what is set now: `lock`, `fov`, `sun`, `weather`, `time`, `dof` or `anim` |
+| `/photo key <track>` | Records a key of a scene track from what is set now: `lock`, `fov`, `sun`, `weather`, `time`, `dof` or `anim`; `cmd` adds a Commands key |
 | `/photo play`, `stop`, `rewind` | The path |
 | `/photo seq <number or name>` | Picks a sequence |
 | `/photo weather <name, 0 to 19, or off>` | A weather on your screen only; alone, which it is and the names |
@@ -136,7 +141,7 @@ Nothing is sent to the server: the weather, the hour, the animations and the cam
 
 `vanacam.lua` the camera's lifecycle, the window and the commands; `views.lua` the pages; `gfx.lua` the Vana addons'
 shared controls (`tools/gfx.lua`), `controls.lua` its own;
-`seq.lua` the paths; `tracks.lua` their scene tracks; `lockon.lua` the point a path looks at; `fx.lua` the picture's settings (the sun, the falling snow and the rain too)
+`seq.lua` the paths; `tracks.lua` their scene tracks; `cmdbox.lua` the box a command is typed in; `lockon.lua` the point a path looks at; `fx.lua` the picture's settings (the sun, the falling snow and the rain too)
 and the looks; `tools.lua` Orbit, the spots, the weather presets, the guides, the shutter and the timelapse; `npcs.lua` the recorded NPCs; `scene.lua` a sequence's saved scene; `weather.lua`, `daytime.lua`, `anim.lua` and `animdata.lua` the weather, the hour and the animations
 (VanaCore's, from its `freecam` addon); `ui.lua` the family's kit (`tools/make_ui.py`).
 
