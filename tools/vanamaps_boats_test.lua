@@ -5,7 +5,7 @@ package.path = dir .. '?.lua;' .. package.path
 local ffi = require('ffi')
 local m, found = ffi.new('float[16]'), true
 local function identity() ffi.fill(m, 64) m[0], m[5], m[10], m[15] = 1, 1, 1, 1 end
-vana = { paths = {}, fs = {}, config = {}, memory = {
+vana = { paths = { addon = '.' }, fs = { is_dir = function () return false end }, config = {}, memory = {
     find = function () return found and 0x1000 or 0 end,
     read_uint32 = function () return 0x2000 end,
     read_bytes = function (_, n) return ffi.string(m, n) end,

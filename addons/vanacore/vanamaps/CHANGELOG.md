@@ -1,5 +1,10 @@
 # VanaMaps changes
 
+## 1.6.6 (2026-12-31)
+
+- **A ride can bring its own map.** Put its two files in the `rides` folder and the map shows while you are on that ride,
+  with your arrow following the line drawn on it.
+
 ## 1.6.5 (2026-12-31)
 
 - **The minimap's status bar goes on any side.** Settings > Minimap > Status Bar Side puts it at the bottom, top, left or

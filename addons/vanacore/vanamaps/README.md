@@ -14,6 +14,8 @@ anywhere, drop pins with notes, and share a pin in chat.
   The map follows you until you move it, and changes floor and zone with you.
 - **On boats too.** On the ferries, the barge, the Manaclipper and the airships your arrow moves along the route drawn on
   the map as you travel, and faces the way you do. (The game itself has no place for you on those maps.)
+- **Rides with a map of their own.** A zone file that is a ride can come with its map: a `.lua` and its picture in the
+  `rides` folder. The map shows while that file is what the game has loaded, and your arrow follows the line drawn on it.
 - **What's near you.** The monsters about you as dots, as the Minimap plugin draws them: red, orange once you or your
   party have claimed one, purple once someone else has; and, if you want them, NPCs (green) and other players (blue).
   Only what the game has about you and would let you target, nothing it hides. Point at a dot for its name. Settings >

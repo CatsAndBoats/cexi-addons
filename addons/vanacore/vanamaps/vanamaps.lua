@@ -44,7 +44,7 @@ Settings: settings\addons\vanamaps\settings.json; pins: settings\addons\vanamaps
 
 addon.name    = 'vanamaps'
 addon.author  = 'Carver'
-addon.version = '1.6.5'
+addon.version = '1.6.6'
 addon.desc    = 'VanaMaps: interactive maps of every zone, with pins you can share in chat; on CatsEyeXI, every zone\'s monsters and a card for the one you target.'
 
 local imgui = vana.imgui
@@ -230,6 +230,8 @@ function U.frame(...)
 end
 
 function C.zone_name(id)
+    local ride = DATA.zones[id]
+    if ride and ride.name then return ride.name end -- (rides.lua's)
     local n = C.zone_names[id]
     if n then return n end
     -- the game's own name first (it has the apostrophes: "Chateau d'Oraguille"), then VanaCore's table

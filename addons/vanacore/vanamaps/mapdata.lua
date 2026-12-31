@@ -154,7 +154,7 @@ M.SIZE = SIZE
 -- (the identity while nothing slides), so where the boat is in the zone is that matrix undone. The map has the boat's way
 -- drawn by hand, with the real one's turns at other lengths, and the game's table has no place for it; boats.lua matches
 -- the two, so the boat is put on the line that's drawn, and turned as that line is.
-local ROUTES = require('boats')
+local ROUTES, RIDES = require('boats'), require('rides')
 local SLIDE_SIG = '68 ?? ?? ?? ?? F3 A5 8D B3 ?? ?? ?? ?? 8B CB 56 E8 ?? ?? ?? ?? B9 10 00 00 00 BF ?? ?? ?? ?? F3 A5'
 local BOAT = { m = ffi.new('float[16]') }
 
@@ -198,6 +198,8 @@ end
 -- Aboard in `zone`, with you at x, y of the deck: how places of the deck are to be read for the zone's map, for
 -- M.aboard and M.aboard_heading; nil anywhere else. You are on the drawn line, what's round you round you.
 function M.boat(zone, x, y)
+    local ride = RIDES.aboard(M, zone) -- (a zone whose file is a ride with a map of its own)
+    if ride then return ride end
     local routes, z = ROUTES[zone], M.zones[zone]
     if routes == nil or z == nil then BOAT.zone = nil return nil end
     if BOAT.zone ~= zone then BOAT.zone, BOAT.route, BOAT.now = zone, nil, nil end
@@ -335,6 +337,7 @@ function M.forget_tables() FILES.tables = {} end
 -- Where a floor's map is, best first: { { path, from = 'pack 2048' | 'pack 1024' | 'overlay' | 'game' }, ... }.
 -- `most`: the largest pack size wanted (2048, 1024, or 0 for the game's own maps alone).
 function M.sources(f, most)
+    if f.sources then return f.sources end
     most = most or 2048
     local key = f.file .. ':' .. most
     local hit = FILES.found[key]
