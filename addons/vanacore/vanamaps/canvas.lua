@@ -1237,7 +1237,7 @@ return function (C)
         if pressed and (not on or (M.bare and mine and not st.follow)) then pick_floor(fl.floor) end
     end
 
-    -- the minimap's controls on its picture (its floors), as { x, y, w, h }s: the map leaves the pointer to them
+    -- the minimap's controls on its picture (its floors, and its status bar), as { x, y, w, h }s: the map leaves the pointer to them
     function CV.bare_floats(list) M.bare_floats = list end
 
     -- The minimap's floors, in a line: a pill each up to six, a drop-down past that (some zones have eighteen maps).
@@ -1268,35 +1268,53 @@ return function (C)
         if pick ~= st.floor then pick_floor(pick) end
     end
 
-    -- Find me, zoom and the whole map, in a line that ends at x1. Returns where it starts.
+    -- the buttons themselves, each at a place
     local BTN, ZOOM_W, BTN_GAP = 22, 36, 3
+    local function fit_button(dl, bx, by)
+        if G.map_button(dl, key('##vm_zfit'), bx, by, S(BTN), S(BTN), G.CP.expand, nil, false, 'The whole map') then CV.fit() end
+    end
+    local function zoom_button(dl, bx, by, closer)
+        local r = V.rect
+        if G.map_button(dl, key(closer and '##vm_zin' or '##vm_zout'), bx, by, S(BTN), S(BTN), closer and G.CP.plus or G.CP.minus, nil, false,
+            closer and 'Zoom in' or 'Zoom out') and r then zoom(closer and 1.5 or 1 / 1.5, r.x + r.w / 2, r.y + r.h / 2) end
+    end
+    local function zoom_text(dl, bx, cy)
+        U.text_center(dl, bx, cy, S(ZOOM_W), string.format('%d%%', math.floor(V.tz / math.max(0.0001, V.fit) * 100 + 0.5)), P.dim, F.semi, T.tiny)
+    end
+    local function find_button(dl, bx, by, bare)
+        local me = C.me
+        if G.map_button(dl, key('##vm_findme'), bx, by, S(BTN), S(BTN), G.CP.locate, nil, M.me_here and st.follow, me.ok and 'Find me' or nil) and me.ok then
+            C.here(nil, bare == true)
+        end
+    end
+    local function max_button(dl, bx, by)
+        if G.map_button(dl, key('##vm_max'), bx, by, S(BTN), S(BTN), G.CP.maximize, nil, false, 'Maximize Map' .. C.KEYS.hint('key')) then
+            C.KEYS.fire = 'max'
+        end
+    end
+
+    -- Find me, zoom and the whole map, in a line that ends at x1. Returns where it starts.
     local function controls(dl, x1, cy, bare)
         local bs = S(BTN)
         local by = cy - bs / 2
         local bx = x1 - bs
-        if G.map_button(dl, key('##vm_zfit'), bx, by, bs, bs, G.CP.expand, nil, false, 'The whole map') then CV.fit() end
+        fit_button(dl, bx, by)
         bx = bx - bs - S(BTN_GAP)
-        local r = V.rect
-        if G.map_button(dl, key('##vm_zin'), bx, by, bs, bs, G.CP.plus, nil, false, 'Zoom in') and r then zoom(1.5, r.x + r.w / 2, r.y + r.h / 2) end
+        zoom_button(dl, bx, by, true)
         bx = bx - S(ZOOM_W)
-        U.text_center(dl, bx, cy, S(ZOOM_W), string.format('%d%%', math.floor(V.tz / math.max(0.0001, V.fit) * 100 + 0.5)), P.dim, F.semi, T.tiny)
+        zoom_text(dl, bx, cy)
         bx = bx - bs
-        if G.map_button(dl, key('##vm_zout'), bx, by, bs, bs, G.CP.minus, nil, false, 'Zoom out') and r then zoom(1 / 1.5, r.x + r.w / 2, r.y + r.h / 2) end
+        zoom_button(dl, bx, by, false)
         bx = bx - bs - S(BTN_GAP)
-        local me = C.me
-        if G.map_button(dl, key('##vm_findme'), bx, by, bs, bs, G.CP.locate, nil, M.me_here and st.follow, me.ok and 'Find me' or nil) and me.ok then
-            C.here(nil, bare == true)
-        end
+        find_button(dl, bx, by, bare)
         return bx
     end
 
-    -- The minimap's status bar, under its picture: at the left the pointer's square, at the right the controls and, past a
+    -- The minimap's status bar, under or over its picture: at the left the pointer's square, at the right the controls and, past a
     -- line, the way back to the window (its header's minimize button came here).
     function CV.toolbar(dl, x, y, w, h)
         local cy, bs = y + h / 2, S(BTN)
-        if G.map_button(dl, key('##vm_max'), x + w - bs, cy - bs / 2, bs, bs, G.CP.maximize, nil, false, 'Maximize Map' .. C.KEYS.hint('key')) then
-            C.KEYS.fire = 'max'
-        end
+        max_button(dl, x + w - bs, cy - bs / 2)
         local lx = x + w - bs - S(6)
         dl:AddLine({ lx, cy - S(8) }, { lx, cy + S(8) }, u32(P.line, 0.9), 1)
         local bx = controls(dl, lx - S(6), cy, true)
@@ -1307,6 +1325,29 @@ return function (C)
         elseif bx - x > S(430) then
             U.text_mid(dl, x + S(6), cy, 'Drag to move   ·   wheel to zoom   ·   right-click for a menu', P.faint, F.text, T.tiny)
         end
+    end
+
+    -- The same standing at its side: the square at the top (without its brackets, which there's no room for), the rest from
+    -- the bottom up.
+    CV.COLUMN_H = 184 -- (the least it takes, with 6 over and under it)
+    function CV.toolbar_upright(dl, x, y, w, h)
+        local cx, bs = x + w / 2, S(BTN)
+        local bx, by = cx - bs / 2, y + h - bs
+        max_button(dl, bx, by)
+        local ly = by - S(6)
+        dl:AddLine({ cx - S(8), ly }, { cx + S(8), ly }, u32(P.line, 0.9), 1)
+        by = ly - S(6) - bs
+        fit_button(dl, bx, by)
+        by = by - S(BTN_GAP) - bs
+        zoom_button(dl, bx, by, false)
+        by = by - S(16)
+        zoom_text(dl, cx - S(ZOOM_W) / 2, by + S(8))
+        by = by - bs
+        zoom_button(dl, bx, by, true)
+        by = by - S(BTN_GAP) - bs
+        find_button(dl, bx, by, true)
+        local at = M.read_pos or M.me_pos
+        if at then U.text_center(dl, x, y + S(9), w, at:sub(2, -2), M.read_pos and P.text or P.cyan, F.semi, T.small) end
     end
 
     -- A panel floating over the map. With a key it keeps the mouse from the map under it (what's drawn after lies over

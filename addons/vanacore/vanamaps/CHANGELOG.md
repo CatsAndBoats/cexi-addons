@@ -1,5 +1,12 @@
 # VanaMaps changes
 
+## 1.6.5 (2026-12-31)
+
+- **The minimap's status bar goes on any side.** Settings > Minimap > Status Bar Side puts it at the bottom, top, left or
+  right.
+- **The minimap reaches the screen's edge.** A status bar shown on hover no longer keeps an empty space under the map. With
+  no room past the map, it comes up over the map's edge.
+
 ## 1.6.4 (2026-12-29)
 
 - **Zone names show on a Japanese client.** They were question marks in the zone list, the window's title and everywhere

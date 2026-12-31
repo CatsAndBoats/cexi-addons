@@ -44,7 +44,7 @@ Settings: settings\addons\vanamaps\settings.json; pins: settings\addons\vanamaps
 
 addon.name    = 'vanamaps'
 addon.author  = 'Carver'
-addon.version = '1.6.4'
+addon.version = '1.6.5'
 addon.desc    = 'VanaMaps: interactive maps of every zone, with pins you can share in chat; on CatsEyeXI, every zone\'s monsters and a card for the one you target.'
 
 local imgui = vana.imgui
@@ -81,6 +81,7 @@ local DEFAULTS = {
     -- the minimap's own (minimap.lua; its name here is the bare map): its strips 'off', 'hover' or 'always'; bare_turn: the
     -- way you face is up; bare_opacity 0: as the window's
     bare_shape = 'square', bare_opacity = 0, bare_bar = 'hover', bare_floors = 'hover', bare_turn = false,
+    bare_bar_at = 'bottom', -- (the side of the map its status bar is on: 'bottom', 'top', 'left' or 'right')
     arrow_size = 100, arrow_color = 'theme', bare_arrow_size = 100, bare_arrow_color = 'theme', -- (your arrow, on each map)
     bare_letters = 'n', bare_north_color = 'theme', bare_letter_font = 'rajdhani', bare_letter_size = 100, -- (the compass: 'off', 'n' or 'all' four; N's colour)
     bare_turn_by = 'me', -- (what it turns with: 'me' or 'camera')

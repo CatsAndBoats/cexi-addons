@@ -17,7 +17,8 @@ return function (C)
     -- the widest it can be drawn on this screen, with its strips, in pixels; and the size setting that comes to
     function MM.room()
         local sw, sh = vana.ui.screen()
-        return math.min(sw, sh - MM.strip_room() * 2 - 8)
+        local at, kept = MM.bar_at(), MM.bar_kept()
+        return math.min(sw - ((at == 'left' or at == 'right') and kept or 0), sh - MM.strip_room() * 2 - 8)
     end
     function MM.largest()
         return math.max(MM.SMALLEST, math.min(MM.LARGEST, math.floor(MM.room() / MM.FULL * 100 / 5) * 5))
@@ -266,10 +267,21 @@ return function (C)
     local function letter_scale() return held_to(cfg.bare_letter_size, 50, 250, 100) / 100 end
     -- how far a letter and its shadow reach from the map's edge
     local function letter_reach() return S(6 + 11 * letter_scale()) end
-    -- the room over and under the map for its strips, and the gap between (they stay clear of the compass letters)
+    -- the room over or under the map for its status bar, and the gap between (it stays clear of the compass letters)
     function MM.strip_room()
         local gap = lettered() and letter_reach() or S(4)
         return math.floor(S(36) + gap), gap
+    end
+    -- The status bar: which side of the map it's on, how thick it is there, and the room kept for it between the map and
+    -- the screen's edge. Only one that's always shown keeps any: one that comes with the pointer lies over the map's
+    -- edge where there's no room past it.
+    local SIDES = { bottom = true, top = true, left = true, right = true }
+    local BAR, COLUMN = 32, 42 -- (lying, and standing at a side)
+    function MM.bar_at() return SIDES[cfg.bare_bar_at] and cfg.bare_bar_at or 'bottom' end
+    function MM.bar_kept()
+        if cfg.bare_bar ~= 'always' then return 0 end
+        local at, room, gap = MM.bar_at(), MM.strip_room()
+        return (at == 'left' or at == 'right') and math.floor(S(COLUMN + 4) + gap) + 4 or room + 4
     end
     -- Its fonts: the addon's own two, those in VanaCore's fonts folder ('vanacore:<file>'), and the ones Windows comes with
     -- that suit it ('windows:<file>'), as far as they are on this PC. Only the one picked is loaded.
@@ -603,30 +615,37 @@ return function (C)
     -- On the screen
     ---------------------------------------------------------------------------
 
-    -- A square, so many pixels across (MM.size), where it was last put; the floors' strip over it and the status
-    -- bar under it, each off, shown while the pointer is here, or always.
+    -- A square, so many pixels across (MM.size), where it was last put; the floors on it and the status bar beside it,
+    -- each off, shown while the pointer is here, or always.
     function MM.draw(t, dt)
         local sw, sh = vana.ui.screen()
-        local strip, gap = MM.strip_room()
+        local _, gap = MM.strip_room()
         local zone = DATA.zones[st.zone or -1]
         -- (the floors: a line of small pills, or past six a drop-down, on the map at its top, under N: they need no
         -- room over it)
         local many = zone and #zone.floors > 6
         local fh = math.floor(many and S(30) or C.CV.pill_h())
-        local top, bottom = 0, cfg.bare_bar ~= 'off' and strip or 0
         local side = math.floor(math.min(MM.room(), MM.FULL * MM.size() / 100))
-        local y0, y1 = top > 0 and top + 4 or 0, sh - side - (bottom > 0 and bottom + 4 or 0)
-        local x = math.floor(math.max(0, math.min(sw - side, sw * (cfg.bare_x or 0.5) - side / 2)))
+        local at, kept = MM.bar_at(), MM.bar_kept()
+        local x0, x1 = at == 'left' and kept or 0, sw - side - (at == 'right' and kept or 0)
+        local y0, y1 = at == 'top' and kept or 0, sh - side - (at == 'bottom' and kept or 0)
+        local x = math.floor(math.max(x0, math.min(x1, sw * (cfg.bare_x or 0.5) - side / 2)))
         local y = math.floor(math.max(y0, math.min(y1, sh * (cfg.bare_y or 0.5) - side / 2)))
         -- (how far its middle goes: a drag past the screen's edge doesn't have to be undone first)
-        MM.lim = { x0 = side / 2 / sw, x1 = 1 - side / 2 / sw, y0 = (y0 + side / 2) / sh, y1 = (y1 + side / 2) / sh }
+        MM.lim = { x0 = (x0 + side / 2) / sw, x1 = (x1 + side / 2) / sw, y0 = (y0 + side / 2) / sh, y1 = (y1 + side / 2) / sh }
 
-        -- the strips: as wide as the map, or under a round one (or a map smaller than they are) their own width, on its
-        -- middle
-        local th, strips = S(32), {}
-        local function place(width, ty, height, centred)
-            local sx = (centred or round_map() or width > side) and x + (side - width) / 2 or x
-            return { math.floor(math.max(0, math.min(sw - width, sx))), ty, width, height or th }
+        -- the strips, all of each on the screen. The bar is as long as the map's side, or by a round map (or one smaller
+        -- than it is) its own length, on the side's middle.
+        local strips = {}
+        local function place(sx, sy, width, height)
+            return { math.floor(math.max(0, math.min(sw - width, sx))), math.floor(math.max(0, math.min(sh - height, sy))), width, height }
+        end
+        if cfg.bare_bar ~= 'off' then
+            local upright = at == 'left' or at == 'right'
+            local least = S(upright and C.CV.COLUMN_H or round_map() and 236 or 228)
+            local long, thick = round_map() and least or math.max(side, least), S(upright and COLUMN or BAR)
+            local along, past = (side - long) / 2, (at == 'bottom' or at == 'right') and side + gap or -gap - thick
+            strips.bar = upright and place(x + past, y + along, thick, long) or place(x + along, y + past, long, thick)
         end
         if cfg.bare_floors ~= 'off' and zone and #zone.floors > 1 then
             -- in from the top: past N (where north is up), and on a round map as far as its width there fits them
@@ -637,15 +656,19 @@ return function (C)
                 local rad, half_w = side / 2, fw / 2 + S(6)
                 if half_w < rad then down = math.max(down, rad - math.sqrt(rad * rad - half_w * half_w) + S(2)) end
             end
-            strips.floors = place(fw, math.floor(y + down), fh, true)
+            -- (and under the bar, where that lies over the map's top)
+            if at == 'top' and strips.bar then down = math.max(down, strips.bar[2] + strips.bar[4] + S(4) - y) end
+            strips.floors = place(x + (side - fw) / 2, y + down, fw, fh)
         end
-        if bottom > 0 then strips.bar = place(round_map() and S(236) or math.max(side, S(228)), y + side + gap) end
 
         local edge = math.ceil(edge_reach() + S(2)) -- (room for its glow and shadow)
-        local wx0, wx1 = x, x + side
-        for _, s in pairs(strips) do wx0, wx1 = math.min(wx0, s[1]), math.max(wx1, s[1] + s[3]) end
-        imgui.SetNextWindowPos({ wx0 - edge, y - top - edge }, U.ALWAYS)
-        imgui.SetNextWindowSize({ wx1 - wx0 + edge * 2, side + top + bottom + edge * 2 }, U.ALWAYS)
+        local wx0, wy0, wx1, wy1 = x, y, x + side, y + side
+        for _, s in pairs(strips) do
+            wx0, wx1 = math.min(wx0, s[1]), math.max(wx1, s[1] + s[3])
+            wy0, wy1 = math.min(wy0, s[2]), math.max(wy1, s[2] + s[4])
+        end
+        imgui.SetNextWindowPos({ wx0 - edge, wy0 - edge }, U.ALWAYS)
+        imgui.SetNextWindowSize({ wx1 - wx0 + edge * 2, wy1 - wy0 + edge * 2 }, U.ALWAYS)
         local fade = U.ease(st.anim)
         local alpha, pass = C.fade_now(C, fade)
         -- the mouse is the game's where nothing of ours is seen: a round map's corners, a strip that isn't shown
@@ -664,16 +687,20 @@ return function (C)
                 G.begun()
                 local dl = imgui.GetWindowDrawList()
                 C.CV.draw(dl, x, y, side, side, t, dt, true)
-                local near = C.CV.ui_alpha(x, y - top, side, side + top + bottom, dt)
+                local near = C.CV.ui_alpha(wx0, wy0, wx1 - wx0, wy1 - wy0, dt)
+                local seen = {} -- (the map leaves the pointer to those lying on it while they're seen)
                 local function bar(name, mode, body, bare_strip)
                     local s = strips[name]
                     local a = mode == 'always' and 1 or near
                     MM.strips[name] = s and a or 0
-                    -- (the floors on the map: the map leaves the pointer to them while they're seen)
-                    if name == 'floors' then C.CV.bare_floats((s and a > 0.03) and { s } or nil) end
                     if s == nil or a <= 0.03 then return end
+                    seen[#seen + 1] = s
                     U.set_window_alpha(alpha * a)
                     if not bare_strip then
+                        -- (a press on its ground isn't one on the map under it; its buttons lie over this)
+                        imgui.SetCursorScreenPos({ s[1], s[2] })
+                        imgui.SetNextItemAllowOverlap()
+                        imgui.InvisibleButton('##vm_strip_' .. name, { s[3], s[4] })
                         dl:AddRectFilled({ s[1], s[2] }, { s[1] + s[3], s[2] + s[4] }, u32(P.bg, 0.9), S(10))
                         dl:AddRect({ s[1], s[2] }, { s[1] + s[3], s[2] + s[4] }, u32(P.line, 0.9), S(10), 15, 1)
                     end
@@ -682,7 +709,11 @@ return function (C)
                 end
                 -- (the floors' pills are on nothing: each has its own ground)
                 bar('floors', cfg.bare_floors, function (bx, by, _, bh) C.CV.floor_control(dl, bx, by + bh / 2) end, true)
-                bar('bar', cfg.bare_bar, function (bx, by, bw) C.CV.toolbar(dl, bx + S(6), by + S(2), bw - S(12), th - S(4)) end)
+                bar('bar', cfg.bare_bar, function (bx, by, bw, bh)
+                    if at == 'left' or at == 'right' then C.CV.toolbar_upright(dl, bx, by + S(6), bw, bh - S(12))
+                    else C.CV.toolbar(dl, bx + S(6), by + S(2), bw - S(12), bh - S(4)) end
+                end)
+                C.CV.bare_floats(seen)
             end)
             if not drew then
                 C.fail('minimap', err)
@@ -703,6 +734,7 @@ return function (C)
     ---------------------------------------------------------------------------
 
     local SHOWN = { { 'off', 'Off' }, { 'hover', 'On hover' }, { 'always', 'Always' } }
+    local BAR_AT = { { 'bottom', 'Bottom' }, { 'top', 'Top' }, { 'left', 'Left' }, { 'right', 'Right' } }
 
     -- a colour's row (both pages): the theme's, the pins' eight, or any other. Returns the next row, and whether it changed.
     function MM.color_row(dl, px, py, cw, kit, field, name)
@@ -871,12 +903,12 @@ return function (C)
         local rx, ry = x + col + S(24), y
         if one then rx, ry = x, ly + S(8) end
         ry = G.section(dl, rx, ry, col, 'THE MAP', G.CP.map)
-        do -- (the layer buttons and the status bar, off, on hover or always: their buttons start after the longer name)
-            local names = { 'Zone Layer Buttons:', 'Status Bar:' }
+        do -- (the layer buttons and the status bar, off, on hover or always, and its side: their buttons start after the longest name)
+            local names = { 'Zone Layer Buttons:', 'Status Bar:', 'Status Bar Side:' }
             local cx = rx + math.max(S(LBL), U.measure(names[1], F.text, T.small) + S(12))
-            for i, field in ipairs({ 'bare_floors', 'bare_bar' }) do
+            for i, field in ipairs({ 'bare_floors', 'bare_bar', cfg.bare_bar ~= 'off' and 'bare_bar_at' or nil }) do
                 kit.label(dl, rx, ry, names[i])
-                local pick, bottom = G.chips(dl, '##vm_' .. field, cx, ry + S(ROW) / 2, rx + col - cx, SHOWN, cfg[field])
+                local pick, bottom = G.chips(dl, '##vm_' .. field, cx, ry + S(ROW) / 2, rx + col - cx, i == 3 and BAR_AT or SHOWN, i == 3 and MM.bar_at() or cfg[field])
                 if pick ~= nil and pick ~= cfg[field] then cfg[field] = pick changed = true end
                 ry = math.max(ry + S(ROW), bottom)
             end
