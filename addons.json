@@ -671,7 +671,7 @@
       "launcher": {
         "n": "vanaglow",
         "a": "vekien",
-        "v": "1.2.1",
+        "v": "1.3.0",
         "d": "VanaGlow: glowing weapons and armour, fire, ice and other elements, weapon trails, light sabers, footprints and sparks, with presets that change by what you are doing.",
         "l": "",
         "sd": "-",
@@ -698,7 +698,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-29T17:41:23Z",
+      "updated": "2026-12-31T23:16:43Z",
       "manifest": "manifests/a_vanaglow.json"
     },
     "a_vanamaps": {

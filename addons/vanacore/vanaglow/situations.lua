@@ -1,6 +1,7 @@
 --[[
 Which preset is on: Default, or the first of the player's rules that fits what's going on now. A rule is one or more
-conditions, all of which must be so, and the preset for it: "in battle and at night: Ember".
+conditions, all of which must be so, and the preset for it: "in battle and at night: Ember". One for a weapon or a piece of armour
+(SI.of_gear) is for that piece alone, over the preset the rest is in.
 
 Nothing here touches the game (tools/vanaglow_test.lua runs it alone): what's going on (`now`) is handed in, vanaglow.lua's.
   now.zone       the zone's number
@@ -13,6 +14,7 @@ Nothing here touches the game (tools/vanaglow_test.lua runs it alone): what's go
   now.job        main job's number
   now.main       the main weapon's item id, 0 for none
   now.skill      its skill's number
+  now.worn       what's worn that can glow, { [its piece in PR.PIECES] = item id } (SI.worn); nil while no rule asks
   now.enspells   which enspells are on the player, { [their place in SI.ENSPELLS] = true }
   now.runes      the Rune Fencer's runes on the player (SI.runes); .lead is the one that counts, its place in SI.RUNES
 --]]
@@ -76,7 +78,40 @@ function SI.runes(buffs, was)
     return out
 end
 
--- The conditions, under their headings. `value`: it asks for one ('job', 'weapon', 'item', 'zone', 'enspell', 'rune').
+-- The equipment slots of what can glow but the off hand's, by piece: a grip, ammunition and the rest have nothing that's seen
+SI.SLOTS = { main = 0, ranged = 2, head = 4, body = 5, hands = 6, legs = 7, feet = 8 }
+local ORDER = { 'main', 'ranged', 'head', 'body', 'hands', 'legs', 'feet' }
+
+-- Which piece an item is (vana.game.item's), wherever it is now: 'main' for any weapon a hand holds, nil for what can't glow
+function SI.piece_of(item)
+    local slots = item ~= nil and item.slots or 0
+    if (item ~= nil and item.shield_size or 0) > 0 then return 'shield' end
+    for _, piece in ipairs(ORDER) do
+        if math.floor(slots / 2 ^ SI.SLOTS[piece]) % 2 == 1 then return piece end
+    end
+    return math.floor(slots / 2) % 2 == 1 and (item.skill or 0) > 0 and 'main' or nil
+end
+
+-- What's worn, by piece, from the item in each equipment slot (0 or nil for none) and what an item is (item_of(id)). A
+-- hand-to-hand weapon is on both hands
+local HAND_TO_HAND = 1
+function SI.worn(ids, item_of)
+    local out = {}
+    for piece, slot in pairs(SI.SLOTS) do
+        if (ids[slot] or 0) ~= 0 then out[piece] = ids[slot] end
+    end
+    local other, main = ids[1] or 0, out.main ~= nil and item_of(out.main) or nil
+    if other ~= 0 then
+        local piece = SI.piece_of(item_of(other))
+        if piece ~= nil then out[piece == 'main' and 'sub' or piece] = other end
+    elseif main ~= nil and main.skill == HAND_TO_HAND then
+        out.sub = out.main
+    end
+    return out
+end
+
+-- The conditions, under their headings. `value`: it asks for one ('job', 'weapon', 'item', 'gear', 'zone', 'enspell', 'rune').
+-- `old`: only for the rules that have it already, `gear` took its place
 SI.CONDITIONS = {
     { header = 'Doing' },
     { id = 'battle', name = 'In battle', is = function (now) return now.status == 1 end },
@@ -109,13 +144,17 @@ SI.CONDITIONS = {
         local lead = now.runes ~= nil and now.runes.lead or nil
         return lead ~= nil and (v == 0 or v == lead)
     end },
-    { id = 'item', name = 'This main weapon', value = 'item', is = function (now, v) return now.main == v and v ~= 0 end },
+    { id = 'gear', name = 'Specific weapon/armour', value = 'gear', is = function (now, v)
+        for _, id in pairs(now.worn or {}) do if id == v then return v ~= 0 end end
+        return false
+    end },
+    { id = 'item', name = 'This main weapon', value = 'item', old = true, is = function (now, v) return now.main == v and v ~= 0 end },
 }
 SI.CONDITION = {}
 for _, each in ipairs(SI.CONDITIONS) do
     if each.id ~= nil then SI.CONDITION[each.id] = each end
 end
-SI.RULES_MOST, SI.WHEN_MOST = 40, 4
+SI.RULES_MOST, SI.WHEN_MOST = 100, 4
 
 -- A condition's value to start with: what the player has now
 function SI.value(id, now)
@@ -127,6 +166,10 @@ function SI.value(id, now)
         return 3
     end
     if kind == 'item' then return now.main or 0 end
+    if kind == 'gear' then
+        for _, piece in ipairs(ORDER) do if (now.worn or {})[piece] ~= nil then return now.worn[piece] end end
+        return 0
+    end
     if kind == 'enspell' then return next(now.enspells or {}) or 0 end
     if kind == 'rune' then return now.runes ~= nil and now.runes.lead or 0 end
     return nil
@@ -160,10 +203,32 @@ function SI.fits(rule, now)
     return #rule.when > 0
 end
 
--- The preset's id and the rule's place in the list; `default` and nil when none fits
+-- Whether a rule is for the pieces it names alone
+function SI.of_gear(rule)
+    for _, each in ipairs(rule.when) do if each.id == 'gear' then return true end end
+    return false
+end
+
+-- The pieces worn that have a look of their own: { [piece] = { preset, rule (its place in the list) } }, the first that fits for each.
+-- The same weapon in both hands has it in both
+function SI.gear(rules, now, known)
+    local out = {}
+    for i, rule in ipairs(rules) do
+        if rule.on and known[rule.preset] ~= nil and SI.of_gear(rule) and SI.fits(rule, now) then
+            for _, each in ipairs(rule.when) do
+                for piece, id in pairs(each.id == 'gear' and now.worn or {}) do
+                    if id == each.value and out[piece] == nil then out[piece] = { preset = rule.preset, rule = i } end
+                end
+            end
+        end
+    end
+    return out
+end
+
+-- The preset's id and the rule's place in the list; `default` and nil when none fits. (Those of gear aside: SI.gear)
 function SI.pick(rules, default, now, known)
     for i, rule in ipairs(rules) do
-        if rule.on and known[rule.preset] ~= nil and SI.fits(rule, now) then return rule.preset, i end
+        if rule.on and known[rule.preset] ~= nil and not SI.of_gear(rule) and SI.fits(rule, now) then return rule.preset, i end
     end
     return default, nil
 end

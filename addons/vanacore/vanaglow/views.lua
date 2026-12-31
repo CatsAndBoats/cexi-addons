@@ -2,7 +2,7 @@
 The window: the preset at the top, then a tab for each page. Glow has the weapons and armour on the left and the picked one's
 look on the right, and Elements the same for its element; Trails the same for each hand's trail; Hits the sparks, Fun the same for the light saber and
 footprints;
-Situations the rules that put another preset on.
+Situations the rules that put another preset on, or another look on one piece.
 
 Called with what vanaglow.lua shares (its V): the settings, the presets and what changes them.
 --]]
@@ -569,31 +569,44 @@ return function (V)
     -- Situations
     ---------------------------------------------------------------------------
 
-    local WHAT = {} -- the conditions as a dropdown's options
-    for i, each in ipairs(SI.CONDITIONS) do WHAT[i] = each.id ~= nil and { each.id, each.name } or { header = each.header } end
+    local WHAT, WHAT_OLD = {}, {} -- the conditions as a dropdown's options, and with those that only a rule from before can have
+    for _, each in ipairs(SI.CONDITIONS) do
+        local option = each.id ~= nil and { each.id, each.name } or { header = each.header }
+        WHAT_OLD[#WHAT_OLD + 1] = option
+        if not each.old then WHAT[#WHAT + 1] = option end
+    end
     local JOBS = {}
     for i, job in ipairs(SI.JOBS) do JOBS[i] = { i, job } end
 
     local PICKS = { job = JOBS, weapon = SI.WEAPONS, enspell = SI.ENSPELLS, rune = SI.RUNES } -- the values picked from a list
 
+    -- a rule's columns: how wide the condition and its value are, and where its preset starts from the rule's left. The first two
+    -- get what room there is past the least the third needs
+    local function columns(w)
+        local more = G.clamp(w - S(590), S(36), S(76))
+        return S(150 + 36), S(104 - 36) + more, S(352) + more
+    end
+
     -- one condition of a rule, its value beside it; true when it's to go
-    local function draw_condition(dl, key, each, x, cy)
-        local id, changed = G.dropdown(dl, key .. '_is', x, cy, S(150), WHAT, each.id)
+    local function draw_condition(dl, key, each, x, cy, iw, vw)
+        local id, changed = G.dropdown(dl, key .. '_is', x, cy, iw, SI.CONDITION[each.id].old and WHAT_OLD or WHAT, each.id)
         if changed and id ~= each.id then
             each.id, each.value = id, SI.value(id, V.now)
             V.changed()
         end
-        local kind, vx = SI.CONDITION[each.id].value, x + S(156)
-        if PICKS[kind] ~= nil then
-            local value, picked = G.dropdown(dl, key .. '_value', vx, cy, S(104), PICKS[kind], each.value)
+        local kind, vx = SI.CONDITION[each.id].value, x + iw + S(6)
+        if PICKS[kind] ~= nil or kind == 'gear' then
+            local options = kind == 'gear' and V.gear.options(each.value) or PICKS[kind]
+            local value, picked = G.dropdown(dl, key .. '_value', vx, cy, vw, options, each.value)
+            if kind == 'gear' and not G.picking() and G.over(vx, cy - S(12), vw, S(24)) then G.tip(V.value_name(kind, each.value)) end
             if picked and value ~= each.value then
                 each.value = value
                 V.changed()
             end
         elseif kind ~= nil then
-            U.text_mid(dl, vx + S(2), cy, U.fit(V.value_name(kind, each.value), F.text, T.small, S(78)), P.text, F.text, T.small)
-            if G.over(vx, cy - S(11), S(80), S(22)) then G.tip(V.value_name(kind, each.value)) end
-            if G.icon_button(dl, key .. '_here', vx + S(82), cy - S(11), S(22), SPOT, P.dim,
+            U.text_mid(dl, vx + S(2), cy, U.fit(V.value_name(kind, each.value), F.text, T.small, vw - S(26)), P.text, F.text, T.small)
+            if G.over(vx, cy - S(11), vw - S(24), S(22)) then G.tip(V.value_name(kind, each.value)) end
+            if G.icon_button(dl, key .. '_here', vx + vw - S(22), cy - S(11), S(22), SPOT, P.dim,
                 kind == 'zone' and 'Use the zone you are in' or 'Use the weapon you have in hand') then
                 each.value = SI.value(each.id, V.now)
                 V.changed()
@@ -601,11 +614,27 @@ return function (V)
         end
     end
 
+    -- why nothing would show on the piece a rule is for: its preset has something on, but not there
+    local function nothing_on(rule)
+        local preset, any = V.presets[rule.preset], false
+        if preset == nil or not SI.of_gear(rule) or not PR.shows(preset) then return false end
+        for _, each in ipairs(rule.when) do
+            for piece in pairs(each.id == 'gear' and V.gear.on(each.value) or {}) do
+                if PR.shows_on(preset, piece) then return false end
+                any = true
+            end
+        end
+        return any
+    end
+
     local function draw_rule(dl, i, rule, x, y, w, options)
         local key, line = '##vg_rule' .. i, S(30)
         local more = #rule.when < SI.WHEN_MOST
         local h = line * (#rule.when + (more and 1 or 0)) + S(8)
         local on = V.rule == i
+        for _, each in pairs(V.pieces) do on = on or each.rule == i end
+        local iw, vw, px = columns(w)
+        px = x + px
         U.panel(dl, x, y, w, h, on and P.card_hi or P.card, 1, S(10), on and P.accent or P.line)
         local cy = y + S(4) + line / 2
         local now, pressed = G.switch(dl, key .. '_on', x + S(10), cy, nil, rule.on, true, on and 'On now' or nil)
@@ -617,8 +646,8 @@ return function (V)
         for n, each in ipairs(rule.when) do
             local ly = cy + line * (n - 1)
             if n > 1 then U.text_mid(dl, x + S(22), ly, 'and', P.dim, F.text, T.small) end
-            draw_condition(dl, key .. '_' .. n, each, cx, ly)
-            if #rule.when > 1 and G.icon_button(dl, key .. '_drop' .. n, cx + S(266), ly - S(10), S(20), CP.xmark, P.faint, 'Take it out') then gone = n end
+            draw_condition(dl, key .. '_' .. n, each, cx, ly, iw, vw)
+            if #rule.when > 1 and G.icon_button(dl, key .. '_drop' .. n, cx + iw + vw + S(12), ly - S(10), S(20), CP.xmark, P.faint, 'Take it out') then gone = n end
         end
         if more then
             local ly = cy + line * #rule.when
@@ -632,7 +661,6 @@ return function (V)
             V.changed()
         end
         -- the preset, and the rule's place
-        local px = x + S(352)
         local size = S(22)
         local bx = x + w - S(8) - size
         local what = nil
@@ -644,11 +672,17 @@ return function (V)
             rule.preset = value
             V.changed()
         end
+        if more and nothing_on(rule) then
+            local text, tw = 'Nothing on for this piece', x + w - S(8) - px
+            U.text_mid(dl, px, cy + line * #rule.when, U.fit(text, F.text, T.small, tw), P.dim, F.text, T.small)
+        end
         return y + h + S(6), what
     end
 
     local function draw_situations(dl, x, y, w)
-        local options = {}
+        local options, gear = {}, false
+        for _, rule in ipairs(cfg.rules) do gear = gear or SI.of_gear(rule) end
+        if gear then V.gear.tick(vana.time.clock()) end
         for i, each in ipairs(V.list) do options[i] = { each.id, each.preset.name } end
         local at, what
         for i, rule in ipairs(cfg.rules) do
@@ -668,7 +702,8 @@ return function (V)
         U.panel(dl, x, y, w, h, on and P.card_hi or P.card, 1, S(10), on and P.accent or P.line)
         U.text_mid(dl, x + S(52), y + h / 2, 'Default', P.text, F.semi, T.small)
         U.text_mid(dl, x + S(110), y + h / 2, 'when nothing above fits', P.dim, F.text, T.small)
-        local value, changed = G.dropdown(dl, '##vg_default_preset', x + S(352), y + h / 2, w - S(360), options, cfg.default)
+        local _, _, px = columns(w)
+        local value, changed = G.dropdown(dl, '##vg_default_preset', x + px, y + h / 2, w - S(8) - px, options, cfg.default)
         if changed and value ~= cfg.default then
             cfg.default = value
             V.changed()

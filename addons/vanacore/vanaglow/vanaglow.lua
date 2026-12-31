@@ -3,7 +3,7 @@ vanaglow (VanaGlow): a glow on your weapons and armour, trails after your weapon
 
 How it all looks is a preset: a look for each weapon and piece of armour, the trail, the light saber and the sparks. There's a
 Default, and rules put another on by what's going on: in battle, on a mount, in a party, by day or night, indoors, by job, by the
-weapon you have in hand. A preset can be written to a file or copied as text for somebody else, and theirs read in.
+weapon you have in hand. A rule for a weapon or a piece of armour gives that piece alone its preset's look. A preset can be written to a file or copied as text for somebody else, and theirs read in.
 
 Only your own game shows it. Nothing is sent to the server.
 
@@ -18,7 +18,8 @@ In game:
   /vanaglow status       what's on now and why
   /vanaglow help         this list
 
-How: presets.lua is what a preset holds and the ones there are at first, situations.lua the rules, action.lua the hits in the
+How: presets.lua is what a preset holds and the ones there are at first, situations.lua the rules, gear.lua what the player has and
+wears, action.lua the hits in the
 server's packets, apply.lua what's handed to VanaCore (vana.world.glow, trail, saber, sparks), framing.lua the camera button,
 views.lua the window; this file is the settings, the commands and what's going on now.
 
@@ -29,7 +30,7 @@ footprints are in settings\addons\vanaglow\pictures\.
 
 addon.name    = 'vanaglow'
 addon.author  = 'vekien'
-addon.version = '1.2.1'
+addon.version = '1.3.0'
 addon.desc    = 'VanaGlow: glowing weapons and armour, fire, ice and other elements, weapon trails, light sabers, footprints and sparks, with presets that change by what you are doing.'
 
 if vana.imgui == nil then
@@ -46,6 +47,8 @@ local V = {
     presets = {}, -- by id
     list = {},    -- { id, preset }, by name
     now = {},     -- what's going on (situations.lua)
+    pieces = {},  -- which of the player's pieces have a look of their own (SI.gear)
+    id = nil,     -- the player's
     rev = 0,      -- goes up with each change to a preset or setting that shows
     open = false, anim = 0, errors = 0, failed = {},
     picked = nil, -- the preset the window is on
@@ -306,6 +309,9 @@ local function look_round(zone, job, status, hpp)
         weapon.id, weapon.skill = now.main, item ~= nil and item.skill or 0
     end
     now.skill = now.main == 0 and 1 or weapon.skill -- (bare hands are hand-to-hand)
+    local asked = V.open
+    for _, rule in ipairs(cfg.rules) do asked = asked or rule.on and SI.of_gear(rule) end
+    now.worn = asked and V.gear.worn() or nil
     local player = vana.game.player()
     now.enspells = SI.enspells(player ~= nil and player.buffs or nil, now.enspells or {})
     now.runes = SI.runes(player ~= nil and player.buffs or nil, now.runes or {})
@@ -324,15 +330,29 @@ end
 local wearers, looked, quick = {}, -1, {}
 function V.wearers() return wearers end
 
--- Who wears which preset: the player's by the rules, the party's by the setting
+-- That preset with the looks of the pieces that have their own (V.pieces) on it, made again when any of them changes
+local dressed = {}
+local function with_pieces(id)
+    if next(V.pieces) == nil or V.presets[id] == nil then return V.presets[id] end
+    local key, looks = id .. ' ' .. V.rev, {}
+    for _, piece in ipairs(PR.PIECES) do
+        local each = V.pieces[piece.id]
+        if each ~= nil then key, looks[piece.id] = ('%s %s=%s'):format(key, piece.id, each.preset), V.presets[each.preset] end
+    end
+    if dressed.key ~= key then dressed = { key = key, preset = PR.dressed(V.presets[id], looks) } end
+    return dressed.preset
+end
+
+-- Who wears which preset: the player's by the rules, the party's by the setting (without the looks of the player's own pieces)
 local function dress(id, index, status)
     wearers = {}
+    V.pieces = {}
     if not cfg.enabled then V.on, V.rule = nil, nil return end
     local on, rule = SI.pick(cfg.rules, cfg.default, V.now, V.presets)
-    V.on, V.rule = on, rule
-    local wear = V.open and cfg.try and V.presets[cfg.picked] ~= nil and cfg.picked or on
-    local mine = V.presets[wear]
-    if mine ~= nil and index ~= 0 then wearers[1] = { index = index, id = id, preset = mine, fighting = status == 1 or (V.open and cfg.try) } end
+    V.on, V.rule, V.pieces = on, rule, SI.gear(cfg.rules, V.now, V.presets)
+    local try = V.open and cfg.try and V.presets[cfg.picked] ~= nil
+    local mine = V.presets[try and cfg.picked or on]
+    if mine ~= nil and index ~= 0 then wearers[1] = { index = index, id = id, preset = try and mine or with_pieces(on), fighting = status == 1 or (V.open and cfg.try) } end
     local theirs = cfg.party == 'same' and mine or V.presets[cfg.party]
     if theirs == nil then return end
     for _, member in ipairs(party) do
@@ -347,6 +367,7 @@ end
 local my = { index = 0 }
 function V.look(t)
     local id, zone, job, _, _, _, status, _, _, _, _, hpp = vana.game.self()
+    V.id = id
     if id == nil then
         wearers, my.index = {}, 0
         return
@@ -370,6 +391,7 @@ function V.value_name(kind, value)
         for _, each in ipairs(list) do if each[1] == value then return each[2] end end
         return '?'
     end
+    if kind == 'gear' then return value == 0 and 'No piece picked' or V.gear.item(value).name end
     local key = kind .. value
     if names[key] == nil then
         if kind == 'zone' then
@@ -397,8 +419,15 @@ function V.status()
     if V.X.old then return 'This VanaCore can only make weapons glow. Update it for the rest.' end
     local on = V.presets[V.on or '']
     if on == nil then return 'It starts once a character is in the world.' end
-    if V.rule ~= nil and cfg.rules[V.rule] ~= nil then return ('On now: %s (%s)'):format(on.name, V.rule_name(cfg.rules[V.rule])) end
-    return ('On now: %s (Default)'):format(on.name)
+    local rule, own, told = V.rule ~= nil and cfg.rules[V.rule] or nil, '', {}
+    for _, piece in ipairs(PR.PIECES) do -- those with a look of their own, one in both hands once
+        local each, id = V.pieces[piece.id], (V.now.worn or {})[piece.id]
+        if each ~= nil and id ~= nil and V.presets[each.preset] ~= nil and not told[id] then
+            told[id] = true
+            own = ('%s; %s: %s'):format(own, V.value_name('gear', id), V.presets[each.preset].name)
+        end
+    end
+    return ('On now: %s (%s)%s'):format(on.name, rule ~= nil and V.rule_name(rule) or 'Default', own)
 end
 
 -------------------------------------------------------------------------------
@@ -496,6 +525,7 @@ function V.set_main_label(text)
     config:save()
 end
 
+V.gear = require('gear')(V)
 V.X = require('apply')(V)
 V.framing = require('framing')(V)
 require('views')(V)

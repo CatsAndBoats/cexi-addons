@@ -276,6 +276,49 @@ function PR.trail_matches(p, hand)
     return trail.on and not trail.follow and trail.style == t[1] and trail.color == (own or t[2]) and trail.color2 == (own or t[3])
 end
 
+-- How long the light saber in that hand is. (length2 and the like are the off hand's own, where PR.dressed gave it another's)
+function PR.saber_length(p, hand) return hand == 'sub' and p.saber.length2 or p.saber.length end
+
+-- The sparks of a hit: those of the weapon it was struck with
+function PR.sparks_of(p, hand) return p.sparks_by ~= nil and p.sparks_by[hand] or p.sparks end
+function PR.has_sparks(p)
+    for _, each in pairs(p.sparks_by or {}) do if each.on then return true end end
+    return p.sparks.on
+end
+
+-- Whether anything in it shows on that piece
+function PR.shows_on(p, id)
+    if p.pieces[id].on or p.elements[id].on or id == 'feet' and p.prints.on then return true end
+    if PR.HAND[id] and (p.trails[id].on or PR.saber_in(p, id)) then return true end
+    return PR.PIECE[id].kind == 'weapon' and id ~= 'shield' and p.sparks.on
+end
+
+-- The light saber of one preset in the main hand and of another in the off hand
+local function sabers(main, sub)
+    local a, b = PR.saber_in(main, 'main'), PR.saber_in(sub, 'sub')
+    if main == sub or not a and not b then return (a or b) and main.saber or { on = false } end
+    local m, s = main.saber, sub.saber
+    local out = copy(a and m or s)
+    out.hands = a and b and 'both' or a and 'main' or 'sub'
+    out.color2, out.design2, out.shape2 = s.color2, s.design2, s.shape2
+    if a and b then out.length2, out.width2, out.strength2, out.hilt2, out.lit2 = s.length, s.width, s.strength, s.hilt, s.lit end
+    return out
+end
+
+-- A preset with other presets' looks on some of its pieces, `looks` { [piece] = preset }: to be worn, never kept. A weapon brings its
+-- glow, element, trail, light saber and sparks, armour its glow and element, and the feet their footprints too
+function PR.dressed(p, looks)
+    local out = { name = p.name, pieces = {}, elements = {}, trails = {}, sparks = p.sparks, sparks_by = {} }
+    for _, piece in ipairs(PR.PIECES) do
+        local from = looks[piece.id] or p
+        out.pieces[piece.id], out.elements[piece.id], out.trails[piece.id] = from.pieces[piece.id], from.elements[piece.id], from.trails[piece.id]
+        if looks[piece.id] ~= nil and piece.kind == 'weapon' then out.sparks_by[piece.id] = from.sparks end
+    end
+    out.saber = sabers(looks.main or p, looks.sub or p)
+    out.prints = (looks.feet or p).prints
+    return out
+end
+
 -- Whether anything in it shows
 function PR.shows(p)
     for _, each in pairs(p.pieces) do if each.on then return true end end

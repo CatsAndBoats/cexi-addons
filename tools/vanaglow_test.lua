@@ -184,6 +184,36 @@ do
     end
 end
 
+-- A preset with others' looks on some of its pieces
+do
+    local base = PR.clean({ pieces = { main = { on = true }, body = { on = true } }, trail = { on = true }, sparks = { on = true }, prints = { on = true } })
+    local other = PR.clean({ name = 'Other', pieces = { main = { on = true, color = '#112233' } }, elements = { body = { on = true, kind = 'ice' } },
+        saber = { on = true, length = 2, width = 0.5, strength = 3, hilt = false, lit = 'always', color = '#000001', color2 = '#000002' } })
+    local was = encode(base) .. encode(other)
+    local p = PR.dressed(base, { main = other })
+    check('its glow', p.pieces.main.color, '#112233')
+    check('not on the body', tostring(p.pieces.body == base.pieces.body) .. tostring(p.elements.body.on), 'truefalse')
+    check('its trail, and the other hand its own', tostring(p.trails.main.on) .. tostring(p.trails.sub.on), 'falsetrue')
+    check('its light saber in that hand alone', p.saber.hands, 'main')
+    check('its sparks', tostring(PR.sparks_of(p, 'main').on) .. tostring(PR.sparks_of(p, 'sub').on) .. tostring(PR.sparks_of(p, nil).on), 'falsetruetrue')
+    check('the feet as they were', p.prints.on, true)
+    p = PR.dressed(base, { sub = other })
+    check('the off hand', p.saber.hands .. p.saber.color2 .. PR.saber_length(p, 'sub'), 'sub#0000022')
+    p = PR.dressed(base, { body = other, feet = other })
+    check('armour: its element', p.elements.body.kind .. tostring(p.elements.body.on), 'icetrue')
+    check('... and no light saber', p.saber.on, false)
+    check("the feet's footprints", p.prints.on, false)
+    local blue = PR.clean({ saber = { on = true } })
+    p = PR.dressed(blue, { sub = other })
+    check('two light sabers, each its own', p.saber.hands .. PR.saber_length(p, 'main') .. ' ' .. PR.saber_length(p, 'sub') .. p.saber.lit .. p.saber.lit2 .. tostring(p.saber.hilt)
+        .. tostring(p.saber.hilt2), 'both1.1 2battlealwaystruefalse')
+    p = PR.dressed(blue, { main = base })
+    check('one taken out of a hand', p.saber.hands, 'sub')
+    check('nothing of them changed', encode(base) .. encode(other), was)
+    check('shows on the body', PR.shows_on(other, 'body'), true)
+    check('and not on the head', PR.shows_on(other, 'head'), false)
+end
+
 -------------------------------------------------------------------------------
 -- Situations
 -------------------------------------------------------------------------------
@@ -251,6 +281,44 @@ do
     check('all its conditions', SI.pick(rules, 'd', now, known), 'a')
     now.status = 0
     check('none: the Default', SI.pick(rules, 'd', now, known), 'd')
+
+    -- for one piece alone
+    local ITEMS = { [10] = { slots = 1, skill = 6 }, [11] = { slots = 3, skill = 3 }, [12] = { slots = 3, skill = 1 }, [20] = { slots = 2, shield_size = 3 },
+        [21] = { slots = 2, skill = 0 }, [30] = { slots = 32 }, [31] = { slots = 8, skill = 26 }, [32] = { slots = 4, skill = 25 }, [33] = { slots = 512 } }
+    local function item_of(id) return ITEMS[id] end
+    for id, piece in pairs({ [10] = 'main', [11] = 'main', [12] = 'main', [20] = 'shield', [30] = 'body', [32] = 'ranged' }) do
+        check('the piece item ' .. id .. ' is', SI.piece_of(ITEMS[id]), piece)
+    end
+    for _, id in ipairs({ 21, 31, 33, 99 }) do check('item ' .. id .. ' has nothing to glow', SI.piece_of(ITEMS[id]), nil) end
+    check('a sword in each hand', encode(SI.worn({ [0] = 11, [1] = 11 }, item_of)), encode({ main = 11, sub = 11 }))
+    check('a sword and a shield', encode(SI.worn({ [0] = 11, [1] = 20, [5] = 30 }, item_of)), encode({ main = 11, shield = 20, body = 30 }))
+    check('a great axe and its grip, and arrows', encode(SI.worn({ [0] = 10, [1] = 21, [3] = 31 }, item_of)), encode({ main = 10 }))
+    check('claws on both hands', encode(SI.worn({ [0] = 12, [1] = 0 }, item_of)), encode({ main = 12, sub = 12 }))
+    check('nothing worn', next(SI.worn({}, item_of)), nil)
+    now.worn = { main = 11, sub = 11, body = 30 }
+    local mine = SI.clean({
+        { when = { { id = 'gear', value = 11 }, { id = 'battle' } }, preset = 'a' }, { when = { { id = 'gear', value = 11 } }, preset = 'b' },
+        { when = { { id = 'gear', value = 30 } }, preset = 'gone' }, { when = { { id = 'gear', value = 30 } }, preset = 'c' },
+        { when = { { id = 'gear', value = 10 } }, preset = 'c' }, { when = { { id = 'gear', value = 0 } }, preset = 'c' }, { when = { { id = 'gear' } }, preset = 'c' },
+        { when = { { id = 'alone' } }, preset = 'b' },
+    })
+    check('one without its piece left out', #mine, 7)
+    local function own()
+        local out = {}
+        for piece, each in pairs(SI.gear(mine, now, known)) do out[piece] = each.preset .. each.rule end
+        return encode(out)
+    end
+    check('each piece its own, both hands alike', own(), encode({ main = 'b2', sub = 'b2', body = 'c4' }))
+    now.status = 1
+    check('the higher one first, in battle', own(), encode({ main = 'a1', sub = 'a1', body = 'c4' }))
+    check('and the rest by the others', SI.pick(mine, 'd', now, known), 'b')
+    now.status, now.worn.body, now.worn.sub = 0, nil, nil
+    check('taken off', own(), encode({ main = 'b2' }))
+    check('to start with', SI.value('gear', { worn = { body = 30 } }), 30)
+    check('nothing to start with', SI.value('gear', {}), 0)
+    now.worn = nil
+    check('not known yet', own(), encode({}))
+
     for _, each in ipairs(SI.CONDITIONS) do
         if each.id ~= nil then check(each.id .. ' has a value when it asks for one', SI.value(each.id, now) ~= nil, each.value ~= nil) end
     end
@@ -315,8 +383,14 @@ do
     local now, server = 100, 1009810800 + 86400 * 30
     local me = { id = 1001, zone = 100, job = 1, status = 0, hpp = 90, index = 1024 }
     local mates, entities, bag, item_skill = {}, {}, {}, 2
+    local bags = {} -- by number, else `bag`
+    local gear_of = nil -- gear.lua's
     local status_effects = {}
     local worn = { [0] = { container = 0, index = 0 } }
+    local gear = { -- what those are; the rest are weapons of a kind
+        [701] = { name = 'Iron Sword', slots = 3, skill = 3 }, [702] = { name = 'Red Robe', slots = 32 }, [703] = { name = 'Green Robe', slots = 32 },
+        [704] = { name = 'Potion' }, [705] = { name = 'Leather Belt', slots = 1024 }, [706] = { name = 'Great Blade', slots = 1, skill = 4 },
+    }
     local seen = { glow = {}, trail = {}, saber = {}, element = {}, footprints = {}, sparks = {} }
 
     local pressed, held, down, cursor, item, frame, key_down, typed, mouse = nil, nil, false, { 0, 0 }, nil, 0, nil, {}, { 0, 0 }
@@ -397,8 +471,8 @@ do
             end,
             entity = function (index) return entities[index] end,
             entity_by_id = function (id) for index, e in pairs(entities) do if e.id == id then return { index = index, id = id } end end end,
-            equipment = function () return worn end, container = function () return bag end, world = function () return { server_time = server } end,
-            item = function (id) return { id = id, name = 'Item ' .. id .. ' name', skill = item_skill } end,
+            equipment = function () return worn end, container = function (id) if bags[id] ~= nil then return bags[id] or nil end return bag end, world = function () return { server_time = server } end,
+            item = function (id) return gear[id] or { id = id, name = 'Item ' .. id .. ' name', skill = item_skill } end,
         },
         world = { weapon_parts = true, glow = world_fn('glow'), trail = function (index, o)
             for _, each in pairs(o ~= nil and o.pieces or {}) do if each.style == 'none' then error('style') end end
@@ -425,8 +499,10 @@ do
     }
     local function raise(name, ...) local r for _, fn in ipairs(events[name] or {}) do r = fn(...) end return r end
     local function start()
-        for _, name in ipairs({ 'ui', 'gfx', 'presets', 'situations', 'action', 'apply', 'framing', 'views', 'settings', 'icon' }) do package.loaded[name] = nil end
+        for _, name in ipairs({ 'ui', 'gfx', 'presets', 'situations', 'gear', 'action', 'apply', 'framing', 'views', 'settings', 'icon' }) do package.loaded[name] = nil end
         events = {}
+        local make = require('gear')
+        package.loaded.gear = function (V) gear_of = make(V) return gear_of end
         dofile(dir .. 'vanaglow.lua')
         raise('load')
     end
@@ -939,6 +1015,102 @@ do
     item_skill, bag[7] = 3, { id = 16500 }
     frames(4)
     check('another kind', seen.glow[1024].pieces.main.color, '#FF6A20')
+
+    -- a weapon and a robe with looks of their own, the rest as it was
+    saved.data.rules = {}
+    local usual = PR.clean(preset('ember'))
+    for _, id in ipairs({ 'body', 'head', 'hands', 'legs', 'feet' }) do usual.pieces[id].on = false end
+    files['presets/ember.json'] = encode(PR.pack({ usual }))
+    files['presets/red.json'] = encode(PR.pack({ { name = 'Red body', pieces = { body = { on = true, color = '#FF0000' }, head = { on = true } } } }))
+    files['presets/bolt.json'] = encode(PR.pack({ { name = 'Bolt', pieces = { main = { on = true, color = '#0000FF' }, sub = { on = true, color = '#0000FE' } },
+        elements = { main = { on = true, kind = 'lightning' }, body = { on = true } }, saber = { on = true, length = 2 } } }))
+    for i = 1, 16 do bags[i] = false end
+    bags[0] = { capacity = 81, [1] = { id = 701 }, [2] = { id = 701 }, [3] = { id = 702 }, [4] = { id = 704 }, [5] = { id = 705 } }
+    bags[8] = { capacity = 81, [1] = { id = 703 }, [2] = { id = 706 }, [3] = { id = 703 } }
+    worn = { [0] = { container = 0, index = 1 }, [1] = { container = 0, index = 0 }, [5] = { container = 0, index = 3 } }
+    command('/glow')
+    frames(15)
+    press('##vg_tab6')
+    press('##vg_add_rule')
+    local rule = saved.data.rules[1]
+    press('##vg_rule1_1_is')
+    typed['##vanaglow_pick_search'] = 'specific'
+    frames(2)
+    for i, each in ipairs(require('situations').CONDITIONS) do if each.id == 'gear' then press('##vanaglow_pick_' .. i) end end
+    local function offered(name)
+        press('##vg_rule1_1_is')
+        typed['##vanaglow_pick_search'] = 'main weapon'
+        frames(2)
+        local there = drawn[name] == true
+        press('##vg_rule1_1_is')
+        return there
+    end
+    local gear_rule = rule.when[1]
+    check('the old one is not offered', offered('Nothing matches'), true)
+    rule.when[1] = { id = 'item', value = 701 }
+    frames(4)
+    check('but one from before works', status(), '[VanaGlow] On now: ' .. preset(rule.preset).name .. ' (Iron Sword)')
+    check('and is named', offered('Nothing matches'), false)
+    rule.when[1] = gear_rule
+    frames(2)
+    check('for a piece', rule.when[1].id .. rule.when[1].value, 'gear701')
+    frames(40)
+    press('##vg_rule1_1_value')
+    frames(2)
+    local function options(value)
+        local out = {}
+        for i, each in ipairs(gear_of.options(value)) do out[i] = each.header ~= nil and '[' .. each.header .. ']' or each[2] end
+        return table.concat(out, ' ')
+    end
+    check('all there is, what is worn first', options(701), '[Worn now] Iron Sword (Main hand) Red Robe (Body) [Weapons] Great Blade [Body] Green Robe')
+    check('one that is gone is named', options(706), '[Worn now] Iron Sword (Main hand) Red Robe (Body) [Weapons] Great Blade [Body] Green Robe')
+    check('none picked', options(0):sub(1, 12), 'Pick a piece')
+    press('##vg_rule1_1_value')
+    furthest = 0
+    drag(-9000, -9000)
+    furthest = 0
+    frames(2)
+    check('it fits at its smallest', furthest > 0 and furthest <= window_x + 664 - 12 - 14 + 0.01, true)
+    press('##vg_rule1_and')
+    press('##vg_rule1_drop2')
+    drag(46, 240)
+    rule.preset = 'red'
+    frames(4)
+    check('a look with nothing for it says so', drawn['Nothing on for this piece'], true)
+    rule.preset = 'bolt'
+    saved.data.rules[2] = { on = true, when = { { id = 'gear', value = 702 } }, preset = 'red' }
+    saved.data.rules[3] = { on = true, when = { { id = 'battle' } }, preset = 'frost' }
+    frames(4)
+    check('and one that has, not', drawn['Nothing on for this piece'], nil)
+    check('the line says which', status(), '[VanaGlow] On now: Ember (Default); Iron Sword: Bolt; Red Robe: Red body')
+    command('/glow')
+    frames(30)
+    local glow = function (piece) local each = seen.glow[1024].pieces[piece] return each and each.color end
+    check('the sword its own', glow('main'), '#0000FF')
+    check('the off hand not', glow('sub'), '#FF6A20')
+    check('the robe its own', glow('body'), '#FF0000')
+    check('nothing else of theirs', tostring(glow('head')) .. tostring(seen.element[1024].pieces.body), 'nilnil')
+    check('its element and light saber', seen.element[1024].pieces.main.element .. #seen.saber[1024].slots .. seen.saber[1024].slots[1], 'lightning1main')
+    me.status = 1
+    frames(4)
+    check('in battle the rest changes', glow('main') .. glow('sub') .. glow('body'), '#0000FF#6FD8FF#FF0000')
+    check("its trail none, the other hand's there", tostring(seen.trail[1024].pieces.main) .. tostring(seen.trail[1024].pieces.sub ~= nil), 'niltrue')
+    seen.sparks = {}
+    raise('packet_in', { id = 0x028, data = action(me.id, 1, { { id = MOB, { message = 1 }, { message = 1, animation = 1 }, { message = 1, animation = 2 } } }) })
+    check("no sparks of its own, the other hand's and a kick's", #seen.sparks .. seen.sparks[1][2].hand, '2sub')
+    me.status = 0
+    worn[1] = { container = 0, index = 2 }
+    frames(4)
+    check('one in each hand: both', glow('main') .. glow('sub'), '#0000FF#0000FE')
+    check('named once', status(), '[VanaGlow] On now: Ember (Default); Iron Sword: Bolt; Red Robe: Red body')
+    worn[1], worn[5] = nil, { container = 8, index = 1 }
+    frames(4)
+    check('another robe: none', glow('body'), nil)
+    worn[0] = { container = 8, index = 2 }
+    frames(4)
+    check('another weapon: as it was', glow('main') .. tostring(seen.saber[1024]) .. tostring(seen.element[1024]), '#FF6A20nilnil')
+    worn, bags, saved.data.rules = { [0] = { container = 0, index = 7 } }, {}, {}
+    frames(4)
 
     -- the party
     mates[1], entities[1025] = { active = true, id = 1002, target_index = 1025 }, { id = 1002, status = 0 }

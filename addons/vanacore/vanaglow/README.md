@@ -81,7 +81,21 @@ to four things at once, so "in battle" and "at night" can have its own.
 | **Time** | Daytime, night time |
 | **Company** | In a party, alone |
 | **Place** | Outdoors, indoors, in a town, in the field, in a dungeon, in your Mog House, in this zone |
-| **Character** | Main job, weapon type, an enspell on you, a Rune Fencer's rune on you, this main weapon |
+| **Character** | Main job, weapon type, an enspell on you, a Rune Fencer's rune on you, a specific weapon or piece of armour |
+
+**Specific weapon/armour** gives one item a look of its own. Pick the piece from a list of what you have, with what you're wearing at the
+top and a search box, then the preset it takes its look from. While you wear it, that piece alone has that preset's look, and
+everything else stays as your other situations or your Default have it. So a red robe, a green robe, a great sword and a katana can each have their own.
+
+- It goes over the other situations, wherever it is in the list. If two are for the same piece, the higher one is used.
+- With *And also* it can be for that piece in battle, or at night.
+- A weapon takes the preset's glow, element, trail, light saber and sparks for the hand it's in. Armour takes its glow and element, and what's on your feet the footprints too.
+- The same weapon in both hands has it in both. It goes by the item, so another that looks the same doesn't count.
+- *Nothing on for this piece* means that preset has nothing on for that place: turn on, say, *Body* in it.
+- The list has your inventory, wardrobes and the other bags the game knows. A piece you no longer have stays in its situation, by name.
+- While the window is up your character wears the preset you have open. Close it to see your situations, or turn that off in the settings.
+- Party members set to look the same as you don't get it: it's for your own gear.
+- It took the place of *This main weapon*, which put a whole preset on. A situation you already have with that still works.
 
 **Enspell on** is for any enspell, or one of them: Enfire, Enblizzard, Enaero, Enstone, Enthunder, Enwater, Enlight, Endark, Endrain or
 Enaspir. It doesn't matter who put it on you: your own spell, a summoner's avatar, a friend or an item. The II versions count as the
@@ -137,7 +151,7 @@ It needs nothing from the server.
 ## Files
 
 `vanaglow.lua` is the settings, the presets' files, the commands and what's going on; `presets.lua` what a preset holds and the
-ones there are at first; `situations.lua` the conditions; `action.lua` reads the hits from the server's action packets;
+ones there are at first; `situations.lua` the conditions; `gear.lua` what you have and wear; `action.lua` reads the hits from the server's action packets;
 `apply.lua` hands it all to VanaCore (`vana.world.glow`, `trail`, `saber`, `element`, `footprints`, `sparks`); `framing.lua` is the button that frames your
 character. `views.lua` is the window, `settings.lua`
 the Settings page and `icon.lua` the minimised icon. `ui.lua` is the family's drawing kit and `gfx.lua` the Vana addons' window
