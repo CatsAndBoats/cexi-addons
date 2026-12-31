@@ -12,6 +12,7 @@ shows any of it, and nothing is sent to the server.
 Each piece has its own switch and look: main hand, off hand, ranged, shield, head, body, hands, legs, feet, and face and hair.
 
 - **Colour:** one you pick, or the piece's own colours.
+- **Start** and **End** say which part of a weapon in either hand glows, from the end by your hand to the tip.
 - **Strength** and **Size.**
 - **Effect:** steady, breathe, flicker or rainbow, and its speed.
 - **Use this look for** all weapons or all armour puts one piece's look on the others.
@@ -37,7 +38,9 @@ A trail of light follows your swings. Each hand has its own switch and its own t
 - **Style:** soft, a thin bright edge, a torn flame, brush strokes, stars, a mirror, or one for each element.
 - **When:** in battle only, or always.
 - **Colour**, and the colour it **Fades to.** *Follow glow colour* gives it the colour that weapon or light saber glows in instead.
-- **Weapon length:** it starts at your hand and is this long.
+- It's as long as the weapon you hold. *Start at your hand* begins it there; turn that off and **Start** says where on the weapon it
+  begins, from the end by your hand to the tip. **End** says where it stops.
+- A trail you gave a length of its own before keeps it, and **Fit the weapon** takes it off.
 - **Lasts** and **Strength.**
 - **Use this look for** both hands, and right-click to copy and paste, as for the glow.
 
@@ -128,7 +131,8 @@ Presets are shared by all your characters. The Default, the situations and the s
 ## What it needs
 
 A VanaCore newer than 0.9.103, and its Direct3D 12 or 11 renderer. From 0.9.90 the weapons alone can glow, in one look, and
-the rest says it needs a newer VanaCore. It needs nothing from the server.
+the rest says it needs a newer VanaCore. Start and End for a glow or a trail, and a trail as long as its weapon, need one newer than 0.9.112.
+It needs nothing from the server.
 
 ## Files
 

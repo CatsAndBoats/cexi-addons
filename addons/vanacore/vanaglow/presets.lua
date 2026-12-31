@@ -19,6 +19,7 @@ PR.PIECES = {
 PR.PIECE = {}
 for _, piece in ipairs(PR.PIECES) do PR.PIECE[piece.id] = piece end
 PR.HELD = { PR.PIECE.main, PR.PIECE.sub } -- what can have a trail
+PR.HAND = { main = true, sub = true } -- ... by id: they've a start and an end
 
 PR.EFFECTS = {
     { 'steady', 'Steady', 'Always as bright' }, { 'breathe', 'Breathe', 'Slowly brighter and dimmer' },
@@ -86,10 +87,11 @@ PR.TRAIL_WHEN = { { 'battle', 'In battle' }, { 'always', 'Always' } }
 -- The numbers: { least, most, default }
 PR.RANGE = {
     strength = { 0.1, 4, 1.5 }, size = { 0.25, 3, 1 }, speed = { 0.25, 4, 1 },
-    trail_length = { 0.3, 2.5, 1.1 }, trail_time = { 0.1, 1, 0.3 }, trail_strength = { 0.1, 2, 1 },
+    trail_length = { 0.3, 2.5, 1.1 }, -- only in presets from before a trail was as long as its weapon
+    trail_time = { 0.1, 1, 0.3 }, trail_strength = { 0.1, 2, 1 },
     saber_length = { 0.4, 2, 1.1 }, saber_width = { 0.5, 2, 1 }, saber_strength = { 0.1, 4, 1.5 },
     element_amount = { 0.25, 3, 1 }, element_size = { 0.5, 2.5, 1 }, element_strength = { 0.1, 2, 1 }, element_speed = { 0.25, 2, 1 },
-    element_start = { 0, 95, 0 }, element_finish = { 5, 100, 100 }, -- percent along the weapon, from the hand's end to its tip
+    start = { 0, 95, 0 }, finish = { 5, 100, 100 }, -- percent along the weapon, from the hand's end to its tip: of an element, a trail and a glow
     print_size = { 0.5, 4, 1.5 }, print_strength = { 0.1, 3, 1 }, print_life = { 1, 60, 8 },
     sparks_amount = { 4, 80, 28 }, sparks_size = { 0.5, 2.5, 1 },
 }
@@ -123,20 +125,23 @@ function PR.picture(v)
     return v
 end
 
+-- What has a start and an end keeps them at least 5 apart: `moved`, the one of the two that gives way to the other
+function PR.part(look, moved)
+    if look.finish - look.start >= 5 then return end
+    if moved == 'finish' then look.finish = look.start + 5 else look.start = look.finish - 5 end
+end
+
 local function piece(v)
     v = type(v) == 'table' and v or {}
     local R = PR.RANGE
-    return {
+    local out = {
         on = flag(v.on, false), color = PR.color(v.color, PR.PIECE_COLOR), match = flag(v.match, false),
         strength = number(v.strength, R.strength), size = number(v.size, R.size),
         effect = one_of(v.effect, PR.EFFECTS, 'steady'), speed = number(v.speed, R.speed),
+        start = number(v.start, R.start), finish = number(v.finish, R.finish), -- the main and off hand's alone
     }
-end
-
--- An element's start stays at least 5 before its end: `moved`, the one of the two that gives way to the other
-function PR.part(element, moved)
-    if element.finish - element.start >= 5 then return end
-    if moved == 'finish' then element.finish = element.start + 5 else element.start = element.finish - 5 end
+    PR.part(out, 'finish')
+    return out
 end
 
 local function element(v)
@@ -146,7 +151,7 @@ local function element(v)
         on = flag(v.on, false), kind = one_of(v.kind, PR.ELEMENTS, 'fire'), when = one_of(v.when, PR.TRAIL_WHEN, 'always'),
         own = flag(v.own, false), color = PR.color(v.color, PR.PIECE_COLOR), amount = number(v.amount, R.element_amount),
         size = number(v.size, R.element_size), strength = number(v.strength, R.element_strength), speed = number(v.speed, R.element_speed),
-        start = number(v.start, R.element_start), finish = number(v.finish, R.element_finish),
+        start = number(v.start, R.start), finish = number(v.finish, R.finish),
     }
     PR.part(out, 'finish')
     return out
@@ -163,6 +168,13 @@ local function elements(v)
     return out
 end
 
+-- The length a trail was given before it was as long as its weapon: kept where it was changed, else nil
+local function own_length(v)
+    local usual = PR.RANGE.trail_length
+    if type(v) ~= 'number' or v ~= v or math.abs(v - usual[3]) < 0.005 then return nil end
+    return number(v, usual)
+end
+
 -- Each hand's trail. A preset from before had one, `trail`, and the hands it's on
 local function trails(v)
     local R, out, old = PR.RANGE, {}, type(v.trails) ~= 'table' and type(v.trail) == 'table' and v.trail or nil
@@ -171,11 +183,14 @@ local function trails(v)
         if type(t) ~= 'table' then t = {} end
         out[hand.id] = {
             on = flag(t.on, false) and (old == nil or old.hands ~= (hand.id == 'main' and 'sub' or 'main')), color = PR.color(t.color, '#FFB060'),
-            color2 = PR.color(t.color2, '#FF3A10'), length = number(t.length, R.trail_length), time = number(t.time, R.trail_time),
+            color2 = PR.color(t.color2, '#FF3A10'), length = own_length(t.length), time = number(t.time, R.trail_time),
             strength = number(t.strength, R.trail_strength), when = one_of(t.when, PR.TRAIL_WHEN, 'battle'),
             style = one_of(t.style, PR.TRAIL_STYLES, 'soft'),
             follow = flag(t.follow, false), -- in the weapon's glow's colour, its own two where that has none
+            hand = flag(t.hand, true), -- it starts at the hand, not at `start`
+            start = number(t.start, R.start), finish = number(t.finish, R.finish),
         }
+        PR.part(out[hand.id], 'finish')
     end
     return out
 end

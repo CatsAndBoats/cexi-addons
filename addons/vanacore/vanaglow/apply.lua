@@ -17,6 +17,7 @@ return function (V)
     X.old = world.trail == nil or world.saber == nil or world.sparks == nil -- a VanaCore from before VanaGlow
     X.can_glow = world.glow ~= nil
     X.can_element, X.can_print = world.element ~= nil, world.footprints ~= nil -- (they came later)
+    X.can_part = world.weapon_parts == true -- part of a weapon's glow and trail, and a trail as long as its weapon: later still
     local unread = {} -- pictures VanaCore couldn't read, by path
 
     local OLD = { 'main', 'sub', 'ranged', 'shield' } -- what an older VanaCore can make glow
@@ -53,6 +54,7 @@ return function (V)
                 local moves
                 each.color, each.strength, moves = PR.now(look, t)
                 each.match, each.size = look.match and look.effect ~= 'rainbow', look.size
+                if PR.HAND[piece.id] then each.start, each.finish = look.start / 100, look.finish / 100 end
                 any, moving = true, moving or moves
             else
                 o.pieces[piece.id] = nil
@@ -80,7 +82,8 @@ return function (V)
             local t = p.trails[hand.id]
             if t.on and (t.when == 'always' or fighting) then
                 pieces[hand.id], any = { color = t.color, color2 = t.color2, follow = t.follow, style = t.style, time = t.time, strength = t.strength,
-                    length = PR.saber_in(p, hand.id) and saber.length or t.length }, true
+                    start = not t.hand and t.start / 100 or nil, finish = t.finish / 100,
+                    length = PR.saber_in(p, hand.id) and saber.length or t.length }, true -- (none: the weapon's own)
             end
         end
         if any then world.trail(index, { pieces = pieces }) else world.trail(index) end

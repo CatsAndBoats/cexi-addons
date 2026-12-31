@@ -132,6 +132,22 @@ do
     part = { start = 60, finish = 30 }
     PR.part(part, 'start')
     check('the start gives way to an end that moves', part.start, 25)
+    -- a glow's and a trail's
+    part = PR.clean({ pieces = { main = { on = true } } }).pieces.main
+    check('all of the weapon glows when nothing is saved', part.start .. ' ' .. part.finish, '0 100')
+    part = PR.clean({ pieces = { main = { start = 60, finish = 20 } } }).pieces.main
+    check("a glow's end after its start", part.start .. ' ' .. part.finish, '60 65')
+    part = PR.clean({ trail = { on = true, length = 1.1 } }).trails.main
+    check('a trail from before: from the hand to the tip', tostring(part.hand) .. part.start .. ' ' .. part.finish, 'true0 100')
+    check('... as long as the weapon', part.length, nil)
+    part = PR.clean({ trails = { sub = { length = 1.4, hand = false, start = 50, finish = 80 } } }).trails
+    check('a length that was changed is kept', part.sub.length, 1.4)
+    check('... on that hand alone', part.main.length, nil)
+    check('the part of a trail', tostring(part.sub.hand) .. part.sub.start .. ' ' .. part.sub.finish, 'false50 80')
+    check('a length that is none', PR.clean({ trails = { main = { length = 'long' } } }).trails.main.length, nil)
+    check('... or too long', PR.clean({ trails = { main = { length = 99 } } }).trails.main.length, PR.RANGE.trail_length[2])
+    local shared = PR.clean({ pieces = { sub = { on = true, start = 40, finish = 70 } }, trails = { main = { on = true, hand = false, start = 20, length = 0.8 } } })
+    check('shared and back', encode(PR.unpack(encode(PR.pack({ shared })), decode)[1]), encode(shared))
     check('an element there is not', PR.clean({ elements = { main = { kind = 'custard' } } }).elements.main.kind, 'fire')
     local ids = {}
     for _, each in ipairs(PR.STARTERS) do
@@ -384,7 +400,7 @@ do
             equipment = function () return worn end, container = function () return bag end, world = function () return { server_time = server } end,
             item = function (id) return { id = id, name = 'Item ' .. id .. ' name', skill = item_skill } end,
         },
-        world = { glow = world_fn('glow'), trail = function (index, o)
+        world = { weapon_parts = true, glow = world_fn('glow'), trail = function (index, o)
             for _, each in pairs(o ~= nil and o.pieces or {}) do if each.style == 'none' then error('style') end end
             return world_fn('trail')(index, o)
         end, saber = world_fn('saber'), element = world_fn('element'), footprints = function (index, o)
@@ -691,6 +707,25 @@ do
     check('a trail always', preset('saber_blue').trails.main.when, 'always')
     check('in its own colours', trail('main').follow, false)
     check('a soft one', trail('main').style, 'soft')
+    check('from the hand', tostring(trail('main').start) .. ' ' .. trail('main').finish, 'nil 1')
+    press('##vg_trail_hand')
+    frames(2)
+    check('from where it is picked to', trail('main').start, 0)
+    local function dragged(key)
+        mouse, held, down = { 100000, 0 }, key, true
+        frames(2)
+        dropped, held, down = key, nil, false
+        frames(1)
+        dropped = nil
+        frames(2)
+    end
+    dragged('##vg_trail_start')
+    check('its start, pushing nothing past the end', trail('main').start .. ' ' .. trail('main').finish, '0.95 1')
+    check('... saved', preset('saber_blue').trails.main.start, 95)
+    press('##vg_trail_hand')
+    frames(2)
+    check('from the hand again', trail('main').start, nil)
+    check('no length of its own to fit', drawn['Length'], nil)
     press('##vg_trail_style3')
     frames(2)
     check('a flame', trail('main').style, 'flame')
@@ -716,9 +751,18 @@ do
     press('##vg_trails_on_sub')
     frames(2)
     check('off that hand', trail('sub').style, nil)
+    press('##vg_tab1')
+    press('##vg_glow_piece_main')
+    press('##vg_glow_on_main')
     press('##vg_tab4')
     press('##vg_sparks')
     press('##vg_sparks')
+    frames(2)
+    check('all of the weapon glows', seen.glow[1024].pieces.main.start .. ' ' .. seen.glow[1024].pieces.main.finish, '0 1')
+    press('##vg_tab1')
+    dragged('##vg_look_start')
+    check('the tip alone', seen.glow[1024].pieces.main.start .. ' ' .. seen.glow[1024].pieces.main.finish, '0.95 1')
+    press('##vg_glow_on_main')
     press('##vg_tab2')
     check('no element yet', seen.element[1024], nil)
     menu_of('elements', 'body', 'paste')
@@ -756,6 +800,13 @@ do
     menu_of('glow', 'head', 'copy')
     menu_of('glow', 'feet', 'paste')
     check('a glow is copied too', preset('saber_blue').pieces.feet.on, true)
+    press('##vg_glow_on_main')
+    menu_of('glow', 'main', 'copy')
+    menu_of('glow', 'sub', 'paste')
+    frames(2)
+    check('copied with it', seen.glow[1024].pieces.sub.start, 0.95)
+    press('##vg_glow_on_main')
+    press('##vg_glow_on_sub')
     press('##vg_glow_on_head')
     press('##vg_glow_on_feet')
     press('##vg_tab2')
@@ -963,6 +1014,32 @@ do
     check('and the log says so', #logs == 1 and logs[1]:find('no_glow.json', 1, true) ~= nil, true)
     logs[1] = nil
     files['presets/no_glow.json'] = nil
+
+    -- a trail with a length of its own from before, fitted to the weapon
+    raise('unload')
+    files['presets/frost.json'] = encode(PR.pack({ { name = 'Frost', trails = { main = { on = true, when = 'always', length = 1.4 } } } }))
+    start()
+    command('/vanaglow')
+    frames(20)
+    check('as long as it was', seen.trail[1024].pieces.main.length, 1.4)
+    press('##vg_tab3')
+    press('##vg_trails_piece_main')
+    press('##vg_trail_fit')
+    frames(2)
+    check('as long as the weapon', seen.trail[1024].pieces.main.length, nil)
+    check('... saved', preset('frost').trails.main.length, nil)
+
+    -- a VanaCore from before a part of a weapon: the same as it was
+    raise('unload')
+    vana.world.weapon_parts = nil
+    files['presets/frost.json'] = encode(PR.pack({ PR.STARTERS[2].preset }))
+    start()
+    command('/vanaglow')
+    frames(20)
+    press('##vg_tab3')
+    check('and why', drawn['Start and End need a newer VanaCore.'], true)
+    press('##vg_trail_hand')
+    check('nothing to pick there', preset('frost').trails.main.hand, true)
 
     -- a VanaCore from before the elements: all the rest
     raise('unload')

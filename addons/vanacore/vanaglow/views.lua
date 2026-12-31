@@ -306,6 +306,19 @@ return function (V)
         return y
     end
 
+    -- Which part of a weapon has it, `from` false when it starts somewhere of its own
+    local function draw_part(dl, x, y, cx, cw, key, look, can, from)
+        local start, R = look.start, PR.RANGE
+        label(dl, x, y, 'Start', can and from ~= false)
+        y = slider(dl, cx, y, cw, key .. '_start', look, 'start', R.start, '%.0f%%', 1, can and from ~= false)
+        label(dl, x, y, 'End', can)
+        y = slider(dl, cx, y, cw, key .. '_finish', look, 'finish', R.finish, '%.0f%%', 1, can)
+        PR.part(look, look.start ~= start and 'finish' or 'start')
+        if can then return y end
+        label(dl, cx, y, 'Start and End need a newer VanaCore.')
+        return y + S(W.row)
+    end
+
     local function draw_look(dl, preset, x, y, w)
         local piece = PR.PIECE[st.piece]
         local look = preset.pieces[st.piece]
@@ -322,6 +335,7 @@ return function (V)
         y = colour(dl, cx, y, '##vg_look_color', look, 'color', not own and look.effect ~= 'rainbow')
         y = switch(dl, cx, y, '##vg_look_match', look, 'match', "Its own colours", look.effect ~= 'rainbow' and not V.X.old,
             'It glows in the colours it is painted in')
+        if PR.HAND[piece.id] then y = draw_part(dl, x, y, cx, cw, '##vg_look', look, V.X.can_part) end
         label(dl, x, y, 'Strength')
         y = slider(dl, cx, y, cw, '##vg_look_strength', look, 'strength', PR.RANGE.strength, '%.1f', 0.1)
         label(dl, x, y, 'Size', not V.X.old)
@@ -347,14 +361,7 @@ return function (V)
         y = switch(dl, cx, y, '##vg_element_own', element, 'own', 'Another colour', true, 'Your own colour, not the one it has')
         label(dl, x, y, 'Colour', element.own)
         y = colour(dl, cx, y, '##vg_element_color', element, 'color', element.own)
-        if piece.id == 'main' or piece.id == 'sub' then
-            local start = element.start
-            label(dl, x, y, 'Start')
-            y = slider(dl, cx, y, cw, '##vg_element_start', element, 'start', R.element_start, '%.0f%%', 1)
-            label(dl, x, y, 'End')
-            y = slider(dl, cx, y, cw, '##vg_element_finish', element, 'finish', R.element_finish, '%.0f%%', 1)
-            PR.part(element, element.start ~= start and 'finish' or 'start')
-        end
+        if PR.HAND[piece.id] then y = draw_part(dl, x, y, cx, cw, '##vg_element', element, true) end
         label(dl, x, y, 'Amount')
         y = slider(dl, cx, y, cw, '##vg_element_amount', element, 'amount', R.element_amount, '%.2f', 0.05)
         label(dl, x, y, 'Size')
@@ -363,7 +370,7 @@ return function (V)
         y = slider(dl, cx, y, cw, '##vg_element_strength', element, 'strength', R.element_strength, '%.1f', 0.1)
         label(dl, x, y, 'Speed')
         y = slider(dl, cx, y, cw, '##vg_element_speed', element, 'speed', R.element_speed, '%.2f', 0.05)
-        if piece.id == 'main' or piece.id == 'sub' then
+        if PR.HAND[piece.id] then
             label(dl, x, y, 'Trail')
             local matched = PR.trail_matches(preset, piece.id)
             if G.button(dl, '##vg_element_trail', cx, y + S(W.row) / 2, matched and 'Matches' or 'Match the trail', 0xF72E, matched and 'ghost' or nil, nil, not matched,
@@ -394,8 +401,17 @@ return function (V)
         y = colour(dl, cx, y, '##vg_trail_color', trail, 'color', own)
         label(dl, x, y, 'Fades to', own)
         y = colour(dl, cx, y, '##vg_trail_color2', trail, 'color2', own)
-        label(dl, x, y, 'Weapon length', not saber)
-        y = slider(dl, cx, y, cw, '##vg_trail_length', trail, 'length', R.trail_length, '%.2f', 0.05, not saber)
+        y = switch(dl, cx, y, '##vg_trail_hand', trail, 'hand', 'Start at your hand', V.X.can_part, 'Turn it off to pick where on the weapon it starts')
+        y = draw_part(dl, x, y, cx, cw, '##vg_trail', trail, V.X.can_part, not trail.hand)
+        if trail.length ~= nil and not saber then
+            label(dl, x, y, 'Length')
+            if G.button(dl, '##vg_trail_fit', cx, y + S(W.row) / 2, 'Fit the weapon', nil, nil, nil, V.X.can_part,
+                ('This trail has a length of its own, %.2f. Fit it to your weapon instead'):format(trail.length)) then
+                trail.length = nil
+                edited()
+            end
+            y = y + S(W.row)
+        end
         label(dl, x, y, 'Lasts')
         y = slider(dl, cx, y, cw, '##vg_trail_time', trail, 'time', R.trail_time, '%.2f s', 0.05)
         label(dl, x, y, 'Strength')
