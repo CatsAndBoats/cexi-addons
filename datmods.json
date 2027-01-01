@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "mods": [
+    {
+      "id": "train",
+      "name": "Monorail Mog House",
+      "author": "vekien",
+      "version": "1.0",
+      "updated": "2027-01-01T21:45:00Z",
+      "summary": "Turns your Jeuno Mog House into a carriage on a moving train.",
+      "description": "Turns your Jeuno Mog House into a carriage on a moving train.\n\nWalk through the carriages or stand out on the balcony with your Moogle while the scenery goes by: La Theine, a desert canyon, a jungle, the snow, a glass tunnel under the sea and a town. A full trip takes about eight minutes, then it stops at the station and sets off again.\n\nOnce it's installed, switch it on in /vana > Mods > DAT Mods, then enter your Jeuno Mog House. Your own game files aren't changed, so switching it off brings the normal room back.\n\nIt needs Direct3D 11 or 12 in VanaCore.",
+      "notes": "- First version",
+      "previews": [
+        "mods/moghouse/monorail/balcony.jpg",
+        "mods/moghouse/monorail/carriage.jpg",
+        "mods/moghouse/monorail/la_theine.jpg",
+        "mods/moghouse/monorail/canyon.jpg",
+        "mods/moghouse/monorail/undersea.jpg"
+      ],
+      "needs": "0.9.116",
+      "files": [
+        {
+          "path": "ROM/1/20.DAT",
+          "url": "https://github.com/CatsAndBoats/cexi-addons/releases/download/dat-mods/monorail-1.0.DAT",
+          "size": 58181488,
+          "sha256": "1bd17c2eed28b1ef263af8b9583b88789806c916f852318f3d3ce22cdcc4eabc"
+        }
+      ]
+    }
+  ]
+}
