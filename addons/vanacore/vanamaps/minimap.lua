@@ -936,6 +936,23 @@ return function (C)
         local moved
         ry, moved = kit.key_row(dl, rx, ry, col, 'bare', 'bare_key', 'Minimap Keybind')
         changed = changed or moved
+        -- what is near you, as dots: the kinds are the window's too (its page can keep them off this map: one turned on
+        -- here brings them back), the size and opacity the minimap's own
+        ry = G.section(dl, rx, ry + S(8), col, 'NEAR ME', G.CP.paw)
+        local here = cfg.dots_where ~= 'main'
+        for _, d in ipairs({ { 'dots_mobs', 'Monsters' }, { 'dots_npcs', 'NPCs' }, { 'dots_players', 'Other players' } }) do
+            local was = here and cfg[d[1]] == true
+            local on = G.switch(dl, '##vm_bare_' .. d[1], rx, ry + S(ROW) / 2, d[2], was)
+            if on ~= was then
+                cfg[d[1]], changed = on, true
+                if on and not here then cfg.dots_where = 'both' end
+            end
+            ry = ry + S(ROW)
+        end
+        if here and (cfg.dots_mobs or cfg.dots_npcs or cfg.dots_players) then
+            ry = slider(rx, ry, 'Dot size', 'bare_dots_size', cfg.bare_dots_size or 100, 25, 250)
+            ry = slider(rx, ry, 'Dot opacity', 'bare_dots_alpha', cfg.bare_dots_alpha or 100, 10, 100)
+        end
         ry = G.section(dl, rx, ry + S(8), col, 'YOUR ARROW', G.CP.locate)
         ry = colors(rx, ry, 'bare_arrow_color')
         ry = slider(rx, ry, 'Size', 'bare_arrow_size', cfg.bare_arrow_size or 100, 50, 250)

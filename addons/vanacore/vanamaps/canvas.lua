@@ -865,15 +865,19 @@ return function (C)
             local near = C.nearby
             if near and #near > 0 and me.ok and me.zone == st.zone
                 and (cfg.dots_where ~= 'mini' or bare) and (cfg.dots_where ~= 'main' or not bare) then
-                local r = S(bare and 3.5 or 4) * math.max(0.5, math.min(2.5, (tonumber(cfg.dots_size) or 100) / 100))
+                local size = math.max(0.25, math.min(2.5, (tonumber(bare and cfg.bare_dots_size or cfg.dots_size) or 100) / 100))
+                local solid = math.max(0.1, math.min(1, (tonumber(bare and cfg.bare_dots_alpha or cfg.dots_alpha) or 100) / 100))
+                local r, edge = S(bare and 3.5 or 4) * size, S(1.25) * math.min(1, size)
                 local best, best_d, bx, by = nil, (r + S(6)) ^ 2, 0, 0
                 for _, d in ipairs(near) do
                     if d.floor == st.floor then
                         local sx, sy = to_screen(DATA.to_map(f, d.x, d.y))
                         if bare and MM.inside(rect, sx, sy, S(1)) or not bare and sx > x - r and sx < x + w + r and sy > y - r and sy < y + h + r then
                             soft(sx, sy)
-                            dl:AddCircleFilled({ sx, sy }, r + S(1.25), u32('#000000', 0.75), 16)
-                            dl:AddCircleFilled({ sx, sy }, r, u32(DOT[d.kind == 'mob' and d.claim or d.kind] or DOT.mob), 16)
+                            -- (a dark ring, not a disc under it: that would show through a see-through dot; half a
+                            -- pixel of it is under the dot, so no gap shows between them)
+                            dl:AddCircle({ sx, sy }, r + edge / 2 - 0.25, u32('#000000', 0.75 * solid), 16, edge + 0.5)
+                            dl:AddCircleFilled({ sx, sy }, r, u32(DOT[d.kind == 'mob' and d.claim or d.kind] or DOT.mob, solid), 16)
                             if pointing then
                                 local dd = (sx - px) ^ 2 + (sy - py) ^ 2
                                 if dd < best_d then best, best_d, bx, by = d, dd, sx, sy end

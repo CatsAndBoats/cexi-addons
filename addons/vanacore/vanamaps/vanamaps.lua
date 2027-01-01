@@ -44,7 +44,7 @@ Settings: settings\addons\vanamaps\settings.json; pins: settings\addons\vanamaps
 
 addon.name    = 'vanamaps'
 addon.author  = 'Carver'
-addon.version = '1.6.6'
+addon.version = '1.6.7'
 addon.desc    = 'VanaMaps: interactive maps of every zone, with pins you can share in chat; on CatsEyeXI, every zone\'s monsters and a card for the one you target.'
 
 local imgui = vana.imgui
@@ -74,7 +74,9 @@ local DEFAULTS = {
     exits = true, crystals = true,
     -- what else is near you, as the game has it about you (dots, as the Minimap plugin's): monsters (coloured by who has
     -- claimed them), NPCs and other players; on 'both' maps, or the 'mini' or the 'main' one alone; their size
-    dots_mobs = true, dots_npcs = false, dots_players = false, dots_where = 'both', dots_size = 100,
+    -- and opacity, on each map
+    dots_mobs = true, dots_npcs = false, dots_players = false, dots_where = 'both',
+    dots_size = 100, dots_alpha = 100, bare_dots_size = 100, bare_dots_alpha = 100,
     menu_map = false, -- (Map in the game's main menu opens the window, not the game's map)
     home_map = false, home_size = { w = 440, h = 440 }, -- (a Home Point's teleport list shows its places here, not on the game's map; the preview's size)
     bare_key = '+m', pad_key = 'none', bare_pad_key = 'none', bare_size = 40, bare_x = 0.9, bare_y = 0.28, bare_tip = false, move_alpha = 40, move_pass = true,
@@ -160,6 +162,11 @@ if cfg.mini_rev < 3 then
         cfg.bare_glow_size = math.max(4, math.min(40, math.floor(5 + (tonumber(cfg.bare_border_w) or 3) * 1.5 + 0.5)))
     end
     cfg.bare_border, cfg.mini_rev = nil, 3
+    config:save()
+end
+-- Its dots were sized with the window's before they had a size of their own.
+if cfg.mini_rev < 4 then
+    cfg.bare_dots_size, cfg.mini_rev = cfg.dots_size, 4
     config:save()
 end
 -- The minimap's lock went (right-click > Center Player puts it back on you): one that was locked isn't held to it.
@@ -1477,10 +1484,16 @@ local function settings_page(dl, x, y, w)
             { 'main', 'Main Viewer' } }, cfg.dots_where or 'both')
         if where ~= nil and where ~= cfg.dots_where then cfg.dots_where = where changed = true end
         ry = ry + S(ROW)
-        label(rx, ry, 'Dot size')
-        local dv, dmoved = G.slider(dl, '##vm_dots_size', rx + S(LBL), ry + S(ROW) / 2, cw, cfg.dots_size or 100, 50, 250, '%.0f%%', 5)
-        if dmoved then cfg.dots_size = dv changed = true end
-        ry = ry + S(ROW)
+        if cfg.dots_where ~= 'mini' then -- (the minimap's are on its own page)
+            label(rx, ry, 'Dot size')
+            local dv, dmoved = G.slider(dl, '##vm_dots_size', rx + S(LBL), ry + S(ROW) / 2, cw, cfg.dots_size or 100, 25, 250, '%.0f%%', 5)
+            if dmoved then cfg.dots_size = dv changed = true end
+            ry = ry + S(ROW)
+            label(rx, ry, 'Dot opacity')
+            dv, dmoved = G.slider(dl, '##vm_dots_alpha', rx + S(LBL), ry + S(ROW) / 2, cw, cfg.dots_alpha or 100, 10, 100, '%.0f%%', 5)
+            if dmoved then cfg.dots_alpha = dv changed = true end
+            ry = ry + S(ROW)
+        end
         ry = small(rx, ry, 'What the game has about you (about 50 yalms), as it would let you target it. Point at a dot for its name.', col) + S(2)
     end
     tog('##vm_rulers', 'Grid letters and numbers along the edges', 'rulers')

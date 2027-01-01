@@ -1,5 +1,12 @@
 # VanaMaps changes
 
+## 1.6.7 (2027-01-01)
+
+- **The minimap's dots have a size and opacity of their own.** Settings > Minimap > Near Me sets them, down to a quarter of
+  the size, and the dark edge round a small dot is thinner. The Main Viewer's dots have an opacity too.
+- **Monsters, NPCs and other players can be turned on or off from the minimap's page.** They were on the Main Viewer's
+  alone. The switches are for both maps.
+
 ## 1.6.6 (2026-12-31)
 
 - **A ride can bring its own map.** Put its two files in the `rides` folder and the map shows while you are on that ride,

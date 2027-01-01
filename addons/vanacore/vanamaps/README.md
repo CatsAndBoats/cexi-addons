@@ -19,7 +19,8 @@ anywhere, drop pins with notes, and share a pin in chat.
 - **What's near you.** The monsters about you as dots, as the Minimap plugin draws them: red, orange once you or your
   party have claimed one, purple once someone else has; and, if you want them, NPCs (green) and other players (blue).
   Only what the game has about you and would let you target, nothing it hides. Point at a dot for its name. Settings >
-  Main Viewer > On the Map turns each kind on or off, puts them on both maps or on one alone, and sizes them.
+  Main Viewer > On the Map turns each kind on or off and puts them on both maps or on one alone; Settings > Minimap >
+  Near Me has the same switches. Each map's dots have a size and opacity of their own.
 - **Mouse, keys and controller.** Drag to pan (a thrown map glides), wheel to zoom about the pointer, double-click to
   centre and zoom in, right-click for a menu. `M` opens and closes it while the chat line is closed (the key is a
   setting, and a controller button can open it too: press the button when the settings ask for a key; the game no
