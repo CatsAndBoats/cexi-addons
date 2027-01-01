@@ -30,7 +30,7 @@ footprints are in settings\addons\vanaglow\pictures\.
 
 addon.name    = 'vanaglow'
 addon.author  = 'vekien'
-addon.version = '1.3.0'
+addon.version = '1.3.1'
 addon.desc    = 'VanaGlow: glowing weapons and armour, fire, ice and other elements, weapon trails, light sabers, footprints and sparks, with presets that change by what you are doing.'
 
 if vana.imgui == nil then
