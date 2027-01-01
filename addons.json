@@ -637,7 +637,7 @@
       "launcher": {
         "n": "vanacam",
         "a": "vekien",
-        "v": "1.10.0",
+        "v": "1.10.1",
         "d": "VanaCam: the free camera as a photo studio. Lens, weather, time, looks, poses and camera paths.",
         "l": "",
         "sd": "-",
@@ -664,7 +664,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-31T21:42:08Z",
+      "updated": "2027-01-01T22:50:06Z",
       "manifest": "manifests/a_vanacam.json"
     },
     "a_vanaglow": {
@@ -739,7 +739,7 @@
       "launcher": {
         "n": "vanaradio",
         "a": "vekien",
-        "v": "1.4.3",
+        "v": "1.4.4",
         "d": "VanaRadio: play any of the game's songs, swap its music, and give music to silent zones.",
         "l": "",
         "sd": "-",
@@ -766,7 +766,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-18T15:22:37Z",
+      "updated": "2027-01-01T22:50:06Z",
       "manifest": "manifests/a_vanaradio.json"
     },
     "a_vanasort": {
