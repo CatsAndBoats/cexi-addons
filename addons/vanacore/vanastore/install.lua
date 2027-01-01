@@ -106,6 +106,7 @@ return function (C)
         job.state, job.why, job.progress, job.part = 'refused', sentence(why), nil, nil
         vana.log(tostring(job.slug) .. ' not installed: ' .. job.why)
     end
+    I.refuse = refuse
 
     local function tidy(path)
         pcall(vana.fs.remove, path)
@@ -197,16 +198,18 @@ return function (C)
     end
 
     ---------------------------------------------------------------------------
-    -- The checksum. Three ways, by what this VanaCore has:
+    -- The checksum. Four ways, by what this VanaCore and this Windows have:
     --   vana.fs.can_sha256          VanaCore hashes the file on a thread of its own (vana.fs.sha256) while the window
     --                               shows how far it is: a wrong file is known before anything opens it
     --   vana.addons.package_sha256  the catalog's checksum goes with the package to VanaCore's reader and installer,
     --                               which refuse bytes that don't have it: what is installed is what was checked
-    --   neither (0.8.285 and older) sha256.lua, in Lua: slow, so it takes only LUA_BUDGET of each frame
+    --   Windows' own (bcrypt.dll)   a piece of the file a frame, HASH_BUDGET of it: a 58 MB map in under a second
+    --   none of them                sha256.lua, in Lua: the same, but so slow that such a map takes most of a minute
     ---------------------------------------------------------------------------
 
-    local LUA_BUDGET = 0.005 -- seconds of a frame the Lua hash may take (a 60 fps frame is 0.0167)
-    local LUA_PIECE = 4096   -- bytes hashed between two looks at the clock
+    local HASH_BUDGET = 0.005 -- seconds of a frame a hash may take (a 60 fps frame is 0.0167)
+    local LUA_PIECE = 4096    -- bytes hashed in Lua between two looks at the clock
+    local WINDOWS_PIECE = 65536 -- and by Windows
 
     local function engine_hashes() return vana.fs.can_sha256 == true and type(vana.fs.sha256) == 'function' end
     local function engine_pins() return vana.addons.package_sha256 == true end
@@ -224,15 +227,57 @@ return function (C)
         return nil, type(res) == 'table' and tostring(res.message or res.code) or tostring(res)
     end
 
-    -- inside a task: the same in Lua, LUA_BUDGET of each frame; nil when the file can't be read
-    local function hash_lua(path, job, size)
+    -- Windows' SHA-256, used as sha256.lua's is (update, hex); nil where it can't be had
+    local bcrypt, sha_provider = nil, nil
+    local function windows_hash()
+        if bcrypt == false then return nil end
+        local ok, hash = pcall(function ()
+            if bcrypt == nil then
+                ffi.cdef [[
+                    long __stdcall BCryptOpenAlgorithmProvider(void** provider, const uint16_t* name, const uint16_t* from, unsigned long flags);
+                    long __stdcall BCryptCreateHash(void* provider, void** hash, void* object, unsigned long size, const void* key,
+                                                    unsigned long key_size, unsigned long flags);
+                    long __stdcall BCryptHashData(void* hash, const char* data, unsigned long size, unsigned long flags);
+                    long __stdcall BCryptFinishHash(void* hash, unsigned char* out, unsigned long size, unsigned long flags);
+                    long __stdcall BCryptDestroyHash(void* hash);
+                ]]
+                local dll, out = ffi.load('bcrypt'), ffi.new('void*[1]')
+                local name = ffi.new('uint16_t[7]', { ('SHA256'):byte(1, -1) })
+                assert(dll.BCryptOpenAlgorithmProvider(out, name, nil, 0) == 0)
+                bcrypt, sha_provider = dll, out[0]
+            end
+            local out = ffi.new('void*[1]')
+            assert(bcrypt.BCryptCreateHash(sha_provider, out, nil, 0, nil, 0, 0) == 0)
+            return ffi.gc(out[0], bcrypt.BCryptDestroyHash)
+        end)
+        if not ok then
+            bcrypt = false
+            return nil
+        end
+        return {
+            update = function (_, piece) assert(bcrypt.BCryptHashData(hash, piece, #piece, 0) == 0) end,
+            hex = function ()
+                local out = ffi.new('unsigned char[32]')
+                assert(bcrypt.BCryptFinishHash(hash, out, 32, 0) == 0)
+                return (ffi.string(out, 32):gsub('.', function (c) return string.format('%02x', c:byte()) end))
+            end,
+        }
+    end
+
+    -- whether a file on this PC can be hashed without the player waiting on it (datmods.lua: what's installed, each start)
+    function I.quick() return engine_hashes() or windows_hash() ~= nil end
+
+    -- inside a task: the same by Windows, or in Lua, HASH_BUDGET of each frame; nil when the file can't be read
+    local function hash_pieces(path, job, size)
         local file = io.open(path, 'rb')
         if file == nil then return nil end
-        local hash, bytes, ended = SHA.new(), 0, false
+        local hash, piece_size = windows_hash(), WINDOWS_PIECE
+        if hash == nil then hash, piece_size = SHA.new(), LUA_PIECE end
+        local bytes, ended = 0, false
         while not ended do
-            local till = clock() + LUA_BUDGET
+            local till = clock() + HASH_BUDGET
             repeat
-                local piece = file:read(LUA_PIECE)
+                local piece = file:read(piece_size)
                 if piece == nil then ended = true break end
                 hash:update(piece)
                 bytes = bytes + #piece
@@ -248,7 +293,7 @@ return function (C)
     -- (downloads.lua: a download's zips)
     function I.sha256(path, job, size)
         local got = engine_hashes() and hash_engine(path, job) or nil
-        return got or hash_lua(path, job, size)
+        return got or hash_pieces(path, job, size)
     end
 
     -- the download isn't the catalog's file: gone unopened, and said
@@ -306,7 +351,7 @@ return function (C)
             if got == nil then vana.log(a.slug .. ": VanaCore couldn't hash the download (" .. tostring(why) .. ')') end
         end
         if got == nil and pin == nil then
-            got = hash_lua(path, job, a.package.size)
+            got = hash_pieces(path, job, a.package.size)
             if got == nil then
                 tidy(path)
                 return refuse(job, "The downloaded file can't be read")
@@ -487,7 +532,9 @@ return function (C)
             if job.state == 'download' and job.part then
                 local a = D.by_slug[job.slug]
                 local size = file_size(job.part)
-                if a and a.package.size > 0 and size and size > 0 then job.progress = math.min(1, size / a.package.size) end
+                -- (a DAT mod's: `size`, all it downloads, and `done`, the files before this one)
+                local total = job.size or (a and a.package.size) or 0
+                if total > 0 and size and size > 0 then job.progress = math.min(1, ((job.done or 0) + size) / total) end
             end
         end
     end

@@ -22,7 +22,8 @@ in look.lua.
 Installing: the catalog's file is downloaded, its SHA-256 compared with the catalog's before anything opens it, and
 VanaCore's own package installer does the rest (install.lua). Downloads: files VanaCore's own features use that
 aren't addons (Stone Relief's textures), from CatsEyeXI's R2 into VanaCore's folder, each checked against its manifest's
-SHA-256 (downloads.lua). Only an addon the site marks trusted, hosts itself and
+SHA-256 (downloads.lua). DAT mods: changed game files, listed in the repository's datmods.json and kept in VanaCore's
+datmods folder (datmods.lua). Only an addon the site marks trusted, hosts itself and
 gives a checksum for can be installed (catalog.lua). Itself: a while after it loads it looks for a newer VanaStore on
 CatsAndBoats/cexi-addons' addons.json, checks each file it downloads against the list's size and hash, and VanaCore puts
 it in place and loads it once the window is shut (updater.lua, release.lua).
@@ -34,7 +35,7 @@ cache\vanastore\ in VanaCore's folder.
 
 addon.name    = 'vanastore'
 addon.author  = 'Carver'
-addon.version = '0.5.3'
+addon.version = '0.6.0'
 addon.desc    = 'VanaStore: browse, install and update VanaCore addons from ffxiprivateservers.com.'
 addon.link    = 'https://ffxiprivateservers.com/addons'
 
@@ -137,6 +138,7 @@ end
 -- (an addon the site hasn't reviewed is asked about first: draw_confirm)
 function C.install(a)
     if a.locked then return end
+    if a.mod then C.DM.start(a) return end
     -- (a copy of the same name under another framework is asked about too: never a second one unawares)
     local second = a.have == nil and a.elsewhere ~= nil and #a.elsewhere > 0
     if a.trusted and not second then
@@ -178,7 +180,9 @@ end
 local function sorting() return st.open and not st.settings_open and not st.detail and st.view ~= 'bundled' and st.view ~= 'downloads' and D.state == 'ready' end
 
 -- the catalog asked for again (the header's button)
-function C.refresh()
+-- (`quiet`: the one it does by itself, every 15 minutes: datmods.lua; the cards don't come in again)
+function C.refresh(quiet)
+    st.quiet = quiet
     D.fetch()
     D.look(true)
 end
@@ -314,10 +318,7 @@ local function draw_main(t, dt)
             if no_nav then imgui.PopItemFlag() end
             local by = y + hy + S(W.tabs_h) + S(10)
             -- the filters and the order, over a list of the site's addons
-            if V.toolbar_shown() then
-                V.toolbar(dl, lx, by + S(W.bar_h) / 2, lw)
-                by = by + S(W.bar_h) + S(10)
-            end
+            if V.toolbar_shown() then by = by + V.toolbar(dl, lx, by + S(W.bar_h) / 2, lw) + S(10) end
             local fy = y + h - S(W.foot) - legend_h
             if legend_h > 0 then draw_legend(dl, x, y + h - legend_h - S(4), w) end
             if st.settings_open then
@@ -554,6 +555,7 @@ local HELP = {
     '/store scale <pct|auto>: the window\'s size, 60 to 250',
     '/store list | cards: the lists as rows or as cards',
     '/store settings: theme, size, opacity, controller',
+    '/store mods: the DAT mods',
     '/store downloads: files VanaCore\'s features use (Stone Relief\'s textures)',
     '/store update: look for a newer VanaStore now (off | on: at each start)',
 }
@@ -583,6 +585,10 @@ vana.events.on('command', function (e)
     elseif what == 'settings' then
         C.open(true)
         st.settings_open = true
+    elseif what == 'mods' or what == 'mod' then -- (/vana > Mods > DAT Mods' card)
+        C.open(true)
+        V.set_view('all', nil)
+        st.kind = 'dat'
     elseif what == 'downloads' or what == 'download' then
         -- (VanaCore's /vana opens it here: Mods > Stone Relief turned on without its textures)
         C.open(true)
@@ -638,13 +644,15 @@ vana.events.on('load', function ()
     D.on_known = function () ledger:save() end
     D.on_catalog = function ()
         D.look(true)
-        st.grid_at = clock()
+        if not st.quiet then st.grid_at = clock() end
+        st.quiet = nil
     end
     C.I = require('install')(C)
     C.DL = require('downloads')(C)
     C.DL.set_origin(ledger.data.dlorigin)
     C.UP = require('updater')(C, ledger)
     D.list_url = C.UP.source
+    C.DM = require('datmods')(C)
     V = require('views')(C)
     C.V = V
     -- (the window's size from before the store took the Vana addons' compact look, 0.5 and older: it starts again at the
@@ -655,6 +663,7 @@ vana.events.on('load', function ()
     end
     st.view = (cfg.view == 'installed' or cfg.view == 'updates' or cfg.view == 'bundled' or cfg.view == 'downloads') and cfg.view or 'all'
     C.UP.start()
+    C.DM.start_up()
 end)
 
 vana.events.on('unload', function ()

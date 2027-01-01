@@ -807,7 +807,7 @@
       "launcher": {
         "n": "vanastore",
         "a": "Carver",
-        "v": "0.5.3",
+        "v": "0.6.0",
         "d": "VanaStore: browse, install and update VanaCore addons from ffxiprivateservers.com.",
         "l": "https://ffxiprivateservers.com/addons",
         "sd": "-",
@@ -834,7 +834,7 @@
       },
       "inc": true,
       "deps": [],
-      "updated": "2026-12-30T13:39:52Z",
+      "updated": "2027-01-01T22:27:19Z",
       "manifest": "manifests/a_vanastore.json"
     },
     "a_vanatemplates": {

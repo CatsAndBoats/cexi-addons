@@ -36,6 +36,7 @@ return function (C)
         -- (an addon the store doesn't install: its page on the site for a new one, the switch alone for one that's here)
         if a.have == nil then return a.locked and 'locked' or 'install', job end
         if a.update and not a.locked then return 'update', job end
+        if a.mod then return 'installed', job end -- (game files: nothing to load)
         -- (a copy the store didn't install, behind the site's: taking it over is how it's brought up to date)
         if a.takeover and a.behind then return 'takeover', job end
         return 'switch', job
@@ -49,6 +50,7 @@ return function (C)
         plugin = { 'NATIVE CODE', "It holds a native program (a plugin, a DLL or the like), which the store installs only once FFXIPS has reviewed and approved that very file. Its page on the site has it." },
         reserved = { nil, "It carries the name of one of VanaCore's own addons or libraries, which no package may replace." },
         scan = { 'NOT SCANNED', "The site's virus scan hasn't passed this file, so the store doesn't install it." },
+        core = { 'NEEDS A NEWER VANACORE', 'It needs a newer VanaCore than this one.' },
         framework = { nil, "This VanaCore can't install this kind of addon. Its page on the site has the file." },
     }
     local UNREVIEWED = "FFXIPS hasn't reviewed this addon. Install it only if you trust its author."
@@ -90,6 +92,9 @@ return function (C)
         return right - w
     end
 
+    -- a DAT mod's Enable or Disable: as wide as the longer
+    local function mod_switch_w(min, font, size) return math.max(L.action_w('Disable', min, font, size), L.action_w('Enable', min, font, size)) end
+
     -- the card's: an outlined button or the switch, its right edge at `right`. An addon the site hasn't reviewed has the
     -- same button in dim ink, not the accent: it can be had, and isn't offered as the reviewed ones are. `fill`: a width
     -- every button takes (the list's column), nil for each its own. Returns its left edge.
@@ -119,6 +124,11 @@ return function (C)
             local pressed, left = button('Take over', FOREIGN_TAKE)
             if pressed then C.ask_takeover(a) end
             return left
+        elseif kind == 'installed' then -- (a DAT mod: on or off, [datmods] in VanaCore's settings)
+            local on = C.DM.enabled(a)
+            local bw = fill or mod_switch_w()
+            if L.action(dl, key, right - bw, cy, bw, on and 'Disable' or 'Enable', { kind = 'ghost', color = on and P.dim or P.accent }) then C.DM.switch(a, not on) end
+            return right - bw
         end
         return addon_switch(dl, key, right, cy, a.loaded, switch_tip(a), function (on) C.switch(a, on) end)
     end
@@ -154,6 +164,14 @@ return function (C)
         end
         local cw, ch = L.installed_size()
         L.installed(dl, x + cw, cy - ch / 2)
+        if kind == 'installed' then
+            local on = C.DM.enabled(a)
+            local w = mod_switch_w(big and PRIMARY.big_min or PRIMARY.min, opts.font, opts.size)
+            opts.kind = on and 'ghost' or 'solid'
+            if on then opts.color = P.dim end
+            if L.action(dl, key, x + cw + S(14), cy, w, on and 'Disable' or 'Enable', opts) then C.DM.switch(a, not on) end
+            return cw + S(14) + w
+        end
         local sx = x + cw + S(14)
         local label = a.loaded and 'On' or 'Off'
         local sw = S(G.SWITCH_W) + S(8) + U.measure(label, F.text, T.small)
@@ -170,6 +188,7 @@ return function (C)
         if kind == 'busy' then return S(big and PRIMARY.big_min or 140) end
         if kind == 'install' or kind == 'update' then return L.action_w(kind == 'install' and 'Install' or 'Update', min, o.font, o.size) end
         if kind == 'takeover' then return L.action_w('Take over', min, o.font, o.size) end
+        if kind == 'installed' then return (L.installed_size()) + S(14) + mod_switch_w(min, o.font, o.size) end
         local label = a.loaded and 'On' or 'Off'
         return (L.installed_size()) + S(14) + S(G.SWITCH_W) + S(8) + U.measure(label, F.text, T.small)
     end
@@ -264,7 +283,7 @@ return function (C)
         local ver = a.version ~= '' and ('v' .. a.version) or ''
         if a.update then
             -- (the same version, another file: the site's copy changed since the store installed it)
-            if a.have == '?' or D.compare_versions(a.have, a.version) >= 0 then return ver, 'changed on the site', P.accent end
+            if a.have == '?' or D.compare_versions(a.have, a.version) >= 0 then return ver, a.mod and 'new file' or 'changed on the site', P.accent end
             return ver, 'you have ' .. tostring(a.have), P.accent
         end
         if a.behind then return ver, 'you have ' .. tostring(a.have), a.takeover and P.accent or P.faint end
@@ -388,22 +407,41 @@ return function (C)
 
     local FRAMEWORKS = { { id = 'all', name = 'All frameworks' }, { id = 'vanacore', name = 'VanaCore' }, { id = 'ashita', name = 'Ashita' },
         { id = 'windower', name = 'Windower' } }
+    local KINDS = { { 'all', 'All' }, { 'addon', 'Addons' }, { 'plugin', 'Plugins' }, { 'dat', 'DAT Mods' } }
 
-    -- the toolbar, its middle on cy: the server's and the framework's dropdowns on the left, the order's on the right
+    -- The toolbar, its first row's middle on cy: what kind of thing is listed, then the server's and the framework's
+    -- dropdowns, the order's on the right. Where the window is too narrow for them all, the kinds have a row of their
+    -- own. Returns how tall it is.
     function V.toolbar(dl, x, cy, w)
+        local row, tall = S(24), S(24)
+        local kw = -S(5)
+        for _, k in ipairs(KINDS) do kw = kw + U.measure(k[2], F.semi, T.tiny) + S(21) end
+        local kind = G.chips(dl, '##vs_kind', x, cy, w, KINDS, st.kind or 'all')
+        if kind and kind ~= (st.kind or 'all') then
+            st.kind = kind ~= 'all' and kind or nil
+            st.grid_at = U.clock()
+            st.scroll_top = true
+        end
+        local dat = st.kind == 'dat' -- (a DAT mod has no server and no framework: only the order is picked)
+        if w - kw >= S(dat and 360 or 600) then
+            x, w = x + kw + S(14), w - kw - S(14)
+        else
+            cy, tall = cy + row + S(8), tall + row + S(8)
+        end
         -- the servers: every addon, or one server's (those made for it, and those for any server)
         local servers = { { id = 'all', name = 'All servers' } }
         for _, sv in ipairs(D.servers()) do servers[#servers + 1] = { id = sv.key, name = sv.name } end
         local sw = math.min(S(200), (w - S(16)) / 3)
         local now = st.compat or 'all'
-        local pick, changed = G.dropdown(dl, '##vs_server', x, cy, sw, servers, now)
+        local pick, changed = now, false
+        if not dat then pick, changed = G.dropdown(dl, '##vs_server', x, cy, sw, servers, now) end
         if changed and pick ~= now then set_view(st.view, pick ~= 'all' and pick or nil) end
-        if G.over(x, cy - S(12), sw, S(24)) and not G.picking() then
+        if not dat and G.over(x, cy - S(12), sw, S(24)) and not G.picking() then
             G.tip('A server shows the addons made for it, and those for any server.')
         end
         local fx, fw = x + sw + S(8), math.min(S(150), (w - S(16)) / 3)
-        local fnow = st.framework or 'all'
-        local fpick, fchanged = G.dropdown(dl, '##vs_framework', fx, cy, fw, FRAMEWORKS, fnow)
+        local fnow, fpick, fchanged = st.framework or 'all', nil, false
+        if not dat then fpick, fchanged = G.dropdown(dl, '##vs_framework', fx, cy, fw, FRAMEWORKS, fnow) end
         if fchanged and fpick ~= fnow then
             st.framework = fpick ~= 'all' and fpick or nil
             st.detail, st.settings_open = nil, false
@@ -435,6 +473,7 @@ return function (C)
         if G.icon_button(dl, '##vs_mode_grid', bx, cy - size / 2, size, L.CP.grid, (not list) and P.accent or P.dim, 'Show as cards', not list) and list then
             C.set_mode('grid')
         end
+        return tall
     end
 
     ---------------------------------------------------------------------------
@@ -813,9 +852,11 @@ return function (C)
             return S(240)
         end
         local by = C.sort_now()
-        local list = D.filter(st.view, st.compat, query, st.framework, by)
+        local kind = st.kind
+        local framework = kind ~= 'dat' and st.framework or nil
+        local list = D.filter(st.view, st.compat, query, framework, by, kind)
         local searching = query:gsub('%s', '') ~= ''
-        local front = st.view == 'all' and st.compat == nil and st.framework == nil and not searching and by == 'recommended'
+        local front = st.view == 'all' and kind == nil and st.compat == nil and st.framework == nil and not searching and by == 'recommended'
         -- (the store's front, with its featured card, is the recommended order's: in another the featured addon is in its
         -- place among the rest)
         local feat, why = nil, nil
@@ -829,24 +870,25 @@ return function (C)
             at = at + h + S(16)
             C.fade(1)
         end
-        local function count_of(n) return n == 1 and '1 addon' or (n .. ' addons') end
+        local noun = kind == 'dat' and 'DAT mod' or kind == 'plugin' and 'plugin' or 'addon'
+        local function count_of(n) return n .. ' ' .. noun .. (n == 1 and '' or 's') end
         -- the heading over the cards: what is shown, and how many
-        local heading = st.view == 'installed' and 'INSTALLED' or st.view == 'updates' and 'UPDATES' or (feat and 'MORE ADDONS' or 'ALL ADDONS')
+        local heading = st.view == 'installed' and 'INSTALLED' or st.view == 'updates' and 'UPDATES' or (feat and 'MORE ADDONS' or 'ALL ' .. noun:upper() .. 'S')
         local heading_col, heading_icon = nil, nil
         local server = st.compat and D.server_name(st.compat) or nil
         if server and st.view == 'all' then heading, heading_icon = 'FOR ' .. server:upper(), L.CP.server end
         if searching then heading, heading_col, heading_icon = 'SEARCH', nil, L.CP.search end
         local count = count_of(#list) -- (the cards under this heading)
         if server and heading_icon ~= L.CP.server then count = count .. ', for ' .. server end -- (said once: a heading may name it)
-        if st.framework then count = count .. ', ' .. (st.framework == 'vanacore' and 'VanaCore' or st.framework == 'ashita' and 'Ashita' or 'Windower') end
+        if framework then count = count .. ', ' .. (framework == 'vanacore' and 'VanaCore' or framework == 'ashita' and 'Ashita' or 'Windower') end
         at = section_heading(dl, ox, oy, at, w, heading, count, heading_col, heading_icon)
         if #list == 0 and feat then return at end
         if #list == 0 then
-            local line, sub = 'No addons here yet.', nil
+            local line, sub = 'No ' .. noun .. 's here yet.', nil
             if searching then line, sub = 'Nothing matches "' .. query .. '".', 'Try a shorter word, or look in Browse.'
             elseif st.view == 'updates' then line, sub = 'Everything is up to date.', nil
-            elseif st.view == 'installed' then line, sub = 'Nothing from the store is installed yet.', 'Addons you install show here, with their switches.'
-            elseif server then line, sub = 'Nothing on FFXIPS for ' .. server .. ' yet.', nil end
+            elseif st.view == 'installed' then line, sub = 'Nothing from the store is installed yet.', kind ~= 'dat' and 'Addons you install show here, with their switches.' or nil
+            elseif server and kind ~= 'dat' then line, sub = 'Nothing on FFXIPS for ' .. server .. ' yet.', nil end
             empty(dl, ox, oy + at + S(20), w - S(4), line, sub)
             return at + S(160)
         end
@@ -1052,11 +1094,11 @@ return function (C)
         end
         cy = cy + fact(dl, sx, cy, sw, 'Version', a.version ~= '' and a.version or '-')
         if a.have then cy = cy + fact(dl, sx, cy, sw, 'You have', tostring(a.have), a.update and P.accent or P.cyan) end
-        if a.framework_name ~= '' then cy = cy + fact(dl, sx, cy, sw, 'Framework', a.framework_name) end
+        if a.framework_name ~= '' then cy = cy + fact(dl, sx, cy, sw, a.mod and 'Type' or 'Framework', a.framework_name) end
         if a.package.size > 0 then cy = cy + fact(dl, sx, cy, sw, 'Size', D.size_text(a.package.size)) end
         local added = a.created_at:sub(1, 10)
         if added ~= '' and added ~= a.updated then cy = cy + fact(dl, sx, cy, sw, 'Added', D.date_text(added)) end
-        cy = cy + fact(dl, sx, cy, sw, 'Updated', D.date_text(a.updated))
+        if a.updated ~= '' then cy = cy + fact(dl, sx, cy, sw, 'Updated', D.date_text(a.updated)) end
         if a.github then
             -- where a mirrored listing came from: the repository, then its release and commit under it
             local g = a.github
@@ -1082,6 +1124,11 @@ return function (C)
         L.label(dl, ax, py + S(8), 'ABOUT')
         local ay = py + S(26)
         ay = ay + description(dl, ax, ay, aw, a.description)
+        if (a.notes or '') ~= '' then
+            L.label(dl, ax, ay + S(20), 'PATCH NOTES')
+            ay = ay + S(38)
+            ay = ay + description(dl, ax, ay, aw, a.notes)
+        end
         return math.max(cy, ay) - oy + S(12)
     end
 

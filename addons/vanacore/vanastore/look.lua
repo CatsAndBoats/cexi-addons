@@ -11,7 +11,20 @@ local S, u32, mix = U.S, U.u32, U.mix
 local L = {}
 
 -- the theme in use, and the colours the store adds to it
-function L.apply(theme) U.apply_theme(theme) end
+-- The theme's colours are also kept in a file, for /vana's VanaStore card to have them (Mods > DAT Mods).
+local LOOK, told = 'look.json', nil
+function L.apply(theme)
+    U.apply_theme(theme)
+    local colours, line = {}, ''
+    for _, name in ipairs({ 'glass', 'line', 'accent', 'accent2', 'cyan', 'text', 'dim', 'ink' }) do
+        colours[name] = P[name]
+        line = line .. tostring(P[name])
+    end
+    if line ~= told then
+        told = line
+        pcall(function () vana.settings.write(LOOK, vana.json.encode(colours)) end)
+    end
+end
 
 -------------------------------------------------------------------------------
 -- Icons (Font Awesome code points, drawn by G.icon on their true middle)

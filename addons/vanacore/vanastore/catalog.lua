@@ -20,10 +20,13 @@
 -- says only that it holds native code). Never a file the
 -- site's virus scan hasn't passed, never one the site's review turned down, never the store itself
 -- (it ships with VanaCore and updates itself from GitHub, updater.lua, and isn't listed at all).
+--
+-- DAT mods are in the same list (D.addons), each an entry of the same shape with `mod` set. They aren't the site's: they
+-- come from datmods.json in CatsAndBoats/cexi-addons, and datmods.lua reads, looks for and installs them.
 local U = require('ui')
 
 local D = {
-    addons = {}, by_slug = {}, by_name = {}, state = 'empty', source = nil, why = nil, loaded_at = 0,
+    addons = {}, site = {}, mods = {}, by_slug = {}, by_name = {}, state = 'empty', source = nil, why = nil, loaded_at = 0,
     local_rev = 0, looked_at = -1e9,
 }
 
@@ -193,6 +196,8 @@ local function plain(text)
     return (table.concat(lines, '\n'):gsub('\n\n\n+', '\n\n'):gsub('^%s+', ''):gsub('%s+$', ''))
 end
 
+D.plain = plain
+
 -- a card's two lines, where the site gives none: the description's first sentences
 local function summary_of(description, title)
     local first = description:match('^([^\n]+)') or ''
@@ -205,6 +210,7 @@ local function summary_of(description, title)
     local cut = first:sub(1, 170):match('^(.*[%.!?])%s') or first:sub(1, 160):match('^(.*)%s') or first:sub(1, 160)
     return cut
 end
+D.summary_of = summary_of
 
 -- What the site's scan of an addon's Lua found, in plain words (its `luaFlags`), for an addon nobody has reviewed.
 -- The scan matches text in .lua files, so a flag is a sign, not proof: a comment can set one off. These seven are
@@ -276,6 +282,7 @@ local function entry(raw)
         shots = {},
     }
     a.status = a.trusted and 'trusted' or 'pending'
+    a.kind = 'addon' -- (what the toolbar's choice goes by: 'addon', 'plugin' or 'dat')
     -- native code (a plugin, or a package holding a DLL or the like): never installed from the store
     -- where the addon's files sit in the zip, for a framework whose zips come as their authors publish them
     local root = layout and text_of(layout.packageRoot, ''):gsub('[/\\]+$', '') or ''
@@ -300,6 +307,7 @@ local function entry(raw)
     -- reads from the DLL itself, or a plugin made for VanaCore)
     if kind ~= nil and kind.plugin == true then a.plugin, a.host = true, kind.host end
     if a.plugin then
+        a.kind = 'plugin'
         a.plain, a.dir, a.framework_name = false, nil, kind and kind.plugin and kind.name or 'Plugin'
         local folders = layout ~= nil and type(layout.rootFolders) == 'table' and layout.rootFolders or {}
         local folder = text_of(raw.packageName) or (#folders == 1 and text_of(folders[1])) or nil
@@ -368,26 +376,43 @@ local function entry(raw)
     return a
 end
 
-local function take(doc, source)
-    if type(doc) ~= 'table' or type(doc.addons) ~= 'table' then return false, 'not a catalog' end
-    if tonumber(doc.schema) ~= 1 then return false, 'a newer catalog than this store reads: update VanaStore' end
+-- the one list the window shows: the site's addons, then the DAT mods
+local function join()
     local list, by_slug, by_name = {}, {}, {}
-    for _, raw in ipairs(doc.addons) do
-        local a, why = entry(raw)
-        -- (listed as the site lists them: two entries may hold the same package name, and both are shown)
-        if a and by_slug[a.slug] == nil then
+    for _, from in ipairs({ D.site, D.mods }) do
+        for _, a in ipairs(from) do
             list[#list + 1] = a
             by_slug[a.slug] = a
             if a.name and by_name[a.name] == nil then by_name[a.name] = a end
+        end
+    end
+    D.addons, D.by_slug, D.by_name = list, by_slug, by_name
+    D.local_rev = D.local_rev + 1
+    D.looked_at = -1e9
+end
+function D.set_mods(list)
+    D.mods = list
+    join()
+end
+
+local function take(doc, source)
+    if type(doc) ~= 'table' or type(doc.addons) ~= 'table' then return false, 'not a catalog' end
+    if tonumber(doc.schema) ~= 1 then return false, 'a newer catalog than this store reads: update VanaStore' end
+    local list, seen = {}, {}
+    for _, raw in ipairs(doc.addons) do
+        local a, why = entry(raw)
+        -- (listed as the site lists them: two entries may hold the same package name, and both are shown)
+        if a and not seen[a.slug] then
+            list[#list + 1] = a
+            seen[a.slug] = true
         elseif why then
             vana.log('catalog: left out ' .. tostring(why))
         end
     end
-    D.addons, D.by_slug, D.by_name = list, by_slug, by_name
+    D.site = list
+    join()
     D.generated = text_of(doc.generatedAt)
     D.state, D.source, D.why, D.loaded_at = 'ready', source, nil, clock()
-    D.local_rev = D.local_rev + 1
-    D.looked_at = -1e9
     return true
 end
 
@@ -472,6 +497,7 @@ function D.fetch()
     if D.site_servers == nil then D.fetch_servers() end
     D.fetch_daily()
     fetch_no_retail()
+    if D.fetch_mods then D.fetch_mods() end
     local ok, request = pcall(vana.http.json, D.origin .. '/api/addons', {
         timeout = 15, max_time = 40, max_size = 4 * 1024 * 1024, max_redirects = 2,
     })
@@ -721,7 +747,14 @@ function D.look(force)
     D.here = here
     local retail = D.on_retail()
     local fits = { here = 0, any = 0, other = 0, server = 0 }
-    for _, a in ipairs(D.addons) do
+    for _, a in ipairs(D.mods) do
+        a.fit = 'any'
+        fits.any = fits.any + 1
+        D.look_mod(a)
+        if a.have then installed = installed + 1 end
+        if a.update then updates = updates + 1 end
+    end
+    for _, a in ipairs(D.site) do
         -- (where it works: 'here', made for the server the game is on; 'any' server; made for an 'other' one; or for
         -- one 'server' while VanaCore can't say which the game is on)
         if a.server_key == nil then a.fit = 'any'
@@ -808,9 +841,9 @@ function D.sort_known(by) return by == 'recommended' or SORT_BY[by] ~= nil end
 -- for those made for it and those for any server; the search words. (`family`: the framework, nil for all.)
 -- Recommended: reviewed addons first, and within each, those made for the server picked (or, with none picked, the one
 -- the game is on), then those for any server, then other servers'; each kind in the site's order. `by`: one of
--- D.SORTS, recommended when nil.
+-- D.SORTS, recommended when nil. `kind`: 'addon', 'plugin' or 'dat', nil for all.
 local RANK = { here = 1, any = 2, server = 2, other = 3 }
-function D.filter(view, server, query, family, by)
+function D.filter(view, server, query, family, by, kind)
     local buckets = { {}, {}, {}, {}, {}, {} }
     local words = {}
     for word in tostring(query or ''):lower():gmatch('%S+') do words[#words + 1] = word end
@@ -818,6 +851,7 @@ function D.filter(view, server, query, family, by)
         local keep = (view == 'all') or (view == 'installed' and a.have ~= nil) or (view == 'updates' and a.update)
         if keep and server then keep = a.server_key == nil or a.server_key == server end
         if keep and family then keep = a.family == family end
+        if keep and kind then keep = a.kind == kind end
         if keep then
             for _, word in ipairs(words) do
                 if not a.search:find(word, 1, true) then keep = false break end
@@ -934,9 +968,11 @@ local function file_of(url, stamp)
         if url:find('..', 1, true) or url:match('^[/\\]') or url:find(':', 1, true) then return nil end
         return vana.paths.addon .. '\\' .. url:gsub('/', '\\'), true
     end
-    if not on_site(url) then return nil end
+    if not on_site(url) and not (D.mod_pictures and D.mod_pictures[url]) then return nil end
     return D.cache_dir() .. '\\' .. cache_name(url, stamp), false
 end
+
+D.picture_file = file_of
 
 -- a picture's texture, when it was made, and its width and height; nil while it isn't there (yet, or ever)
 function D.picture(url, stamp)

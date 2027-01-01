@@ -9,6 +9,14 @@ Browse them, read about one, install it, update it, and switch it on or off with
   cards or as a compact list. Each addon has a page of its own: its pictures as a banner (click for the next), its
   name and button on a bar under it, then its details beside its description. Lists and tables in the
   description are drawn as such.
+- **Addons, Plugins, DAT Mods.** Four buttons over the lists pick what they show: All, Addons, Plugins or DAT Mods.
+- **DAT mods.** Changed game files, such as a map, each with a page like an addon's: pictures, description and patch notes.
+  Install puts one in `datmods\<id>\` in VanaCore's folder, never over the game's own files, and switches it on: you see it the
+  next time you enter the area. Enable and Disable on it, or its switch in `/vana > Mods > DAT Mods`, turn it on and
+  off. As the store loads, and every 15 minutes after, it
+  reads the list (`datmods.json` in this repository) and compares the SHA-256 of what you have with the list's, on a thread
+  of its own; a difference is an update, shown like an addon's. Nothing comes down until you press Update, and a
+  download that doesn't match the list is deleted and leaves the file you had. With no answer there is no update.
 - **Featured addon.** The top of Browse features one reviewed addon with a picture a day, picked from the newest, the latest
   updated, the most downloaded and the least downloaded (a daily job in this repository, `vanastore-featured.yaml`).
 - **Downloads and order.** Every card shows how many times the addon has been downloaded from the site. The Sort
@@ -19,8 +27,8 @@ Browse them, read about one, install it, update it, and switch it on or off with
   catalog gives before anything opens it, and VanaCore's own package installer does the rest. A file that doesn't
   match is deleted unopened, and the window says so. VanaCore works the checksum out itself where it can
   (`vana.fs.sha256`, on a thread of its own) and is handed the catalog's with the package, so the bytes it installs
-  are the bytes that were checked (`vana.addons.package_sha256`). On a VanaCore without those (0.8.285 and older) the
-  store hashes the file in Lua, five milliseconds of each frame: slow on a big addon, but the game stays smooth.
+  are the bytes that were checked (`vana.addons.package_sha256`). Without those the store
+  has Windows work it out, five milliseconds of each frame: under a second for a 58 MB map, and the game stays smooth.
 - **Reviewed, or not.** An addon ffxiprivateservers.com has reviewed carries a small shield by its name. One it
   hasn't is marked "Not reviewed" and can still be installed: the store asks first, in plain words, before anything is
   downloaded. Either way the file must be one the site hosts, with its checksum.
@@ -86,6 +94,8 @@ Browse them, read about one, install it, update it, and switch it on or off with
 | `settings\addons\vanastore\<Character>\settings.json` | The window's theme, size, opacity, place, order and list or cards |
 | `settings\addons\vanastore\installed.json` | What the store installed, with each file's checksum |
 | `settings\addons\vanastore\catalog.json` | The catalog as last fetched, for a start with no network |
+| `settings\addons\vanastore\datmods.json` | The list of DAT mods as last fetched |
+| `datmods\<id>\` | A DAT mod's files, laid out as in the game's folder, its picture, and `mod.json` with its name, author, version and checksums |
 | `cache\vanastore\` | Pictures, and a download while it is checked |
 
 ## For developers
@@ -94,5 +104,11 @@ Browse them, read about one, install it, update it, and switch it on or off with
 - `tools/vanastore_test_origin.py <folder>` stands in for the site's routes on 127.0.0.1; `/store origin
   http://127.0.0.1:8765` points the store at it and `/store origin default` puts it back. Only https origins, or http
   on this PC, are taken.
+- `datmods.lua`'s header has the format of `datmods.json`. The files it names are on this repository's one "DAT Mods"
+  release (tag `dat-mods`, never marked Latest). To update a mod: upload the new file there, then change its entry's
+  `version`, `updated`, `notes`, and the file's `url`, `size` and `sha256`. A new file name for each version
+  (`train-1.1.DAT`) means nobody gets a mismatch in between; take the old one down later. Its pictures are in
+  `mods\` (`mods\moghouse\monorail\`); the first is the one in the list too, unless it has a `thumbnail`.
+- `luajit tools/vanastore_test.lua` runs the store with no game.
 - `ui.lua` and `pad.lua` are the family's, written by `tools/make_ui.py`: edit them there.
 - Fonts: Inter and Rajdhani, each under the SIL Open Font License (`fonts\LICENSE-*.txt`).
